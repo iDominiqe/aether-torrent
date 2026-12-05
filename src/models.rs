@@ -1,67 +1,12 @@
-use std::{collections::HashMap, time::Instant};
+use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
 use crate::error::AppError;
 
-/// Filter tabs shown in the left sidebar.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum FilterCategory {
-    #[default]
-    All,
-    Active,
-    Completed,
-    Paused,
-    Errored,
-}
-
-impl FilterCategory {
-    pub const ALL_VARIANTS: [Self; 5] = [
-        Self::All,
-        Self::Active,
-        Self::Completed,
-        Self::Paused,
-        Self::Errored,
-    ];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::All => "Все",
-            Self::Active => "Активные",
-            Self::Completed => "Завершённые",
-            Self::Paused => "На паузе",
-            Self::Errored => "Ошибки",
-        }
-    }
-
-    pub fn icon(self) -> &'static str {
-        match self {
-            Self::All => "⌂",
-            Self::Active => "↓",
-            Self::Completed => "✓",
-            Self::Paused => "⏸",
-            Self::Errored => "!",
-        }
-    }
-
-    pub fn matches(self, item: &TorrentItemView) -> bool {
-        match self {
-            Self::All => true,
-            Self::Active => matches!(
-                item.status,
-                TorrentStatusKind::Initializing
-                    | TorrentStatusKind::Downloading
-                    | TorrentStatusKind::Seeding
-            ),
-            Self::Completed => item.finished && item.status != TorrentStatusKind::Error,
-            Self::Paused => item.status == TorrentStatusKind::Paused,
-            Self::Errored => item.status == TorrentStatusKind::Error,
-        }
-    }
-}
-
-/// High-level status of a torrent suitable for display.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// High-level status of a torrent suitable for serialization to the UI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum TorrentStatusKind {
     Initializing,
     Downloading,
@@ -78,23 +23,6 @@ impl TorrentStatusKind {
             Self::Seeding => "Раздача",
             Self::Paused => "Пауза",
             Self::Error => "Ошибка",
-        }
-    }
-}
-
-/// Grouping mode for the Sankey Peer Flow chart.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum PeerFlowMode {
-    #[default]
-    ByCountry,
-    ByIp,
-}
-
-impl PeerFlowMode {
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::ByCountry => "По странам",
-            Self::ByIp => "По IP-адресам",
         }
     }
 }
@@ -138,7 +66,7 @@ impl GeoLocation {
 }
 
 /// Snapshot of a connected live peer.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct PeerItemView {
     pub addr: String,
     pub ip: String,
@@ -155,7 +83,7 @@ pub struct PeerItemView {
 }
 
 /// Aggregated traffic metrics per country for the Sankey flow chart.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct CountryTrafficView {
     pub country_code: String,
     pub country_name: String,
@@ -167,14 +95,14 @@ pub struct CountryTrafficView {
 }
 
 /// Single point on the real-time transfer speed timeline.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, Serialize)]
 pub struct SpeedPoint {
     pub down_bps: u64,
     pub up_bps: u64,
 }
 
 /// Details of an individual file inside a torrent.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct TorrentFileView {
     pub index: usize,
     pub name: String,
@@ -183,23 +111,15 @@ pub struct TorrentFileView {
     pub included: bool,
 }
 
-impl TorrentFileView {
-    pub fn progress_fraction(&self) -> f32 {
-        if self.length == 0 {
-            return if self.included { 1.0 } else { 0.0 };
-        }
-        (self.downloaded_bytes as f64 / self.length as f64).clamp(0.0, 1.0) as f32
-    }
-}
-
-/// Snapshot view of a single torrent sent from the async engine to the UI.
-#[derive(Debug, Clone)]
+/// Snapshot view of a single torrent sent from the async engine to the WebView UI.
+#[derive(Debug, Clone, Serialize)]
 pub struct TorrentItemView {
     pub id: usize,
     pub info_hash: String,
     pub name: String,
     pub output_folder: String,
     pub status: TorrentStatusKind,
+    pub status_label: &'static str,
     pub error_message: Option<String>,
     pub progress_bytes: u64,
     pub total_bytes: u64,
@@ -208,6 +128,7 @@ pub struct TorrentItemView {
     pub download_speed_bps: u64,
     pub upload_speed_bps: u64,
     pub eta_seconds: Option<u64>,
+    pub eta_label: String,
     pub peers_live: u32,
     pub peers_seen: u32,
     pub peers_seeders: u32,
@@ -220,7 +141,7 @@ pub struct TorrentItemView {
 }
 
 /// Snapshot of the whole BitTorrent session.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct EngineSnapshot {
     pub ready: bool,
     pub init_error: Option<String>,
@@ -228,17 +149,18 @@ pub struct EngineSnapshot {
     pub total_download_bps: u64,
     pub total_upload_bps: u64,
     pub dht_enabled: bool,
+    pub utp_enabled: bool,
+    pub lsd_enabled: bool,
     pub speed_history: Vec<SpeedPoint>,
     pub all_peers: Vec<PeerItemView>,
     pub all_countries: Vec<CountryTrafficView>,
 }
 
-/// Transient toast notification displayed at the bottom-right corner.
-#[derive(Debug, Clone)]
+/// Transient toast notification queued for the frontend.
+#[derive(Debug, Clone, Serialize)]
 pub struct ToastNotification {
     pub message: String,
     pub is_error: bool,
-    pub created_at: Instant,
 }
 
 /// Groups live peers by country and calculates normalized traffic shares.
@@ -269,7 +191,9 @@ pub fn aggregate_countries(peers: &[PeerItemView]) -> Vec<CountryTrafficView> {
         });
         entry.peer_count = entry.peer_count.saturating_add(1);
         entry.downloaded_bytes = entry.downloaded_bytes.saturating_add(peer.fetched_bytes);
-        entry.download_speed_bps = entry.download_speed_bps.saturating_add(peer.download_speed_bps);
+        entry.download_speed_bps = entry
+            .download_speed_bps
+            .saturating_add(peer.download_speed_bps);
         if entry.sample_ips.len() < 3 && !entry.sample_ips.contains(&peer.ip) {
             entry.sample_ips.push(peer.ip.clone());
         }
@@ -317,32 +241,6 @@ pub fn aggregate_countries(peers: &[PeerItemView]) -> Vec<CountryTrafficView> {
     result
 }
 
-/// Formats a byte count into human-readable binary units in Russian.
-pub fn format_bytes(bytes: u64) -> String {
-    const KB: f64 = 1024.0;
-    const MB: f64 = 1024.0 * 1024.0;
-    const GB: f64 = 1024.0 * 1024.0 * 1024.0;
-    const TB: f64 = 1024.0 * 1024.0 * 1024.0 * 1024.0;
-
-    let b = bytes as f64;
-    if bytes < 1024 {
-        format!("{bytes} Б")
-    } else if b < MB {
-        format!("{:.1} КБ", b / KB)
-    } else if b < GB {
-        format!("{:.1} МБ", b / MB)
-    } else if b < TB {
-        format!("{:.2} ГБ", b / GB)
-    } else {
-        format!("{:.2} ТБ", b / TB)
-    }
-}
-
-/// Formats transfer speed in bytes per second.
-pub fn format_speed(bytes_per_sec: u64) -> String {
-    format!("{}/с", format_bytes(bytes_per_sec))
-}
-
 /// Formats estimated remaining download time.
 pub fn format_eta(eta_seconds: Option<u64>, status: TorrentStatusKind, finished: bool) -> String {
     if finished || status == TorrentStatusKind::Seeding {
@@ -350,6 +248,9 @@ pub fn format_eta(eta_seconds: Option<u64>, status: TorrentStatusKind, finished:
     }
     if status == TorrentStatusKind::Paused {
         return "Пауза".to_string();
+    }
+    if status == TorrentStatusKind::Error {
+        return "Ошибка".to_string();
     }
     let Some(secs) = eta_seconds else {
         return "∞".to_string();
@@ -431,17 +332,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn formats_byte_units_cleanly() {
-        assert_eq!(format_bytes(0), "0 Б");
-        assert_eq!(format_bytes(512), "512 Б");
-        assert_eq!(format_bytes(1536), "1.5 КБ");
-        assert_eq!(format_bytes(5 * 1024 * 1024), "5.0 МБ");
-        assert_eq!(format_bytes(2 * 1024 * 1024 * 1024), "2.00 ГБ");
-    }
-
-    #[test]
-    fn formats_speed_and_eta() {
-        assert_eq!(format_speed(2048), "2.0 КБ/с");
+    fn formats_eta_cleanly() {
         assert_eq!(format_eta(None, TorrentStatusKind::Downloading, false), "∞");
         assert_eq!(
             format_eta(Some(45), TorrentStatusKind::Downloading, false),

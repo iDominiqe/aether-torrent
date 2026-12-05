@@ -1,7 +1,10 @@
 /target/
+/dist/
+/installer/stage/
 **/*.rs.bk
 *.pdb
 *.exe
+*.dll
 .DS_Store
 Thumbs.db
 .idea/

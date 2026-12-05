@@ -1,51 +1,89 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![deny(clippy::unwrap_used, clippy::expect_used)]
 
-mod app;
 mod config;
 mod engine;
 mod error;
 mod geoip;
 mod models;
-mod theme;
-mod ui;
+mod server;
+mod updater;
+mod window;
 
-use std::sync::Arc;
+use std::{
+    path::PathBuf,
+    sync::{Arc, RwLock},
+    time::Duration,
+};
 
-use app::FerriteApp;
 use config::AppConfig;
-use eframe::egui;
-use theme::build_app_icon;
+use engine::{EngineCommand, EngineHandle};
+use models::validate_magnet_or_url;
+use tao::event_loop::EventLoopBuilder;
 use tracing_subscriber::EnvFilter;
+use window::UserEvent;
 
 fn main() {
     init_logging();
 
     let config = AppConfig::load();
-    let icon = Arc::new(build_app_icon());
+    let config_arc = Arc::new(RwLock::new(config.clone()));
 
-    let native_options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_title("Ferrite Torrent")
-            .with_inner_size([1240.0, 780.0])
-            .with_min_inner_size([920.0, 600.0])
-            .with_transparent(true)
-            .with_decorations(false)
-            .with_drag_and_drop(true)
-            .with_icon(icon),
-        ..Default::default()
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .worker_threads(4)
+        .thread_name("ferrite-rt")
+        .build()
+    {
+        Ok(rt) => rt,
+        Err(err) => {
+            eprintln!("Не удалось запустить Tokio runtime: {err}");
+            return;
+        }
     };
 
-    if let Err(err) = eframe::run_native(
-        "Ferrite Torrent",
-        native_options,
-        Box::new(move |cc| {
-            let app = FerriteApp::new(cc, config.clone())
-                .map_err(|e| Box::<dyn std::error::Error + Send + Sync>::from(e.user_message()))?;
-            Ok(Box::new(app))
-        }),
-    ) {
-        eprintln!("Не удалось запустить графический интерфейс Ferrite Torrent: {err}");
+    let engine = EngineHandle::start(&runtime, config);
+    enqueue_cli_arguments(&engine);
+
+    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    let proxy = event_loop.create_proxy();
+
+    let port = match server::start_server(&runtime, engine.clone(), Arc::clone(&config_arc), proxy) {
+        Ok(p) => p,
+        Err(err) => {
+            eprintln!("Не удалось запустить локальный интерфейс: {err}");
+            return;
+        }
+    };
+
+    if let Err(err) = window::run_gui(event_loop, port, engine.clone(), config_arc) {
+        eprintln!("Не удалось запустить окно Ferrite Torrent: {err}");
+    }
+
+    engine.shutdown();
+    runtime.shutdown_timeout(Duration::from_secs(2));
+}
+
+fn enqueue_cli_arguments(engine: &EngineHandle) {
+    for arg in std::env::args().skip(1) {
+        let trimmed = arg.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let path = PathBuf::from(trimmed);
+        if path.exists() && path.is_file() {
+            engine.send(EngineCommand::AddTorrentFile {
+                path,
+                output_folder: None,
+                start_paused: false,
+            });
+        } else if let Ok(url) = validate_magnet_or_url(trimmed) {
+            engine.send(EngineCommand::AddMagnetOrUrl {
+                url,
+                output_folder: None,
+                start_paused: false,
+            });
+        }
     }
 }
 

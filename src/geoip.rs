@@ -5,7 +5,6 @@ use std::{
     time::Duration,
 };
 
-use eframe::egui;
 use serde::Deserialize;
 use tokio::sync::mpsc;
 use tracing::{debug, warn};
@@ -21,7 +20,7 @@ pub struct GeoIpResolver {
 
 impl GeoIpResolver {
     /// Starts the background GeoIP batch lookup worker on the active Tokio runtime.
-    pub fn start(ctx: egui::Context) -> Arc<Self> {
+    pub fn start() -> Arc<Self> {
         let initial_cache = load_disk_cache();
         let (lookup_tx, lookup_rx) = mpsc::unbounded_channel();
 
@@ -33,7 +32,7 @@ impl GeoIpResolver {
 
         let worker_ref = Arc::clone(&resolver);
         tokio::spawn(async move {
-            run_geoip_worker(worker_ref, lookup_rx, ctx).await;
+            run_geoip_worker(worker_ref, lookup_rx).await;
         });
 
         resolver
@@ -79,7 +78,11 @@ pub fn is_local_or_special(ip: IpAddr) -> bool {
             let seg0 = v6.segments()[0];
             let is_unique_local = (seg0 & 0xfe00) == 0xfc00;
             let is_link_local = (seg0 & 0xffc0) == 0xfe80;
-            v6.is_loopback() || v6.is_unspecified() || v6.is_multicast() || is_unique_local || is_link_local
+            v6.is_loopback()
+                || v6.is_unspecified()
+                || v6.is_multicast()
+                || is_unique_local
+                || is_link_local
         }
     }
 }
@@ -129,14 +132,10 @@ struct IpWhoIsConnection {
     isp: String,
 }
 
-async fn run_geoip_worker(
-    resolver: Arc<GeoIpResolver>,
-    mut rx: mpsc::UnboundedReceiver<IpAddr>,
-    ctx: egui::Context,
-) {
+async fn run_geoip_worker(resolver: Arc<GeoIpResolver>, mut rx: mpsc::UnboundedReceiver<IpAddr>) {
     let client = match reqwest::Client::builder()
         .timeout(Duration::from_secs(6))
-        .user_agent("FerriteTorrent/0.2")
+        .user_agent("FerriteTorrent/1.0")
         .build()
     {
         Ok(c) => c,
@@ -147,8 +146,7 @@ async fn run_geoip_worker(
     };
 
     while let Some(first_ip) = rx.recv().await {
-        // Coalesce burst of newly discovered peers into a single batch request.
-        tokio::time::sleep(Duration::from_millis(800)).await;
+        tokio::time::sleep(Duration::from_millis(750)).await;
 
         let mut batch = vec![first_ip];
         while batch.len() < 80 {
@@ -178,9 +176,6 @@ async fn run_geoip_worker(
         }
 
         save_disk_cache(&resolver);
-        ctx.request_repaint();
-
-        // Respect upstream rate limits before issuing the next batch.
         tokio::time::sleep(Duration::from_millis(1200)).await;
     }
 }
@@ -230,7 +225,6 @@ async fn fetch_batch(client: &reqwest::Client, ips: &[IpAddr]) -> HashMap<IpAddr
         }
     }
 
-    // Fallback for up to 5 missing IPs via HTTPS ipwho.is
     let missing: Vec<IpAddr> = ips
         .iter()
         .copied()

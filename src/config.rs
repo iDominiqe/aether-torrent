@@ -16,6 +16,10 @@ pub struct AppConfig {
     pub glass_opacity: f32,
     pub enable_dht: bool,
     pub enable_upnp: bool,
+    pub enable_utp: bool,
+    pub enable_lsd: bool,
+    pub enable_extra_trackers: bool,
+    pub max_peers_per_torrent: usize,
     pub listen_port: Option<u16>,
     pub confirm_delete: bool,
 }
@@ -29,6 +33,10 @@ impl Default for AppConfig {
             glass_opacity: 0.82,
             enable_dht: true,
             enable_upnp: true,
+            enable_utp: true,
+            enable_lsd: true,
+            enable_extra_trackers: true,
+            max_peers_per_torrent: 128,
             listen_port: Some(4240),
             confirm_delete: true,
         }
@@ -51,6 +59,7 @@ impl AppConfig {
                         cfg.download_dir = default_download_dir();
                     }
                     cfg.glass_opacity = cfg.glass_opacity.clamp(0.50, 0.98);
+                    cfg.max_peers_per_torrent = cfg.max_peers_per_torrent.clamp(16, 512);
                     cfg
                 }
                 Err(err) => {
@@ -65,7 +74,7 @@ impl AppConfig {
         }
     }
 
-    /// Saves configuration atomically to disk.
+    /// Saves configuration to disk.
     pub fn save(&self) -> Result<(), AppError> {
         let path = config_file_path().ok_or_else(|| {
             AppError::Config("Не удалось определить системную папку конфигурации".to_string())
@@ -128,6 +137,10 @@ mod tests {
             glass_opacity: 0.75,
             enable_dht: true,
             enable_upnp: false,
+            enable_utp: true,
+            enable_lsd: true,
+            enable_extra_trackers: true,
+            max_peers_per_torrent: 160,
             listen_port: Some(51413),
             confirm_delete: true,
         };
@@ -142,6 +155,10 @@ mod tests {
         let decoded: AppConfig = serde_json::from_str(raw).unwrap();
         assert!(!decoded.dark_mode);
         assert!(decoded.glass_effect);
+        assert!(decoded.enable_utp);
+        assert!(decoded.enable_lsd);
+        assert!(decoded.enable_extra_trackers);
+        assert_eq!(decoded.max_peers_per_torrent, 128);
         assert!((decoded.glass_opacity - 0.82).abs() < f32::EPSILON);
         assert!(decoded.enable_dht);
         assert!(decoded.confirm_delete);

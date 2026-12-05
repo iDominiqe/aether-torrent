@@ -24,12 +24,6 @@ pub enum AppError {
 
     #[error("Ошибка сохранения или загрузки настроек: {0}")]
     Config(String),
-
-    #[error("Не удалось обратиться к буферу обмена: {0}")]
-    Clipboard(String),
-
-    #[error("Не удалось открыть папку в Проводнике: {0}")]
-    ExplorerLaunch(String),
 }
 
 impl AppError {

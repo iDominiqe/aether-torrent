@@ -1,0 +1,586 @@
+use std::{
+    collections::HashSet,
+    net::SocketAddr,
+    path::{Path, PathBuf},
+    sync::{Arc, RwLock},
+};
+
+use axum::{
+    Json, Router,
+    extract::{Path as AxumPath, State},
+    http::{StatusCode, header},
+    response::{Html, IntoResponse},
+    routing::{get, post},
+};
+use serde::{Deserialize, Serialize};
+use tao::event_loop::EventLoopProxy;
+use tracing::{info, warn};
+
+use crate::{
+    config::AppConfig,
+    engine::{EngineCommand, EngineHandle},
+    models::{EngineSnapshot, ToastNotification, validate_magnet_or_url},
+    updater::{self, UpdateCheckResult},
+    window::UserEvent,
+};
+
+#[derive(Clone)]
+pub struct ServerState {
+    pub engine: EngineHandle,
+    pub config: Arc<RwLock<AppConfig>>,
+    pub proxy: EventLoopProxy<UserEvent>,
+}
+
+/// Starts the embedded localhost Axum server and returns the bound port.
+pub fn start_server(
+    runtime: &tokio::runtime::Runtime,
+    engine: EngineHandle,
+    config: Arc<RwLock<AppConfig>>,
+    proxy: EventLoopProxy<UserEvent>,
+) -> anyhow::Result<u16> {
+    let state = ServerState {
+        engine,
+        config,
+        proxy,
+    };
+
+    let listener = runtime.block_on(async {
+        tokio::net::TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], 0))).await
+    })?;
+    let port = listener.local_addr()?.port();
+    info!(port, "Embedded WebView API server listening");
+
+    let app = Router::new()
+        .route("/", get(serve_index))
+        .route("/styles.css", get(serve_css))
+        .route("/app.js", get(serve_js))
+        .route("/api/state", get(get_state))
+        .route("/api/torrent/add-magnet", post(add_magnet))
+        .route("/api/torrent/pick-file", post(pick_torrent_file))
+        .route("/api/torrent/paste-magnet", post(paste_magnet))
+        .route("/api/torrent/{id}/pause", post(pause_torrent))
+        .route("/api/torrent/{id}/resume", post(resume_torrent))
+        .route("/api/torrent/{id}/delete", post(delete_torrent))
+        .route("/api/torrent/{id}/files", post(update_torrent_files))
+        .route("/api/system/open-file", post(open_file))
+        .route("/api/system/reveal", post(reveal_file))
+        .route("/api/system/open-folder", post(open_folder))
+        .route("/api/system/open-url", post(open_url))
+        .route("/api/system/copy", post(copy_text))
+        .route("/api/system/pick-folder", post(pick_folder))
+        .route("/api/config", post(update_config))
+        .route("/api/updates/check", get(check_updates))
+        .with_state(state);
+
+    runtime.spawn(async move {
+        if let Err(err) = axum::serve(listener, app).await {
+            warn!(error = %err, "Embedded API server stopped");
+        }
+    });
+
+    Ok(port)
+}
+
+async fn serve_index() -> Html<&'static str> {
+    Html(include_str!("../ui/index.html"))
+}
+
+async fn serve_css() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
+        include_str!("../ui/styles.css"),
+    )
+}
+
+async fn serve_js() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "application/javascript; charset=utf-8")],
+        include_str!("../ui/app.js"),
+    )
+}
+
+#[derive(Serialize)]
+struct AppMeta {
+    version: &'static str,
+    repo_url: &'static str,
+    engine: &'static str,
+    ui_stack: &'static str,
+    protocols: [&'static str; 7],
+}
+
+#[derive(Serialize)]
+struct StateResponse {
+    snapshot: EngineSnapshot,
+    config: AppConfig,
+    toasts: Vec<ToastNotification>,
+    app: AppMeta,
+}
+
+async fn get_state(State(state): State<ServerState>) -> Json<StateResponse> {
+    let snapshot = state.engine.snapshot();
+    let config = state
+        .config
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    let toasts = state.engine.drain_toasts();
+
+    Json(StateResponse {
+        snapshot,
+        config,
+        toasts,
+        app: AppMeta {
+            version: env!("CARGO_PKG_VERSION"),
+            repo_url: "https://github.com/iDominiqe/ferrite-torrent",
+            engine: "librqbit 9.1.0 (Rust / Tokio)",
+            ui_stack: "WebView2 + Acrylic Glass",
+            protocols: [
+                "uTP (BEP-29)",
+                "TCP Dual-Stack",
+                "DHT (BEP-5)",
+                "PEX (BEP-11)",
+                "LSD (BEP-14)",
+                "UPnP / NAT",
+                "FastResume",
+            ],
+        },
+    })
+}
+
+#[derive(Deserialize)]
+struct AddMagnetReq {
+    url: String,
+    output_folder: Option<String>,
+    #[serde(default)]
+    start_paused: bool,
+}
+
+#[derive(Serialize)]
+struct ActionResp {
+    ok: bool,
+    message: Option<String>,
+}
+
+impl ActionResp {
+    fn success() -> (StatusCode, Json<Self>) {
+        (
+            StatusCode::OK,
+            Json(Self {
+                ok: true,
+                message: None,
+            }),
+        )
+    }
+
+    fn err(code: StatusCode, msg: impl Into<String>) -> (StatusCode, Json<Self>) {
+        (
+            code,
+            Json(Self {
+                ok: false,
+                message: Some(msg.into()),
+            }),
+        )
+    }
+}
+
+async fn add_magnet(
+    State(state): State<ServerState>,
+    Json(req): Json<AddMagnetReq>,
+) -> (StatusCode, Json<ActionResp>) {
+    let normalized = match validate_magnet_or_url(&req.url) {
+        Ok(u) => u,
+        Err(err) => return ActionResp::err(StatusCode::BAD_REQUEST, err.user_message()),
+    };
+
+    let output_folder = req
+        .output_folder
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from);
+
+    state.engine.send(EngineCommand::AddMagnetOrUrl {
+        url: normalized,
+        output_folder,
+        start_paused: req.start_paused,
+    });
+    ActionResp::success()
+}
+
+async fn pick_torrent_file(State(state): State<ServerState>) -> Json<ActionResp> {
+    let picked = tokio::task::spawn_blocking(|| {
+        rfd::FileDialog::new()
+            .set_title("Выберите .torrent файл")
+            .add_filter("Торрент-файлы", &["torrent"])
+            .pick_file()
+    })
+    .await
+    .ok()
+    .flatten();
+
+    if let Some(path) = picked {
+        state.engine.send(EngineCommand::AddTorrentFile {
+            path,
+            output_folder: None,
+            start_paused: false,
+        });
+        return Json(ActionResp {
+            ok: true,
+            message: None,
+        });
+    }
+
+    Json(ActionResp {
+        ok: false,
+        message: None,
+    })
+}
+
+#[derive(Serialize)]
+struct PasteMagnetResp {
+    ok: bool,
+    normalized: Option<String>,
+    error: Option<String>,
+}
+
+async fn paste_magnet() -> Json<PasteMagnetResp> {
+    let text_res = tokio::task::spawn_blocking(|| {
+        let mut cb = arboard::Clipboard::new().map_err(|e| e.to_string())?;
+        cb.get_text().map_err(|e| e.to_string())
+    })
+    .await;
+
+    let raw = match text_res {
+        Ok(Ok(t)) => t,
+        Ok(Err(e)) => {
+            return Json(PasteMagnetResp {
+                ok: false,
+                normalized: None,
+                error: Some(format!("Не удалось прочитать буфер обмена: {e}")),
+            });
+        }
+        Err(e) => {
+            return Json(PasteMagnetResp {
+                ok: false,
+                normalized: None,
+                error: Some(format!("Ошибка потока буфера обмена: {e}")),
+            });
+        }
+    };
+
+    match validate_magnet_or_url(&raw) {
+        Ok(normalized) => Json(PasteMagnetResp {
+            ok: true,
+            normalized: Some(normalized),
+            error: None,
+        }),
+        Err(err) => Json(PasteMagnetResp {
+            ok: false,
+            normalized: None,
+            error: Some(err.user_message()),
+        }),
+    }
+}
+
+async fn pause_torrent(
+    State(state): State<ServerState>,
+    AxumPath(id): AxumPath<usize>,
+) -> (StatusCode, Json<ActionResp>) {
+    state.engine.send(EngineCommand::Pause(id));
+    ActionResp::success()
+}
+
+async fn resume_torrent(
+    State(state): State<ServerState>,
+    AxumPath(id): AxumPath<usize>,
+) -> (StatusCode, Json<ActionResp>) {
+    state.engine.send(EngineCommand::Resume(id));
+    ActionResp::success()
+}
+
+#[derive(Deserialize)]
+struct DeleteReq {
+    #[serde(default)]
+    delete_files: bool,
+}
+
+async fn delete_torrent(
+    State(state): State<ServerState>,
+    AxumPath(id): AxumPath<usize>,
+    Json(req): Json<DeleteReq>,
+) -> (StatusCode, Json<ActionResp>) {
+    state.engine.send(EngineCommand::Delete {
+        id,
+        delete_files: req.delete_files,
+    });
+    ActionResp::success()
+}
+
+#[derive(Deserialize)]
+struct UpdateFilesReq {
+    included_indices: Vec<usize>,
+}
+
+async fn update_torrent_files(
+    State(state): State<ServerState>,
+    AxumPath(id): AxumPath<usize>,
+    Json(req): Json<UpdateFilesReq>,
+) -> (StatusCode, Json<ActionResp>) {
+    let set: HashSet<usize> = req.included_indices.into_iter().collect();
+    state.engine.send(EngineCommand::SetIncludedFiles {
+        id,
+        included_indices: set,
+    });
+    ActionResp::success()
+}
+
+#[derive(Deserialize)]
+struct PathReq {
+    path: String,
+}
+
+async fn open_file(Json(req): Json<PathReq>) -> (StatusCode, Json<ActionResp>) {
+    let path = PathBuf::from(&req.path);
+    match open_file_default(&path) {
+        Ok(()) => ActionResp::success(),
+        Err(msg) => ActionResp::err(StatusCode::BAD_REQUEST, msg),
+    }
+}
+
+async fn reveal_file(Json(req): Json<PathReq>) -> (StatusCode, Json<ActionResp>) {
+    let path = PathBuf::from(&req.path);
+    match reveal_in_explorer(&path) {
+        Ok(()) => ActionResp::success(),
+        Err(msg) => ActionResp::err(StatusCode::BAD_REQUEST, msg),
+    }
+}
+
+async fn open_folder(Json(req): Json<PathReq>) -> (StatusCode, Json<ActionResp>) {
+    let path = PathBuf::from(&req.path);
+    match open_dir_in_explorer(&path) {
+        Ok(()) => ActionResp::success(),
+        Err(msg) => ActionResp::err(StatusCode::BAD_REQUEST, msg),
+    }
+}
+
+#[derive(Deserialize)]
+struct UrlReq {
+    url: String,
+}
+
+async fn open_url(Json(req): Json<UrlReq>) -> (StatusCode, Json<ActionResp>) {
+    let trimmed = req.url.trim();
+    if !trimmed.starts_with("https://") && !trimmed.starts_with("http://") {
+        return ActionResp::err(StatusCode::BAD_REQUEST, "Недопустимая ссылка");
+    }
+    #[cfg(target_os = "windows")]
+    {
+        if let Err(err) = std::process::Command::new("cmd")
+            .args(["/C", "start", "", trimmed])
+            .spawn()
+        {
+            return ActionResp::err(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("Не удалось открыть ссылку: {err}"),
+            );
+        }
+    }
+    ActionResp::success()
+}
+
+#[derive(Deserialize)]
+struct CopyReq {
+    text: String,
+}
+
+async fn copy_text(Json(req): Json<CopyReq>) -> (StatusCode, Json<ActionResp>) {
+    let text = req.text;
+    let res = tokio::task::spawn_blocking(move || {
+        let mut cb = arboard::Clipboard::new().map_err(|e| e.to_string())?;
+        cb.set_text(text).map_err(|e| e.to_string())
+    })
+    .await;
+
+    match res {
+        Ok(Ok(())) => ActionResp::success(),
+        Ok(Err(e)) => ActionResp::err(StatusCode::INTERNAL_SERVER_ERROR, e),
+        Err(e) => ActionResp::err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+    }
+}
+
+#[derive(Deserialize)]
+struct PickFolderReq {
+    initial: Option<String>,
+}
+
+#[derive(Serialize)]
+struct PickFolderResp {
+    path: Option<String>,
+}
+
+async fn pick_folder(Json(req): Json<PickFolderReq>) -> Json<PickFolderResp> {
+    let initial = req.initial.map(PathBuf::from);
+    let picked = tokio::task::spawn_blocking(move || {
+        let mut dialog = rfd::FileDialog::new().set_title("Выберите папку сохранения");
+        if let Some(dir) = initial
+            && dir.exists()
+        {
+            dialog = dialog.set_directory(&dir);
+        }
+        dialog.pick_folder()
+    })
+    .await
+    .ok()
+    .flatten();
+
+    Json(PickFolderResp {
+        path: picked.map(|p| p.to_string_lossy().into_owned()),
+    })
+}
+
+#[derive(Deserialize)]
+struct ConfigPatchReq {
+    download_dir: Option<PathBuf>,
+    dark_mode: Option<bool>,
+    glass_effect: Option<bool>,
+    glass_opacity: Option<f32>,
+    enable_dht: Option<bool>,
+    enable_upnp: Option<bool>,
+    enable_utp: Option<bool>,
+    enable_lsd: Option<bool>,
+    enable_extra_trackers: Option<bool>,
+    max_peers_per_torrent: Option<usize>,
+    listen_port: Option<Option<u16>>,
+    confirm_delete: Option<bool>,
+}
+
+#[derive(Serialize)]
+struct ConfigUpdateResp {
+    ok: bool,
+    config: AppConfig,
+    message: Option<String>,
+}
+
+async fn update_config(
+    State(state): State<ServerState>,
+    Json(patch): Json<ConfigPatchReq>,
+) -> (StatusCode, Json<ConfigUpdateResp>) {
+    let updated = {
+        let mut guard = state.config.write().unwrap_or_else(|e| e.into_inner());
+        if let Some(dir) = patch.download_dir
+            && !dir.as_os_str().is_empty()
+        {
+            guard.download_dir = dir;
+        }
+        if let Some(v) = patch.dark_mode {
+            guard.dark_mode = v;
+        }
+        if let Some(v) = patch.glass_effect {
+            guard.glass_effect = v;
+        }
+        if let Some(v) = patch.glass_opacity {
+            guard.glass_opacity = v.clamp(0.50, 0.98);
+        }
+        if let Some(v) = patch.enable_dht {
+            guard.enable_dht = v;
+        }
+        if let Some(v) = patch.enable_upnp {
+            guard.enable_upnp = v;
+        }
+        if let Some(v) = patch.enable_utp {
+            guard.enable_utp = v;
+        }
+        if let Some(v) = patch.enable_lsd {
+            guard.enable_lsd = v;
+        }
+        if let Some(v) = patch.enable_extra_trackers {
+            guard.enable_extra_trackers = v;
+        }
+        if let Some(v) = patch.max_peers_per_torrent {
+            guard.max_peers_per_torrent = v.clamp(16, 512);
+        }
+        if let Some(v) = patch.listen_port {
+            guard.listen_port = v.filter(|&p| p > 0);
+        }
+        if let Some(v) = patch.confirm_delete {
+            guard.confirm_delete = v;
+        }
+        guard.clone()
+    };
+
+    if let Err(err) = updated.save() {
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(ConfigUpdateResp {
+                ok: false,
+                config: updated,
+                message: Some(err.user_message()),
+            }),
+        );
+    }
+
+    let _ = state.proxy.send_event(UserEvent::ApplyGlass);
+    (
+        StatusCode::OK,
+        Json(ConfigUpdateResp {
+            ok: true,
+            config: updated,
+            message: None,
+        }),
+    )
+}
+
+async fn check_updates() -> Json<UpdateCheckResult> {
+    Json(updater::check_for_updates().await)
+}
+
+fn open_dir_in_explorer(path: &Path) -> Result<(), String> {
+    if !path.exists() {
+        std::fs::create_dir_all(path)
+            .map_err(|e| format!("Не удалось открыть или создать папку: {e}"))?;
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer")
+            .arg(path)
+            .spawn()
+            .map_err(|e| format!("Не удалось запустить Проводник: {e}"))?;
+    }
+    Ok(())
+}
+
+fn open_file_default(path: &Path) -> Result<(), String> {
+    if !path.exists() {
+        return Err("Файл или папка ещё не созданы на диске".to_string());
+    }
+    if path.is_dir() {
+        return open_dir_in_explorer(path);
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("cmd")
+            .args(["/C", "start", ""])
+            .arg(path)
+            .spawn()
+            .map_err(|e| format!("Не удалось открыть файл: {e}"))?;
+    }
+    Ok(())
+}
+
+fn reveal_in_explorer(path: &Path) -> Result<(), String> {
+    if !path.exists() {
+        if let Some(parent) = path.parent()
+            && parent.exists()
+        {
+            return open_dir_in_explorer(parent);
+        }
+        return Err("Путь пока не существует на диске".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer")
+            .arg(format!("/select,{}", path.display()))
+            .spawn()
+            .map_err(|e| format!("Не удалось открыть Проводник: {e}"))?;
+    }
+    Ok(())
+}

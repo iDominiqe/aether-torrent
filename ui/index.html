@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ferrite Torrent</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- 8 invisible window resize borders for frameless window -->
+  <div class="resize-edge resize-n" data-dir="North"></div>
+  <div class="resize-edge resize-s" data-dir="South"></div>
+  <div class="resize-edge resize-w" data-dir="West"></div>
+  <div class="resize-edge resize-e" data-dir="East"></div>
+  <div class="resize-corner resize-nw" data-dir="NorthWest"></div>
+  <div class="resize-corner resize-ne" data-dir="NorthEast"></div>
+  <div class="resize-corner resize-sw" data-dir="SouthWest"></div>
+  <div class="resize-corner resize-se" data-dir="SouthEast"></div>
+
+  <div id="appShell" class="app-shell">
+    <!-- Top Titlebar -->
+    <header id="titlebar" class="titlebar">
+      <div class="titlebar-left">
+        <div class="brand">
+          <span class="brand-dots" aria-hidden="true">
+            <i></i><i></i><i></i><i></i>
+          </span>
+          <span class="brand-name">FERRITE</span>
+        </div>
+
+        <div class="toolbar-actions">
+          <button id="btnAddFile" class="ghost-btn" title="Открыть .torrent файл">+ Файл</button>
+          <button id="btnAddMagnet" class="ghost-btn" title="Добавить magnet-ссылку или URL">+ Magnet</button>
+          <button id="btnPasteMagnet" class="ghost-btn" title="Вставить magnet-ссылку из буфера (Ctrl+V)">Буфер</button>
+        </div>
+      </div>
+
+      <div id="titlebarDrag" class="titlebar-center">
+        <div class="search-wrap">
+          <svg class="search-ico" viewBox="0 0 16 16" fill="none">
+            <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M10.7 10.7L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <input id="searchInput" type="text" placeholder="Поиск торрентов..." autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="titlebar-right">
+        <button id="btnWinMin" class="win-btn" title="Свернуть" aria-label="Свернуть">
+          <svg viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.3"/></svg>
+        </button>
+        <button id="btnWinMax" class="win-btn" title="Развернуть" aria-label="Развернуть">
+          <svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+        </button>
+        <button id="btnWinClose" class="win-btn win-close" title="Закрыть" aria-label="Закрыть">
+          <svg viewBox="0 0 12 12"><path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Body -->
+    <div class="workspace">
+      <!-- Left Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-group">
+          <div class="sidebar-label">ОБЗОР</div>
+          <nav id="filterNav" class="filter-nav">
+            <button class="nav-item active" data-filter="all">
+              <span class="nav-left">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M2.5 7.5L8 2.8L13.5 7.5V13.2H9.8V9.5H6.2V13.2H2.5V7.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+                <span>Все</span>
+              </span>
+              <span class="nav-count" data-count="all">0</span>
+            </button>
+            <button class="nav-item" data-filter="active">
+              <span class="nav-left">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M8 2.5V12M8 12L4.5 8.5M8 12L11.5 8.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Активные</span>
+              </span>
+              <span class="nav-count" data-count="active">0</span>
+            </button>
+            <button class="nav-item" data-filter="completed">
+              <span class="nav-left">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M3.2 8.4L6.4 11.6L12.8 4.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Завершённые</span>
+              </span>
+              <span class="nav-count" data-count="completed">0</span>
+            </button>
+            <button class="nav-item" data-filter="paused">
+              <span class="nav-left">
+                <svg viewBox="0 0 16 16" fill="none"><rect x="4.5" y="3.5" width="2.2" height="9" rx="0.8" fill="currentColor"/><rect x="9.3" y="3.5" width="2.2" height="9" rx="0.8" fill="currentColor"/></svg>
+                <span>На паузе</span>
+              </span>
+              <span class="nav-count" data-count="paused">0</span>
+            </button>
+            <button class="nav-item" data-filter="error">
+              <span class="nav-left">
+                <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M8 5V8.5M8 11V11.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <span>Ошибки</span>
+              </span>
+              <span class="nav-count" data-count="error">0</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-label">ПРОВОДНИК</div>
+          <div class="folder-row">
+            <button id="btnOpenDownloads" class="folder-link" title="Открыть папку загрузок">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M2.2 4.2C2.2 3.5 2.7 3 3.4 3H6.3L7.6 4.4H12.6C13.3 4.4 13.8 4.9 13.8 5.6V11.8C13.8 12.5 13.3 13 12.6 13H3.4C2.7 13 2.2 12.5 2.2 11.8V4.2Z" stroke="currentColor" stroke-width="1.25"/></svg>
+              <span>Загрузки</span>
+            </button>
+            <button id="btnChangeDownloads" class="mini-ghost">Изм.</button>
+          </div>
+          <div class="engine-status">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="statusText" class="status-text">Запуск сессии...</span>
+          </div>
+        </div>
+
+        <div class="sidebar-bottom">
+          <div class="sidebar-label">СИСТЕМА</div>
+          <button id="btnOpenSettings" class="nav-action">
+            <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.3"/><path d="M8 2.2V3.6M8 12.4V13.8M2.2 8H3.6M12.4 8H13.8M3.9 3.9L4.9 4.9M11.1 11.1L12.1 12.1M12.1 3.9L11.1 4.9M4.9 11.1L3.9 12.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <span>Настройки</span>
+          </button>
+          <button id="btnOpenAbout" class="nav-action">
+            <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2V11.2M8 5.1V5.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>О программе</span>
+            <span id="sidebarVersion" class="version-chip">v1.0.0</span>
+          </button>
+
+          <div class="switch-row">
+            <span class="switch-label">Прозрачность</span>
+            <label class="toggle">
+              <input id="toggleGlass" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div id="opacityRow" class="opacity-row">
+            <span class="opacity-label">Плотность</span>
+            <input id="sliderOpacity" type="range" min="52" max="96" step="2" value="82" />
+          </div>
+          <div class="switch-row">
+            <span class="switch-label">Тёмная тема</span>
+            <label class="toggle">
+              <input id="toggleDark" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Content Area: Torrent Table + Resizable Bottom Analytics Deck -->
+      <main class="main-area">
+        <section class="table-section">
+          <div class="table-header">
+            <div>НАЗВАНИЕ</div>
+            <div>ПРОГРЕСС</div>
+            <div class="num">РАЗМЕР</div>
+            <div class="num">ОСТАЛОСЬ</div>
+            <div class="num">СИДЫ</div>
+            <div class="num">ПИРЫ</div>
+          </div>
+
+          <div id="torrentList" class="torrent-list"></div>
+
+          <div id="emptyState" class="empty-state hidden">
+            <div class="empty-card">
+              <h2 id="emptyTitle">Нет активных загрузок</h2>
+              <p>Перетащите <code>.torrent</code> файл прямо в окно, добавьте через панель сверху или вставьте magnet-ссылку (<code>Ctrl+V</code>).</p>
+              <div class="empty-actions">
+                <button id="btnEmptyFile" class="primary-btn">Открыть .torrent</button>
+                <button id="btnEmptyMagnet" class="ghost-btn">Добавить Magnet</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Resizable Splitter -->
+        <div id="deckSplitter" class="deck-splitter" title="Потяните для изменения высоты панели"></div>
+
+        <!-- Bottom Analytics & Inspector Deck -->
+        <section id="inspectorDeck" class="inspector-deck">
+          <div class="deck-header">
+            <div class="deck-tabs">
+              <button class="tab-btn active" data-tab="speed">Скорость</button>
+              <button class="tab-btn" data-tab="peers">Страны и IP <span id="tabPeerCount" class="tab-count">0</span></button>
+              <button id="tabFilesBtn" class="tab-btn hidden" data-tab="files">Файлы <span id="tabFileCount" class="tab-count">0</span></button>
+              <button id="tabInfoBtn" class="tab-btn hidden" data-tab="info">Сведения</button>
+              <span id="selectedScopeTitle" class="scope-title hidden"></span>
+            </div>
+            <div class="deck-actions">
+              <button id="btnResetScope" class="mini-ghost hidden">Все торренты</button>
+              <button id="btnCollapseDeck" class="mini-ghost" title="Свернуть / развернуть">▼</button>
+            </div>
+          </div>
+
+          <div id="deckBody" class="deck-body">
+            <!-- Tab: Speed -->
+            <div id="tabSpeed" class="tab-pane active">
+              <div class="speed-layout">
+                <div class="speed-chart-col">
+                  <div class="pane-head">
+                    <span class="pane-title">СКОРОСТЬ ПЕРЕДАЧИ</span>
+                    <div class="curve-toggles">
+                      <button id="btnCurveDown" class="curve-pill active-down"><i></i>СКАЧИВАНИЕ</button>
+                      <button id="btnCurveUp" class="curve-pill active-up"><i></i>ОТДАЧА</button>
+                    </div>
+                  </div>
+                  <div class="canvas-box">
+                    <canvas id="speedCanvas"></canvas>
+                  </div>
+                </div>
+
+                <div class="speed-kpi-col">
+                  <div class="pane-title">СКАЧИВАНИЕ / ОТДАЧА В СЕК</div>
+                  <div class="kpi-hero">
+                    <span id="kpiDownSpeed" class="kpi-big">↓ 0 Б/с</span>
+                    <span id="kpiUpSpeed" class="kpi-big kpi-up">↑ 0 Б/с</span>
+                  </div>
+                  <div class="kpi-grid">
+                    <div class="kpi-cell"><span>Сиды</span><strong id="kpiSeeds">0</strong></div>
+                    <div class="kpi-cell"><span>Рейтинг</span><strong id="kpiRatio">0.00</strong></div>
+                    <div class="kpi-cell"><span>Скачано</span><strong id="kpiDownloaded">0 Б</strong></div>
+                    <div class="kpi-cell"><span>Отдано</span><strong id="kpiUploaded">0 Б</strong></div>
+                    <div class="kpi-cell"><span>Пиры / Страны</span><strong id="kpiPeersCountries">0 / 0</strong></div>
+                    <div class="kpi-cell"><span id="kpiLastLabel">Активно</span><strong id="kpiLastValue">—</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab: Peers & Countries Sankey -->
+            <div id="tabPeers" class="tab-pane">
+              <div class="pane-head">
+                <div class="peers-head-left">
+                  <span class="pane-title">ПОТОКИ ТРАФИКА ПО СТРАНАМ И IP</span>
+                  <div class="seg-group">
+                    <button id="btnModeCountry" class="seg-btn active">По странам</button>
+                    <button id="btnModeIp" class="seg-btn">По IP-адресам</button>
+                  </div>
+                </div>
+                <span id="peersSummary" class="pane-meta">Подключено: 0 • Стран: 0</span>
+              </div>
+
+              <div class="peers-layout">
+                <div class="canvas-box sankey-box">
+                  <canvas id="sankeyCanvas"></canvas>
+                  <div id="sankeyEmpty" class="canvas-empty hidden">
+                    Нет активных подключений к пирам — диаграмма стран и IP оживёт автоматически во время скачивания или раздачи.
+                  </div>
+                  <div id="sankeyTooltip" class="sankey-tooltip hidden"></div>
+                </div>
+                <div class="peer-list-box">
+                  <div id="peerList" class="peer-list"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab: Files -->
+            <div id="tabFiles" class="tab-pane">
+              <div class="pane-head">
+                <div class="files-actions">
+                  <button id="btnFilesSelectAll" class="mini-ghost">Выбрать все</button>
+                  <button id="btnFilesClearAll" class="mini-ghost">Снять все</button>
+                  <span id="filesSummary" class="pane-meta"></span>
+                </div>
+              </div>
+              <div id="filesList" class="files-list"></div>
+            </div>
+
+            <!-- Tab: Info -->
+            <div id="tabInfo" class="tab-pane">
+              <div id="infoGrid" class="info-grid"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Custom Right-Click Context Menu -->
+  <div id="contextMenu" class="context-menu hidden"></div>
+
+  <!-- Drag & Drop Overlay -->
+  <div id="dropOverlay" class="drop-overlay hidden">
+    <div class="drop-box">Отпустите <code>.torrent</code> файл для добавления</div>
+  </div>
+
+  <!-- Modal: Add Magnet -->
+  <div id="modalMagnet" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Добавить Magnet-ссылку или URL</h3>
+        <button class="modal-close" data-close="modalMagnet">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">Magnet-ссылка, HTTP(S) URL или 40-символьный InfoHash</label>
+        <div class="input-row">
+          <input id="magnetInput" type="text" placeholder="magnet:?xt=urn:btih:..." />
+          <button id="btnModalPaste" class="ghost-btn">Вставить</button>
+        </div>
+
+        <label class="field-label">Папка сохранения</label>
+        <div class="input-row">
+          <input id="magnetFolderInput" type="text" readonly />
+          <button id="btnModalPickFolder" class="ghost-btn">Обзор...</button>
+        </div>
+
+        <label class="check-row">
+          <input id="magnetStartPaused" type="checkbox" />
+          <span>Добавить на паузе (не начинать загрузку сразу)</span>
+        </label>
+
+        <div id="magnetError" class="form-error hidden"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="ghost-btn" data-close="modalMagnet">Отмена</button>
+        <button id="btnSubmitMagnet" class="primary-btn">Добавить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Delete -->
+  <div id="modalDelete" class="modal-backdrop hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3>Удаление торрента</h3>
+        <button class="modal-close" data-close="modalDelete">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="deletePrompt" class="modal-text"></p>
+        <label class="check-row">
+          <input id="deleteWithFiles" type="checkbox" />
+          <span>Также удалить скачанные файлы с диска</span>
+        </label>
+        <p id="deleteWarn" class="form-error hidden">Внимание: файлы на диске будут удалены безвозвратно.</p>
+      </div>
+      <div class="modal-foot">
+        <button class="ghost-btn" data-close="modalDelete">Отмена</button>
+        <button id="btnConfirmDelete" class="danger-btn">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Settings -->
+  <div id="modalSettings" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Настройки и протоколы</h3>
+        <button class="modal-close" data-close="modalSettings">✕</button>
+      </div>
+      <div class="modal-body settings-scroll">
+        <label class="field-label">Папка загрузки по умолчанию</label>
+        <div class="input-row">
+          <input id="setDownloadDir" type="text" readonly />
+          <button id="btnSetPickDir" class="ghost-btn">Обзор...</button>
+        </div>
+
+        <div class="settings-section-title">Оформление</div>
+        <label class="check-row"><input id="setDarkMode" type="checkbox" /><span>Тёмная тема Obsidian</span></label>
+        <label class="check-row"><input id="setGlassEffect" type="checkbox" /><span>Эффект матового стекла Windows (Acrylic / Mica)</span></label>
+        <div class="input-row">
+          <span class="field-inline-label">Плотность стекла: <strong id="setOpacityVal">82%</strong></span>
+          <input id="setOpacity" type="range" min="52" max="96" step="2" />
+        </div>
+        <label class="check-row"><input id="setConfirmDelete" type="checkbox" /><span>Спрашивать подтверждение перед удалением</span></label>
+
+        <div class="settings-section-title">Скоростные протоколы и сеть</div>
+        <label class="check-row"><input id="setUtp" type="checkbox" /><span>uTP (BEP-29) + TCP Dual-Stack — быстрый и стабильный транспорт</span></label>
+        <label class="check-row"><input id="setDht" type="checkbox" /><span>DHT (BEP-5) — децентрализованный поиск пиров без трекеров</span></label>
+        <label class="check-row"><input id="setLsd" type="checkbox" /><span>LSD (BEP-14) — локальное обнаружение пиров в сети</span></label>
+        <label class="check-row"><input id="setUpnp" type="checkbox" /><span>UPnP / NAT-проброс входящего порта</span></label>
+        <label class="check-row"><input id="setExtraTrackers" type="checkbox" /><span>Автоподключение резервных публичных трекеров</span></label>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Макс. пиров на торрент</label>
+            <input id="setMaxPeers" type="number" min="16" max="512" />
+          </div>
+          <div>
+            <label class="field-label">Порт (пусто = авто)</label>
+            <input id="setPort" type="number" min="1" max="65535" placeholder="4240" />
+          </div>
+        </div>
+        <p class="hint-text">Изменения сетевых протоколов и порта вступают в силу после перезапуска клиента.</p>
+      </div>
+      <div class="modal-foot">
+        <button class="ghost-btn" data-close="modalSettings">Отмена</button>
+        <button id="btnSaveSettings" class="primary-btn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: About & Updates -->
+  <div id="modalAbout" class="modal-backdrop hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3>О программе</h3>
+        <button class="modal-close" data-close="modalAbout">✕</button>
+      </div>
+      <div class="modal-body about-body">
+        <div class="about-hero">
+          <div class="about-logo">
+            <span class="brand-dots big"><i></i><i></i><i></i><i></i></span>
+          </div>
+          <div>
+            <div class="about-title">Ferrite Torrent</div>
+            <div id="aboutVersion" class="about-sub">Версия 1.0.0 • Windows x64</div>
+          </div>
+        </div>
+
+        <p class="modal-text">
+          Современный нативный BitTorrent-клиент на Rust с аппаратным стеклом Windows и визуальной аналитикой трафика.
+        </p>
+
+        <div class="about-meta-box">
+          <div><span>Ядро:</span> <strong id="aboutEngine">librqbit 9.1.0 (Rust / Tokio)</strong></div>
+          <div><span>Интерфейс:</span> <strong id="aboutUi">WebView2 + Acrylic Glass</strong></div>
+          <div><span>Лицензия:</span> <strong>MIT License</strong></div>
+        </div>
+
+        <div id="aboutProtocols" class="protocol-pills"></div>
+
+        <div class="update-box">
+          <div class="update-row">
+            <button id="btnCheckUpdates" class="primary-btn">Проверить обновления</button>
+            <button id="btnOpenGitHub" class="ghost-btn">GitHub</button>
+          </div>
+          <div id="updateStatus" class="update-status hidden"></div>
+          <a id="updateDownloadBtn" class="update-link hidden" href="#">Скачать новую версию</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

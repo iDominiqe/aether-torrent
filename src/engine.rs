@@ -2,15 +2,14 @@ use std::{
     collections::{HashMap, HashSet, VecDeque},
     net::{IpAddr, SocketAddr},
     path::PathBuf,
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 
-use eframe::egui;
 use librqbit::{
-    AddTorrent, AddTorrentOptions, AddTorrentResponse, DhtSessionConfig, ListenerMode,
-    ListenerOptions, Session, SessionOptions, SessionPersistenceConfig, TorrentStatsState,
-    api::TorrentIdOrHash,
+    AddTorrent, AddTorrentOptions, AddTorrentResponse, ConnectionOptions, DhtSessionConfig,
+    ListenerMode, ListenerOptions, PeerConnectionOptions, Session, SessionOptions,
+    SessionPersistenceConfig, TorrentStatsState, api::TorrentIdOrHash,
     http_api_types::PeerStatsFilter,
 };
 use tokio::sync::{mpsc, watch};
@@ -21,14 +20,22 @@ use crate::{
     error::AppError,
     geoip::GeoIpResolver,
     models::{
-        EngineSnapshot, PeerItemView, SpeedPoint, TorrentFileView, TorrentItemView,
-        TorrentStatusKind, aggregate_countries, compute_eta_seconds,
+        EngineSnapshot, PeerItemView, SpeedPoint, ToastNotification, TorrentFileView,
+        TorrentItemView, TorrentStatusKind, aggregate_countries, compute_eta_seconds, format_eta,
     },
 };
 
 const HISTORY_LEN: usize = 96;
 
-/// Commands sent from the UI thread to the background BitTorrent session actor.
+const DEFAULT_BOOTSTRAP_TRACKERS: [&str; 5] = [
+    "udp://tracker.opentrackr.org:1337/announce",
+    "udp://open.stealth.si:80/announce",
+    "udp://tracker.torrent.eu.org:451/announce",
+    "udp://exodus.desync.com:6969/announce",
+    "https://tracker.tamersunion.org:443/announce",
+];
+
+/// Commands sent from the UI/HTTP server to the background BitTorrent session actor.
 #[derive(Debug)]
 pub enum EngineCommand {
     AddMagnetOrUrl {
@@ -54,48 +61,37 @@ pub enum EngineCommand {
     Shutdown,
 }
 
-/// Asynchronous notifications sent from the engine back to the UI.
-#[derive(Debug, Clone)]
-pub enum EngineEvent {
-    Toast { message: String, is_error: bool },
-}
-
-/// Handle held by the `eframe::App` to communicate with the Tokio BitTorrent runtime.
+/// Handle shared between the embedded Axum server and the native window loop.
+#[derive(Clone)]
 pub struct EngineHandle {
-    runtime: Option<tokio::runtime::Runtime>,
     cmd_tx: mpsc::UnboundedSender<EngineCommand>,
     snapshot_rx: watch::Receiver<EngineSnapshot>,
-    event_rx: mpsc::UnboundedReceiver<EngineEvent>,
+    toasts: Arc<Mutex<VecDeque<ToastNotification>>>,
 }
 
 impl EngineHandle {
-    /// Spawns a multi-threaded Tokio runtime and starts the `librqbit` session in the background.
-    pub fn start(config: AppConfig, ctx: egui::Context) -> Result<Self, AppError> {
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .enable_all()
-            .worker_threads(4)
-            .thread_name("ferrite-rt")
-            .build()
-            .map_err(|e| AppError::SessionInit(format!("не удалось запустить Tokio runtime: {e}")))?;
-
+    /// Spawns the `librqbit` session loop onto the provided Tokio runtime.
+    pub fn start(runtime: &tokio::runtime::Runtime, config: AppConfig) -> Self {
         let (cmd_tx, cmd_rx) = mpsc::unbounded_channel();
         let (snapshot_tx, snapshot_rx) = watch::channel(EngineSnapshot {
             dht_enabled: config.enable_dht,
+            utp_enabled: config.enable_utp,
+            lsd_enabled: config.enable_lsd,
             speed_history: vec![SpeedPoint::default(); HISTORY_LEN],
             ..Default::default()
         });
-        let (event_tx, event_rx) = mpsc::unbounded_channel();
+        let toasts = Arc::new(Mutex::new(VecDeque::new()));
+        let toasts_worker = Arc::clone(&toasts);
 
         runtime.spawn(async move {
-            run_session_loop(config, ctx, cmd_rx, snapshot_tx, event_tx).await;
+            run_session_loop(config, cmd_rx, snapshot_tx, toasts_worker).await;
         });
 
-        Ok(Self {
-            runtime: Some(runtime),
+        Self {
             cmd_tx,
             snapshot_rx,
-            event_rx,
-        })
+            toasts,
+        }
     }
 
     pub fn send(&self, cmd: EngineCommand) {
@@ -108,25 +104,24 @@ impl EngineHandle {
         self.snapshot_rx.borrow().clone()
     }
 
-    pub fn poll_events(&mut self) -> Vec<EngineEvent> {
-        let mut events = Vec::new();
-        while let Ok(ev) = self.event_rx.try_recv() {
-            events.push(ev);
+    pub fn push_toast(&self, message: impl Into<String>, is_error: bool) {
+        let mut guard = self.toasts.lock().unwrap_or_else(|e| e.into_inner());
+        guard.push_back(ToastNotification {
+            message: message.into(),
+            is_error,
+        });
+        while guard.len() > 8 {
+            guard.pop_front();
         }
-        events
     }
 
-    pub fn shutdown(&mut self) {
+    pub fn drain_toasts(&self) -> Vec<ToastNotification> {
+        let mut guard = self.toasts.lock().unwrap_or_else(|e| e.into_inner());
+        guard.drain(..).collect()
+    }
+
+    pub fn shutdown(&self) {
         let _ = self.cmd_tx.send(EngineCommand::Shutdown);
-        if let Some(rt) = self.runtime.take() {
-            rt.shutdown_timeout(Duration::from_secs(2));
-        }
-    }
-}
-
-impl Drop for EngineHandle {
-    fn drop(&mut self) {
-        self.shutdown();
     }
 }
 
@@ -150,10 +145,9 @@ impl TelemetryState {
 
 async fn run_session_loop(
     config: AppConfig,
-    ctx: egui::Context,
     mut cmd_rx: mpsc::UnboundedReceiver<EngineCommand>,
     snapshot_tx: watch::Sender<EngineSnapshot>,
-    event_tx: mpsc::UnboundedSender<EngineEvent>,
+    toasts: Arc<Mutex<VecDeque<ToastNotification>>>,
 ) {
     if let Err(err) = tokio::fs::create_dir_all(&config.download_dir).await {
         warn!(path = ?config.download_dir, error = %err, "Could not ensure default download dir");
@@ -163,9 +157,9 @@ async fn run_session_loop(
         warn!(path = ?persistence_dir, error = %err, "Could not ensure session persistence dir");
     }
 
-    let geoip = GeoIpResolver::start(ctx.clone());
+    let geoip = GeoIpResolver::start();
 
-    let session = match init_session(&config, &persistence_dir, &event_tx).await {
+    let session = match init_session(&config, &persistence_dir, &toasts).await {
         Ok(s) => s,
         Err(err) => {
             let msg = err.user_message();
@@ -174,23 +168,20 @@ async fn run_session_loop(
                 ready: false,
                 init_error: Some(msg.clone()),
                 dht_enabled: config.enable_dht,
+                utp_enabled: config.enable_utp,
+                lsd_enabled: config.enable_lsd,
                 speed_history: vec![SpeedPoint::default(); HISTORY_LEN],
                 ..Default::default()
             });
-            let _ = event_tx.send(EngineEvent::Toast {
-                message: msg,
-                is_error: true,
-            });
-            ctx.request_repaint();
+            queue_toast(&toasts, msg, true);
             return;
         }
     };
 
     info!("librqbit session initialized successfully");
     let mut telemetry = TelemetryState::new();
-    let initial = build_snapshot(&session, config.enable_dht, &geoip, &mut telemetry, false);
+    let initial = build_snapshot(&session, &config, &geoip, &mut telemetry, false);
     let _ = snapshot_tx.send(initial);
-    ctx.request_repaint();
 
     let mut ticker = tokio::time::interval(Duration::from_millis(250));
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -206,25 +197,13 @@ async fn run_session_loop(
                     session.cancellation_token().cancel();
                     break;
                 }
-                handle_command(&session, cmd, &event_tx).await;
-                let snap = build_snapshot(&session, config.enable_dht, &geoip, &mut telemetry, false);
+                handle_command(&session, cmd, &toasts).await;
+                let snap = build_snapshot(&session, &config, &geoip, &mut telemetry, false);
                 let _ = snapshot_tx.send(snap);
-                ctx.request_repaint();
             }
             _ = ticker.tick() => {
-                let snap = build_snapshot(&session, config.enable_dht, &geoip, &mut telemetry, true);
-                let has_active = snap.torrents.iter().any(|t| {
-                    matches!(
-                        t.status,
-                        TorrentStatusKind::Initializing
-                            | TorrentStatusKind::Downloading
-                            | TorrentStatusKind::Seeding
-                    )
-                });
+                let snap = build_snapshot(&session, &config, &geoip, &mut telemetry, true);
                 let _ = snapshot_tx.send(snap);
-                if has_active {
-                    ctx.request_repaint();
-                }
             }
         }
     }
@@ -233,8 +212,17 @@ async fn run_session_loop(
 async fn init_session(
     config: &AppConfig,
     persistence_dir: &std::path::Path,
-    event_tx: &mpsc::UnboundedSender<EngineEvent>,
+    toasts: &Arc<Mutex<VecDeque<ToastNotification>>>,
 ) -> Result<Arc<Session>, AppError> {
+    let mut trackers = HashSet::new();
+    if config.enable_extra_trackers {
+        for raw in DEFAULT_BOOTSTRAP_TRACKERS {
+            if let Ok(parsed) = url::Url::parse(raw) {
+                trackers.insert(parsed);
+            }
+        }
+    }
+
     let build_opts = |port: u16| SessionOptions {
         dht: if config.enable_dht {
             Some(DhtSessionConfig::default())
@@ -246,11 +234,29 @@ async fn init_session(
             folder: Some(persistence_dir.to_path_buf()),
         }),
         listen: Some(ListenerOptions {
-            mode: ListenerMode::TcpAndUtp,
+            mode: if config.enable_utp {
+                ListenerMode::TcpAndUtp
+            } else {
+                ListenerMode::TcpOnly
+            },
             listen_addr: SocketAddr::from(([0, 0, 0, 0], port)),
             enable_upnp_port_forwarding: config.enable_upnp,
             ..Default::default()
         }),
+        connect: Some(ConnectionOptions {
+            enable_tcp: true,
+            proxy_url: None,
+            peer_opts: Some(PeerConnectionOptions {
+                connect_timeout: Some(Duration::from_secs(8)),
+                read_write_timeout: Some(Duration::from_secs(15)),
+                keep_alive_interval: Some(Duration::from_secs(45)),
+                max_request_window: Some(256),
+            }),
+        }),
+        concurrent_init_limit: Some(6),
+        peer_limit: Some(config.max_peers_per_torrent.clamp(16, 512)),
+        disable_local_service_discovery: !config.enable_lsd,
+        trackers: trackers.clone(),
         ..Default::default()
     };
 
@@ -263,12 +269,11 @@ async fn init_session(
                 error = %first_err,
                 "Configured listen port busy or unavailable, retrying with ephemeral port"
             );
-            let _ = event_tx.send(EngineEvent::Toast {
-                message: format!(
-                    "Порт {desired_port} занят — выбран автоматический сетевой порт"
-                ),
-                is_error: false,
-            });
+            queue_toast(
+                toasts,
+                format!("Порт {desired_port} занят — выбран автоматический сетевой порт"),
+                false,
+            );
             Session::new_with_opts(config.download_dir.clone(), build_opts(0))
                 .await
                 .map_err(|e| AppError::SessionInit(format!("{e:#}")))
@@ -280,7 +285,7 @@ async fn init_session(
 async fn handle_command(
     session: &Arc<Session>,
     cmd: EngineCommand,
-    event_tx: &mpsc::UnboundedSender<EngineEvent>,
+    toasts: &Arc<Mutex<VecDeque<ToastNotification>>>,
 ) {
     match cmd {
         EngineCommand::AddMagnetOrUrl {
@@ -295,8 +300,8 @@ async fn handle_command(
                 ..Default::default()
             };
             match session.add_torrent(AddTorrent::from_url(url), Some(opts)).await {
-                Ok(resp) => emit_add_response_toast(resp, event_tx),
-                Err(err) => emit_error(AppError::TorrentAdd(format!("{err:#}")), event_tx),
+                Ok(resp) => emit_add_response_toast(resp, toasts),
+                Err(err) => emit_error(AppError::TorrentAdd(format!("{err:#}")), toasts),
             }
         }
         EngineCommand::AddTorrentFile {
@@ -315,8 +320,8 @@ async fn handle_command(
                     .add_torrent(AddTorrent::from_bytes(bytes), Some(opts))
                     .await
                 {
-                    Ok(resp) => emit_add_response_toast(resp, event_tx),
-                    Err(err) => emit_error(AppError::TorrentAdd(format!("{err:#}")), event_tx),
+                    Ok(resp) => emit_add_response_toast(resp, toasts),
+                    Err(err) => emit_error(AppError::TorrentAdd(format!("{err:#}")), toasts),
                 }
             }
             Err(source) => emit_error(
@@ -324,21 +329,21 @@ async fn handle_command(
                     path: path.display().to_string(),
                     source,
                 },
-                event_tx,
+                toasts,
             ),
         },
         EngineCommand::Pause(id) => {
             let Some(handle) = session.get(TorrentIdOrHash::Id(id)) else {
                 emit_error(
                     AppError::TorrentAction("торрент не найден в сессии".to_string()),
-                    event_tx,
+                    toasts,
                 );
                 return;
             };
             if let Err(err) = session.pause(&handle).await {
                 emit_error(
                     AppError::TorrentAction(format!("не удалось поставить на паузу: {err:#}")),
-                    event_tx,
+                    toasts,
                 );
             }
         }
@@ -346,14 +351,14 @@ async fn handle_command(
             let Some(handle) = session.get(TorrentIdOrHash::Id(id)) else {
                 emit_error(
                     AppError::TorrentAction("торрент не найден в сессии".to_string()),
-                    event_tx,
+                    toasts,
                 );
                 return;
             };
             if let Err(err) = session.unpause(&handle).await {
                 emit_error(
                     AppError::TorrentAction(format!("не удалось возобновить загрузку: {err:#}")),
-                    event_tx,
+                    toasts,
                 );
             }
         }
@@ -365,14 +370,11 @@ async fn handle_command(
                     } else {
                         "Торрент удалён из списка (файлы сохранены на диске)"
                     };
-                    let _ = event_tx.send(EngineEvent::Toast {
-                        message: msg.to_string(),
-                        is_error: false,
-                    });
+                    queue_toast(toasts, msg.to_string(), false);
                 }
                 Err(err) => emit_error(
                     AppError::TorrentAction(format!("не удалось удалить торрент: {err:#}")),
-                    event_tx,
+                    toasts,
                 ),
             }
         }
@@ -383,7 +385,7 @@ async fn handle_command(
             let Some(handle) = session.get(TorrentIdOrHash::Id(id)) else {
                 emit_error(
                     AppError::TorrentAction("торрент не найден в сессии".to_string()),
-                    event_tx,
+                    toasts,
                 );
                 return;
             };
@@ -392,7 +394,7 @@ async fn handle_command(
                     AppError::TorrentAction(format!(
                         "не удалось обновить выбор файлов: {err:#}"
                     )),
-                    event_tx,
+                    toasts,
                 );
             }
         }
@@ -400,41 +402,44 @@ async fn handle_command(
     }
 }
 
+fn queue_toast(
+    toasts: &Arc<Mutex<VecDeque<ToastNotification>>>,
+    message: String,
+    is_error: bool,
+) {
+    let mut guard = toasts.lock().unwrap_or_else(|e| e.into_inner());
+    guard.push_back(ToastNotification { message, is_error });
+    while guard.len() > 8 {
+        guard.pop_front();
+    }
+}
+
 fn emit_add_response_toast(
     resp: AddTorrentResponse,
-    event_tx: &mpsc::UnboundedSender<EngineEvent>,
+    toasts: &Arc<Mutex<VecDeque<ToastNotification>>>,
 ) {
     match resp {
         AddTorrentResponse::Added(id, handle) => {
             let name = handle.name().unwrap_or_else(|| format!("Торрент #{id}"));
-            let _ = event_tx.send(EngineEvent::Toast {
-                message: format!("Добавлен: {name}"),
-                is_error: false,
-            });
+            queue_toast(toasts, format!("Добавлен: {name}"), false);
         }
         AddTorrentResponse::AlreadyManaged(id, handle) => {
             let name = handle.name().unwrap_or_else(|| format!("Торрент #{id}"));
-            let _ = event_tx.send(EngineEvent::Toast {
-                message: format!("Торрент уже в списке: {name}"),
-                is_error: false,
-            });
+            queue_toast(toasts, format!("Торрент уже в списке: {name}"), false);
         }
         AddTorrentResponse::ListOnly(_) => {}
     }
 }
 
-fn emit_error(err: AppError, event_tx: &mpsc::UnboundedSender<EngineEvent>) {
+fn emit_error(err: AppError, toasts: &Arc<Mutex<VecDeque<ToastNotification>>>) {
     let msg = err.user_message();
     warn!(error = %msg, "Engine action error");
-    let _ = event_tx.send(EngineEvent::Toast {
-        message: msg,
-        is_error: true,
-    });
+    queue_toast(toasts, msg, true);
 }
 
 fn build_snapshot(
     session: &Session,
-    dht_enabled: bool,
+    config: &AppConfig,
     geoip: &GeoIpResolver,
     telemetry: &mut TelemetryState,
     record_history: bool,
@@ -522,6 +527,7 @@ fn build_snapshot(
                 stats.total_bytes.saturating_sub(stats.progress_bytes),
                 download_speed_bps,
             );
+            let eta_label = format_eta(eta_seconds, status, stats.finished);
 
             let only_files = handle.only_files();
             let files = if let Some(m) = meta {
@@ -561,6 +567,7 @@ fn build_snapshot(
                     name,
                     output_folder: handle.output_folder().to_string_lossy().into_owned(),
                     status,
+                    status_label: status.label(),
                     error_message: stats.error,
                     progress_bytes: stats.progress_bytes,
                     total_bytes: stats.total_bytes,
@@ -569,6 +576,7 @@ fn build_snapshot(
                     download_speed_bps,
                     upload_speed_bps,
                     eta_seconds,
+                    eta_label,
                     peers_live,
                     peers_seen,
                     peers_seeders,
@@ -714,7 +722,9 @@ fn build_snapshot(
         torrents,
         total_download_bps,
         total_upload_bps,
-        dht_enabled,
+        dht_enabled: config.enable_dht,
+        utp_enabled: config.enable_utp,
+        lsd_enabled: config.enable_lsd,
         speed_history: telemetry.global_history.iter().copied().collect(),
         all_peers,
         all_countries,

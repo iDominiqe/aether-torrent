@@ -1,16 +1,19 @@
 [package]
 name = "ferrite-torrent"
-version = "0.3.0"
+version = "1.0.0"
 edition = "2024"
 authors = ["iDominiqe"]
 license = "MIT"
-description = "Fast, glassmorphic native BitTorrent client for Windows built with Rust, librqbit, and egui"
+description = "Fast, glassmorphic native BitTorrent client for Windows built with Rust, librqbit, and WebView2"
 
 [dependencies]
 librqbit = { version = "9.1.0", default-features = false, features = ["default-tls", "http-api-client"] }
-eframe = { version = "0.38.0", default-features = false, features = ["glow", "default_fonts", "system_fonts", "clipboard", "links", "persistence"] }
-tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "sync", "time", "fs"] }
+tao = "0.38"
+wry = "0.58"
+axum = "0.8"
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "net"] }
 reqwest = { version = "0.13", default-features = false, features = ["default-tls", "json"] }
+url = "2"
 rfd = "0.18"
 arboard = "3.7"
 directories = "6.0"
