@@ -24,9 +24,11 @@ pub fn render_add_magnet_modal(
         .fixed_size(egui::Vec2::new(500.0, 260.0))
         .show(ctx, |ui| {
             ui.label(
-                RichText::new("Magnet-ссылка, HTTP(S)-ссылка на .torrent или 40-символьный hex InfoHash:")
-                    .color(palette.text_secondary)
-                    .size(12.5),
+                RichText::new(
+                    "Magnet-ссылка, HTTP(S)-ссылка на .torrent или 40-символьный hex InfoHash:",
+                )
+                .color(palette.text_secondary)
+                .size(12.5),
             );
             ui.add_space(4.0);
 
@@ -74,7 +76,10 @@ pub fn render_add_magnet_modal(
             });
 
             ui.add_space(8.0);
-            ui.checkbox(&mut state.start_paused, "Добавить на паузе (не начинать загрузку сразу)");
+            ui.checkbox(
+                &mut state.start_paused,
+                "Добавить на паузе (не начинать загрузку сразу)",
+            );
 
             if let Some(err) = &state.validation_error {
                 ui.add_space(6.0);
@@ -84,9 +89,7 @@ pub fn render_add_magnet_modal(
             ui.add_space(14.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let submit = egui::Button::new(
-                    RichText::new("Добавить")
-                        .color(Color32::WHITE)
-                        .strong(),
+                    RichText::new("Добавить").color(Color32::WHITE).strong(),
                 )
                 .fill(palette.accent)
                 .corner_radius(CornerRadius::same(8));
@@ -119,12 +122,15 @@ pub fn render_delete_modal(
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-        .fixed_size(egui::Vec2::new(440.0, 170.0))
+        .fixed_size(egui::Vec2::new(440.0, 175.0))
         .show(ctx, |ui| {
             ui.label(
-                RichText::new(format!("Удалить «{}» из списка загрузок?", state.torrent_name))
-                    .color(palette.text_primary)
-                    .strong(),
+                RichText::new(format!(
+                    "Удалить «{}» из списка загрузок?",
+                    state.torrent_name
+                ))
+                .color(palette.text_primary)
+                .strong(),
             );
             ui.add_space(10.0);
 
@@ -144,9 +150,7 @@ pub fn render_delete_modal(
             ui.add_space(16.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let confirm_btn = egui::Button::new(
-                    RichText::new("Удалить")
-                        .color(Color32::WHITE)
-                        .strong(),
+                    RichText::new("Удалить").color(Color32::WHITE).strong(),
                 )
                 .fill(palette.danger)
                 .corner_radius(CornerRadius::same(8));
@@ -185,7 +189,7 @@ pub fn render_settings_modal(
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-        .fixed_size(egui::Vec2::new(480.0, 310.0))
+        .fixed_size(egui::Vec2::new(490.0, 360.0))
         .show(ctx, |ui| {
             ui.label(
                 RichText::new("Папка загрузки по умолчанию:")
@@ -199,7 +203,7 @@ pub fn render_settings_modal(
                     .corner_radius(CornerRadius::same(6))
                     .inner_margin(Margin::symmetric(8, 5))
                     .show(ui, |ui| {
-                        ui.set_width(350.0);
+                        ui.set_width(360.0);
                         ui.add(
                             egui::Label::new(
                                 RichText::new(state.draft.download_dir.display().to_string())
@@ -216,7 +220,7 @@ pub fn render_settings_modal(
 
             ui.add_space(10.0);
             ui.label(
-                RichText::new("Оформление:")
+                RichText::new("Оформление и прозрачность:")
                     .color(palette.text_secondary)
                     .size(12.5),
             );
@@ -225,12 +229,33 @@ pub fn render_settings_modal(
                 ui.radio_value(&mut state.draft.dark_mode, false, "Светлая тема");
             });
 
+            ui.checkbox(
+                &mut state.draft.glass_effect,
+                "Эффект матового стекла Windows (Acrylic / Mica)",
+            );
+            if state.draft.glass_effect {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new("Непрозрачность фона:")
+                            .color(palette.text_secondary)
+                            .size(12.0),
+                    );
+                    ui.add(
+                        egui::Slider::new(&mut state.draft.glass_opacity, 0.52..=0.96)
+                            .step_by(0.02),
+                    );
+                });
+            }
+
             ui.add_space(8.0);
             ui.checkbox(
                 &mut state.draft.confirm_delete,
                 "Спрашивать подтверждение перед удалением торрента",
             );
-            ui.checkbox(&mut state.draft.enable_dht, "Включить DHT (поиск пиров без трекеров)");
+            ui.checkbox(
+                &mut state.draft.enable_dht,
+                "Включить DHT (поиск пиров без трекеров)",
+            );
             ui.checkbox(&mut state.draft.enable_upnp, "Включить проброс портов UPnP");
 
             ui.horizontal(|ui| {
@@ -257,9 +282,7 @@ pub fn render_settings_modal(
             ui.add_space(12.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let save_btn = egui::Button::new(
-                    RichText::new("Сохранить")
-                        .color(Color32::WHITE)
-                        .strong(),
+                    RichText::new("Сохранить").color(Color32::WHITE).strong(),
                 )
                 .fill(palette.accent)
                 .corner_radius(CornerRadius::same(8));

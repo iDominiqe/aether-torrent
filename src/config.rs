@@ -7,11 +7,13 @@ use tracing::warn;
 use crate::error::AppError;
 
 /// Persistent application settings stored in the user's configuration directory.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct AppConfig {
     pub download_dir: PathBuf,
     pub dark_mode: bool,
+    pub glass_effect: bool,
+    pub glass_opacity: f32,
     pub enable_dht: bool,
     pub enable_upnp: bool,
     pub listen_port: Option<u16>,
@@ -23,6 +25,8 @@ impl Default for AppConfig {
         Self {
             download_dir: default_download_dir(),
             dark_mode: true,
+            glass_effect: true,
+            glass_opacity: 0.82,
             enable_dht: true,
             enable_upnp: true,
             listen_port: Some(4240),
@@ -46,6 +50,7 @@ impl AppConfig {
                     if cfg.download_dir.as_os_str().is_empty() {
                         cfg.download_dir = default_download_dir();
                     }
+                    cfg.glass_opacity = cfg.glass_opacity.clamp(0.50, 0.98);
                     cfg
                 }
                 Err(err) => {
@@ -98,6 +103,12 @@ pub fn session_persistence_dir() -> PathBuf {
     PathBuf::from("ferrite-session")
 }
 
+/// Resolves the local GeoIP cache JSON file path.
+pub fn geoip_cache_path() -> Option<PathBuf> {
+    ProjectDirs::from("io", "ferrite", "FerriteTorrent")
+        .map(|dirs| dirs.data_local_dir().join("geoip_cache.json"))
+}
+
 fn config_file_path() -> Option<PathBuf> {
     ProjectDirs::from("io", "ferrite", "FerriteTorrent")
         .map(|dirs| dirs.config_dir().join("config.json"))
@@ -113,6 +124,8 @@ mod tests {
         let cfg = AppConfig {
             download_dir: PathBuf::from(r"C:\Users\Tester\Downloads"),
             dark_mode: false,
+            glass_effect: true,
+            glass_opacity: 0.75,
             enable_dht: true,
             enable_upnp: false,
             listen_port: Some(51413),
@@ -128,6 +141,8 @@ mod tests {
         let raw = r#"{"dark_mode": false}"#;
         let decoded: AppConfig = serde_json::from_str(raw).unwrap();
         assert!(!decoded.dark_mode);
+        assert!(decoded.glass_effect);
+        assert!((decoded.glass_opacity - 0.82).abs() < f32::EPSILON);
         assert!(decoded.enable_dht);
         assert!(decoded.confirm_delete);
         assert_eq!(decoded.listen_port, Some(4240));

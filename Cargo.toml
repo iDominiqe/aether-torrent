@@ -1,15 +1,16 @@
 [package]
 name = "ferrite-torrent"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 authors = ["iDominiqe"]
 license = "MIT"
-description = "Fast, clean native BitTorrent client for Windows built with Rust, librqbit, and egui"
+description = "Fast, glassmorphic native BitTorrent client for Windows built with Rust, librqbit, and egui"
 
 [dependencies]
-librqbit = { version = "9.1.0", default-features = false, features = ["default-tls"] }
+librqbit = { version = "9.1.0", default-features = false, features = ["default-tls", "http-api-client"] }
 eframe = { version = "0.38.0", default-features = false, features = ["glow", "default_fonts", "system_fonts", "clipboard", "links", "persistence"] }
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "sync", "time", "fs"] }
+reqwest = { version = "0.13", default-features = false, features = ["default-tls", "json"] }
 rfd = "0.18"
 arboard = "3.7"
 directories = "6.0"
@@ -19,6 +20,11 @@ thiserror = "2.0"
 anyhow = "1.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+window-vibrancy = "0.8"
+raw-window-handle = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
 
 [profile.release]
 opt-level = 3

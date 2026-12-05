@@ -1,74 +1,191 @@
 use std::path::PathBuf;
 
-use eframe::egui::{self, CornerRadius, Margin, RichText, Stroke};
+use eframe::egui::{self, Color32, CornerRadius, Margin, RichText, Stroke};
 
 use crate::{
-    models::{TorrentItemView, format_bytes},
-    theme::ThemePalette,
-    ui::{DetailsTab, UiAction, torrent_list::draw_progress_bar},
+    models::{EngineSnapshot, TorrentItemView, format_bytes},
+    theme::{ThemePalette, draw_glow_bar},
+    ui::{
+        DetailsTab, UiAction,
+        charts::{ChartViewState, render_peer_flow_chart, render_speed_overview},
+    },
 };
 
+#[allow(clippy::too_many_arguments)]
 pub fn render_details_panel(
     ui: &mut egui::Ui,
     palette: &ThemePalette,
-    torrent: &TorrentItemView,
+    snapshot: &EngineSnapshot,
+    selected: Option<&TorrentItemView>,
     active_tab: &mut DetailsTab,
+    collapsed: &mut bool,
+    chart_state: &mut ChartViewState,
     actions: &mut Vec<UiAction>,
 ) {
-    egui::Panel::bottom("details_panel")
-        .resizable(true)
-        .default_size(220.0)
-        .min_size(150.0)
-        .max_size(380.0)
+    let panel = egui::Panel::bottom("details_panel")
         .frame(
             egui::Frame::new()
                 .fill(palette.bg_sidebar)
                 .stroke(Stroke::new(1.0, palette.border_subtle))
                 .inner_margin(Margin::symmetric(16, 10)),
-        )
-        .show(ui, |ui| {
-            // Header + tabs
-            ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(&torrent.name)
-                        .color(palette.text_primary)
-                        .strong()
-                        .size(14.0),
+        );
+
+    let panel = if *collapsed {
+        panel.resizable(false).exact_size(44.0)
+    } else {
+        panel.resizable(true).default_size(275.0).min_size(190.0).max_size(430.0)
+    };
+
+    panel.show(ui, |ui| {
+        let peer_count = selected
+            .map(|t| t.peers.len())
+            .unwrap_or_else(|| snapshot.all_peers.len());
+        let file_count = selected.map(|t| t.files.len()).unwrap_or(0);
+
+        ui.horizontal(|ui| {
+            let scope_title = if let Some(t) = selected {
+                t.name.as_str()
+            } else {
+                "Аналитика сессии"
+            };
+            ui.label(
+                RichText::new(scope_title)
+                    .color(palette.text_primary)
+                    .strong()
+                    .size(13.5),
+            );
+            ui.add_space(10.0);
+
+            draw_tab_pill(
+                ui,
+                palette,
+                "Скорость",
+                *active_tab == DetailsTab::Speed,
+                || {
+                    *active_tab = DetailsTab::Speed;
+                    *collapsed = false;
+                },
+            );
+
+            draw_tab_pill(
+                ui,
+                palette,
+                &format!("Страны и IP ({peer_count})"),
+                *active_tab == DetailsTab::Peers,
+                || {
+                    *active_tab = DetailsTab::Peers;
+                    *collapsed = false;
+                },
+            );
+
+            if selected.is_some() {
+                draw_tab_pill(
+                    ui,
+                    palette,
+                    &format!("Файлы ({file_count})"),
+                    *active_tab == DetailsTab::Files,
+                    || {
+                        *active_tab = DetailsTab::Files;
+                        *collapsed = false;
+                    },
                 );
-                ui.add_space(10.0);
-
-                let files_label = format!("Файлы ({})", torrent.files.len());
-                if ui
-                    .selectable_label(*active_tab == DetailsTab::Files, files_label)
-                    .clicked()
-                {
-                    *active_tab = DetailsTab::Files;
-                }
-                if ui
-                    .selectable_label(*active_tab == DetailsTab::Info, "Сведения")
-                    .clicked()
-                {
-                    *active_tab = DetailsTab::Info;
-                }
-
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .small_button("✕ Закрыть")
-                        .on_hover_text("Скрыть панель подробностей")
-                        .clicked()
-                    {
-                        actions.push(UiAction::SelectTorrent(None));
-                    }
-                });
-            });
-
-            ui.separator();
-
-            match *active_tab {
-                DetailsTab::Files => render_files_tab(ui, palette, torrent, actions),
-                DetailsTab::Info => render_info_tab(ui, palette, torrent, actions),
+                draw_tab_pill(
+                    ui,
+                    palette,
+                    "Сведения",
+                    *active_tab == DetailsTab::Info,
+                    || {
+                        *active_tab = DetailsTab::Info;
+                        *collapsed = false;
+                    },
+                );
             }
+
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let toggle_text = if *collapsed { "▲ Развернуть" } else { "▼ Свернуть" };
+                if ui.small_button(toggle_text).clicked() {
+                    *collapsed = !*collapsed;
+                }
+                if selected.is_some()
+                    && ui
+                        .small_button("Ко всем торрентам")
+                        .on_hover_text("Сбросить выделение и показать общую статистику")
+                        .clicked()
+                {
+                    actions.push(UiAction::SelectTorrent(None));
+                    if matches!(*active_tab, DetailsTab::Files | DetailsTab::Info) {
+                        *active_tab = DetailsTab::Speed;
+                    }
+                }
+            });
         });
+
+        if *collapsed {
+            return;
+        }
+
+        ui.add_space(6.0);
+
+        match *active_tab {
+            DetailsTab::Speed => {
+                render_speed_overview(ui, palette, snapshot, selected, chart_state);
+            }
+            DetailsTab::Peers => {
+                render_peer_flow_chart(ui, palette, snapshot, selected, chart_state, actions);
+            }
+            DetailsTab::Files => {
+                if let Some(torrent) = selected {
+                    render_files_tab(ui, palette, torrent, actions);
+                } else {
+                    render_speed_overview(ui, palette, snapshot, None, chart_state);
+                }
+            }
+            DetailsTab::Info => {
+                if let Some(torrent) = selected {
+                    render_info_tab(ui, palette, torrent, actions);
+                } else {
+                    render_speed_overview(ui, palette, snapshot, None, chart_state);
+                }
+            }
+        }
+    });
+}
+
+fn draw_tab_pill(
+    ui: &mut egui::Ui,
+    palette: &ThemePalette,
+    label: &str,
+    active: bool,
+    on_click: impl FnOnce(),
+) {
+    let btn = egui::Button::new(
+        RichText::new(label)
+            .color(if active {
+                Color32::WHITE
+            } else {
+                palette.text_secondary
+            })
+            .strong()
+            .size(12.0),
+    )
+    .fill(if active {
+        palette.accent.gamma_multiply(0.85)
+    } else {
+        palette.bg_card
+    })
+    .stroke(Stroke::new(
+        1.0,
+        if active {
+            palette.accent
+        } else {
+            palette.border_subtle
+        },
+    ))
+    .corner_radius(CornerRadius::same(8));
+
+    if ui.add(btn).clicked() {
+        on_click();
+    }
 }
 
 fn render_files_tab(
@@ -126,7 +243,8 @@ fn render_files_tab(
                 let mut included = file.included;
                 egui::Frame::new()
                     .fill(palette.bg_card)
-                    .corner_radius(CornerRadius::same(6))
+                    .stroke(Stroke::new(0.8, palette.border_subtle))
+                    .corner_radius(CornerRadius::same(7))
                     .inner_margin(Margin::symmetric(10, 5))
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
@@ -158,12 +276,13 @@ fn render_files_tab(
                                     ui.label(
                                         RichText::new(format!("{:.0}%", frac * 100.0))
                                             .color(palette.text_secondary)
-                                            .size(12.0),
+                                            .size(11.5),
                                     );
-                                    draw_progress_bar(
+                                    draw_glow_bar(
                                         ui,
                                         palette,
-                                        72.0,
+                                        egui::Id::unique(("file_bar", torrent.id, file.index)),
+                                        76.0,
                                         6.0,
                                         frac,
                                         if frac >= 0.999 {
@@ -175,7 +294,7 @@ fn render_files_tab(
                                     ui.label(
                                         RichText::new(format_bytes(file.length))
                                             .color(palette.text_secondary)
-                                            .size(12.0),
+                                            .size(11.5),
                                     );
                                 },
                             );
@@ -241,6 +360,16 @@ fn render_info_tab(
                     ui.label(RichText::new("Количество частей:").color(palette.text_secondary));
                     ui.label(
                         RichText::new(torrent.total_pieces.to_string()).color(palette.text_primary),
+                    );
+                    ui.end_row();
+
+                    ui.label(RichText::new("Найдено пиров:").color(palette.text_secondary));
+                    ui.label(
+                        RichText::new(format!(
+                            "{} подключено / {} сидов / {} всего",
+                            torrent.peers_live, torrent.peers_seeders, torrent.peers_seen
+                        ))
+                        .color(palette.text_primary),
                     );
                     ui.end_row();
 

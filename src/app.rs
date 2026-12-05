@@ -11,12 +11,11 @@ use crate::{
     config::AppConfig,
     engine::{EngineCommand, EngineEvent, EngineHandle},
     error::AppError,
-    models::{
-        EngineSnapshot, FilterCategory, ToastNotification, validate_magnet_or_url,
-    },
-    theme::{ThemePalette, apply_theme},
+    models::{EngineSnapshot, FilterCategory, ToastNotification, validate_magnet_or_url},
+    theme::{ThemePalette, apply_theme, configure_window_effects},
     ui::{
         AddMagnetModalState, DeleteModalState, DetailsTab, SettingsModalState, UiAction,
+        charts::ChartViewState,
         details_panel::render_details_panel,
         header::render_header,
         modals::{render_add_magnet_modal, render_delete_modal, render_settings_modal},
@@ -39,18 +38,32 @@ pub struct FerriteApp {
     search_query: String,
     selected_torrent_id: Option<usize>,
     details_tab: DetailsTab,
+    details_collapsed: bool,
+    chart_state: ChartViewState,
     add_magnet_modal: AddMagnetModalState,
     delete_modal: Option<DeleteModalState>,
     settings_modal: SettingsModalState,
     toasts: Vec<ToastNotification>,
     dialog_tx: mpsc::Sender<DialogResult>,
     dialog_rx: mpsc::Receiver<DialogResult>,
-    theme_applied_dark: Option<bool>,
+    applied_visual_key: Option<(bool, bool, u8)>,
 }
 
 impl FerriteApp {
     pub fn new(cc: &eframe::CreationContext<'_>, config: AppConfig) -> Result<Self, AppError> {
-        apply_theme(&cc.egui_ctx, config.dark_mode);
+        apply_theme(
+            &cc.egui_ctx,
+            config.dark_mode,
+            config.glass_effect,
+            config.glass_opacity,
+        );
+        configure_window_effects(
+            cc,
+            config.dark_mode,
+            config.glass_effect,
+            config.glass_opacity,
+        );
+
         let engine = EngineHandle::start(config.clone(), cc.egui_ctx.clone())?;
         let snapshot = engine.snapshot();
         let (dialog_tx, dialog_rx) = mpsc::channel();
@@ -72,15 +85,23 @@ impl FerriteApp {
             validation_error: None,
         };
 
+        let applied_visual_key = Some((
+            config.dark_mode,
+            config.glass_effect,
+            (config.glass_opacity * 100.0).round() as u8,
+        ));
+
         Ok(Self {
-            theme_applied_dark: Some(config.dark_mode),
+            applied_visual_key,
             config,
             engine,
             snapshot,
             active_filter: FilterCategory::All,
             search_query: String::new(),
             selected_torrent_id: None,
-            details_tab: DetailsTab::Files,
+            details_tab: DetailsTab::Speed,
+            details_collapsed: false,
+            chart_state: ChartViewState::default(),
             add_magnet_modal,
             delete_modal: None,
             settings_modal,
@@ -146,11 +167,74 @@ impl FerriteApp {
             && !self.snapshot.torrents.iter().any(|t| t.id == selected_id)
         {
             self.selected_torrent_id = None;
+            if matches!(self.details_tab, DetailsTab::Files | DetailsTab::Info) {
+                self.details_tab = DetailsTab::Speed;
+            }
         }
 
         let now = Instant::now();
         self.toasts
             .retain(|t| now.duration_since(t.created_at) < Duration::from_millis(4500));
+    }
+
+    fn handle_window_resize_edges(&self, ctx: &egui::Context) {
+        let is_maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+        if is_maximized {
+            return;
+        }
+        let rect = ctx.content_rect();
+        let Some(pos) = ctx.input(|i| i.pointer.hover_pos()) else {
+            return;
+        };
+
+        let edge = 5.5;
+        let left = (pos.x - rect.left()).abs() <= edge;
+        let right = (rect.right() - pos.x).abs() <= edge;
+        let top = (pos.y - rect.top()).abs() <= edge;
+        let bottom = (rect.bottom() - pos.y).abs() <= edge;
+
+        let dir = match (left, right, top, bottom) {
+            (true, _, true, _) => Some((
+                egui::ResizeDirection::NorthWest,
+                egui::CursorIcon::ResizeNwSe,
+            )),
+            (_, true, true, _) => Some((
+                egui::ResizeDirection::NorthEast,
+                egui::CursorIcon::ResizeNeSw,
+            )),
+            (true, _, _, true) => Some((
+                egui::ResizeDirection::SouthWest,
+                egui::CursorIcon::ResizeNeSw,
+            )),
+            (_, true, _, true) => Some((
+                egui::ResizeDirection::SouthEast,
+                egui::CursorIcon::ResizeNwSe,
+            )),
+            (true, _, _, _) => Some((
+                egui::ResizeDirection::West,
+                egui::CursorIcon::ResizeHorizontal,
+            )),
+            (_, true, _, _) => Some((
+                egui::ResizeDirection::East,
+                egui::CursorIcon::ResizeHorizontal,
+            )),
+            (_, _, true, _) => Some((
+                egui::ResizeDirection::North,
+                egui::CursorIcon::ResizeVertical,
+            )),
+            (_, _, _, true) => Some((
+                egui::ResizeDirection::South,
+                egui::CursorIcon::ResizeVertical,
+            )),
+            _ => None,
+        };
+
+        if let Some((resize_dir, cursor)) = dir {
+            ctx.set_cursor_icon(cursor);
+            if ctx.input(|i| i.pointer.primary_pressed()) {
+                ctx.send_viewport_cmd(egui::ViewportCommand::BeginResize(resize_dir));
+            }
+        }
     }
 
     fn handle_drag_and_drop(&mut self, ctx: &egui::Context, palette: &ThemePalette) {
@@ -164,15 +248,15 @@ impl FerriteApp {
                     ui.painter().rect_filled(
                         screen,
                         CornerRadius::ZERO,
-                        Color32::from_rgba_premultiplied(15, 23, 42, 180),
+                        Color32::from_rgba_premultiplied(8, 12, 22, 185),
                     );
                     ui.scope_builder(egui::UiBuilder::new().max_rect(screen), |ui| {
                         ui.centered_and_justified(|ui| {
                             egui::Frame::new()
                                 .fill(palette.bg_card)
                                 .stroke(Stroke::new(2.0, palette.accent))
-                                .corner_radius(CornerRadius::same(14))
-                                .inner_margin(Margin::same(28))
+                                .corner_radius(CornerRadius::same(16))
+                                .inner_margin(Margin::same(30))
                                 .show(ui, |ui| {
                                     ui.label(
                                         RichText::new("Отпустите .torrent файл для добавления")
@@ -317,13 +401,21 @@ impl FerriteApp {
                         self.push_toast(err.user_message(), true);
                     }
                 }
-                UiAction::ToggleTheme => {
-                    self.config.dark_mode = !self.config.dark_mode;
-                    apply_theme(ctx, self.config.dark_mode);
-                    self.theme_applied_dark = Some(self.config.dark_mode);
+                UiAction::SetDarkMode(dark) => {
+                    self.config.dark_mode = dark;
                     if let Err(err) = self.config.save() {
                         self.push_toast(err.user_message(), true);
                     }
+                }
+                UiAction::SetGlassEffect(enabled) => {
+                    self.config.glass_effect = enabled;
+                    if let Err(err) = self.config.save() {
+                        self.push_toast(err.user_message(), true);
+                    }
+                }
+                UiAction::SetGlassOpacity(opacity) => {
+                    self.config.glass_opacity = opacity.clamp(0.50, 0.98);
+                    let _ = self.config.save();
                 }
                 UiAction::OpenSettings => {
                     self.settings_modal.open_from(&self.config);
@@ -341,9 +433,9 @@ impl FerriteApp {
                     match parsed_port {
                         Ok(port) => {
                             self.settings_modal.draft.listen_port = port;
+                            self.settings_modal.draft.glass_opacity =
+                                self.settings_modal.draft.glass_opacity.clamp(0.50, 0.98);
                             self.config = self.settings_modal.draft.clone();
-                            apply_theme(ctx, self.config.dark_mode);
-                            self.theme_applied_dark = Some(self.config.dark_mode);
                             match self.config.save() {
                                 Ok(()) => {
                                     self.settings_modal.open = false;
@@ -386,6 +478,10 @@ impl FerriteApp {
                 }
                 UiAction::SelectTorrent(id) => {
                     self.selected_torrent_id = id;
+                    if id.is_none() && matches!(self.details_tab, DetailsTab::Files | DetailsTab::Info)
+                    {
+                        self.details_tab = DetailsTab::Speed;
+                    }
                 }
                 UiAction::SetFileIncluded {
                     torrent_id,
@@ -446,8 +542,9 @@ impl FerriteApp {
         if self.toasts.is_empty() {
             return;
         }
-        ctx.request_repaint_after(Duration::from_millis(250));
+        ctx.request_repaint_after(Duration::from_millis(32));
 
+        let now = Instant::now();
         egui::Area::new(egui::Id::unique("toast_notifications"))
             .anchor(egui::Align2::RIGHT_BOTTOM, Vec2::new(-18.0, -18.0))
             .order(egui::Order::Foreground)
@@ -455,24 +552,36 @@ impl FerriteApp {
                 ui.set_max_width(380.0);
                 ui.vertical(|ui| {
                     for toast in &self.toasts {
+                        let age_ms = now.duration_since(toast.created_at).as_millis() as f32;
+                        let alpha = if age_ms < 220.0 {
+                            (age_ms / 220.0).clamp(0.0, 1.0)
+                        } else if age_ms > 4000.0 {
+                            ((4500.0 - age_ms) / 500.0).clamp(0.0, 1.0)
+                        } else {
+                            1.0
+                        };
+
                         let accent = if toast.is_error {
                             palette.danger
                         } else {
                             palette.success
                         };
                         egui::Frame::new()
-                            .fill(palette.bg_card)
-                            .stroke(Stroke::new(1.5, accent))
+                            .fill(palette.bg_card.gamma_multiply(alpha))
+                            .stroke(Stroke::new(1.3, accent.gamma_multiply(alpha)))
                             .corner_radius(CornerRadius::same(10))
                             .inner_margin(Margin::symmetric(14, 10))
                             .show(ui, |ui| {
                                 ui.label(
                                     RichText::new(&toast.message)
-                                        .color(if toast.is_error {
-                                            palette.danger
-                                        } else {
-                                            palette.text_primary
-                                        })
+                                        .color(
+                                            if toast.is_error {
+                                                palette.danger
+                                            } else {
+                                                palette.text_primary
+                                            }
+                                            .gamma_multiply(alpha),
+                                        )
                                         .size(13.0),
                                 );
                             });
@@ -483,18 +592,49 @@ impl FerriteApp {
 }
 
 impl eframe::App for FerriteApp {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        if self.config.glass_effect {
+            [0.0, 0.0, 0.0, 0.0]
+        } else if self.config.dark_mode {
+            Color32::from_rgb(7, 9, 14).to_normalized_gamma_f32()
+        } else {
+            Color32::from_rgb(242, 245, 250).to_normalized_gamma_f32()
+        }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
-        if self.theme_applied_dark != Some(self.config.dark_mode) {
-            apply_theme(&ctx, self.config.dark_mode);
-            self.theme_applied_dark = Some(self.config.dark_mode);
+        let visual_key = (
+            self.config.dark_mode,
+            self.config.glass_effect,
+            (self.config.glass_opacity * 100.0).round() as u8,
+        );
+        if self.applied_visual_key != Some(visual_key) {
+            apply_theme(
+                &ctx,
+                self.config.dark_mode,
+                self.config.glass_effect,
+                self.config.glass_opacity,
+            );
+            configure_window_effects(
+                frame,
+                self.config.dark_mode,
+                self.config.glass_effect,
+                self.config.glass_opacity,
+            );
+            self.applied_visual_key = Some(visual_key);
         }
 
         self.poll_background();
-        let palette = ThemePalette::for_mode(self.config.dark_mode);
+        self.handle_window_resize_edges(&ctx);
+
+        let palette = ThemePalette::for_mode(
+            self.config.dark_mode,
+            self.config.glass_effect,
+            self.config.glass_opacity,
+        );
         let mut actions = Vec::new();
 
-        // Keyboard shortcut Ctrl+V to paste magnet link when no input field has focus
         if !ctx.egui_wants_keyboard_input()
             && !self.add_magnet_modal.open
             && !self.settings_modal.open
@@ -506,7 +646,6 @@ impl eframe::App for FerriteApp {
         render_header(
             ui,
             &palette,
-            self.config.dark_mode,
             &self.snapshot,
             &mut self.search_query,
             &mut actions,
@@ -517,21 +656,24 @@ impl eframe::App for FerriteApp {
             &palette,
             &self.snapshot,
             &mut self.active_filter,
-            &self.config.download_dir,
+            &self.config,
             &mut actions,
         );
 
-        if let Some(selected_id) = self.selected_torrent_id
-            && let Some(torrent) = self.snapshot.torrents.iter().find(|t| t.id == selected_id)
-        {
-            render_details_panel(
-                ui,
-                &palette,
-                torrent,
-                &mut self.details_tab,
-                &mut actions,
-            );
-        }
+        let selected_torrent = self
+            .selected_torrent_id
+            .and_then(|id| self.snapshot.torrents.iter().find(|t| t.id == id));
+
+        render_details_panel(
+            ui,
+            &palette,
+            &self.snapshot,
+            selected_torrent,
+            &mut self.details_tab,
+            &mut self.details_collapsed,
+            &mut self.chart_state,
+            &mut actions,
+        );
 
         render_torrent_list(
             ui,
@@ -541,6 +683,15 @@ impl eframe::App for FerriteApp {
             &self.search_query,
             self.selected_torrent_id,
             &mut actions,
+        );
+
+        // Crisp 1px outer glass window border
+        let outer = ctx.content_rect();
+        ui.painter().rect_stroke(
+            outer,
+            CornerRadius::same(12),
+            Stroke::new(1.0, palette.border_bright),
+            egui::StrokeKind::Inside,
         );
 
         render_add_magnet_modal(&ctx, &palette, &mut self.add_magnet_modal, &mut actions);

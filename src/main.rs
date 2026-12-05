@@ -5,6 +5,7 @@ mod app;
 mod config;
 mod engine;
 mod error;
+mod geoip;
 mod models;
 mod theme;
 mod ui;
@@ -26,8 +27,10 @@ fn main() {
     let native_options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Ferrite Torrent")
-            .with_inner_size([1120.0, 720.0])
-            .with_min_inner_size([820.0, 540.0])
+            .with_inner_size([1240.0, 780.0])
+            .with_min_inner_size([920.0, 600.0])
+            .with_transparent(true)
+            .with_decorations(false)
             .with_drag_and_drop(true)
             .with_icon(icon),
         ..Default::default()

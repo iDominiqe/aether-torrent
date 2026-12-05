@@ -1,9 +1,9 @@
 use std::{
-    collections::HashSet,
-    net::SocketAddr,
+    collections::{HashMap, HashSet, VecDeque},
+    net::{IpAddr, SocketAddr},
     path::PathBuf,
     sync::Arc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use eframe::egui;
@@ -11,6 +11,7 @@ use librqbit::{
     AddTorrent, AddTorrentOptions, AddTorrentResponse, DhtSessionConfig, ListenerMode,
     ListenerOptions, Session, SessionOptions, SessionPersistenceConfig, TorrentStatsState,
     api::TorrentIdOrHash,
+    http_api_types::PeerStatsFilter,
 };
 use tokio::sync::{mpsc, watch};
 use tracing::{error, info, warn};
@@ -18,10 +19,14 @@ use tracing::{error, info, warn};
 use crate::{
     config::{AppConfig, session_persistence_dir},
     error::AppError,
+    geoip::GeoIpResolver,
     models::{
-        EngineSnapshot, TorrentFileView, TorrentItemView, TorrentStatusKind, compute_eta_seconds,
+        EngineSnapshot, PeerItemView, SpeedPoint, TorrentFileView, TorrentItemView,
+        TorrentStatusKind, aggregate_countries, compute_eta_seconds,
     },
 };
+
+const HISTORY_LEN: usize = 96;
 
 /// Commands sent from the UI thread to the background BitTorrent session actor.
 #[derive(Debug)]
@@ -76,6 +81,7 @@ impl EngineHandle {
         let (cmd_tx, cmd_rx) = mpsc::unbounded_channel();
         let (snapshot_tx, snapshot_rx) = watch::channel(EngineSnapshot {
             dht_enabled: config.enable_dht,
+            speed_history: vec![SpeedPoint::default(); HISTORY_LEN],
             ..Default::default()
         });
         let (event_tx, event_rx) = mpsc::unbounded_channel();
@@ -124,6 +130,24 @@ impl Drop for EngineHandle {
     }
 }
 
+struct TelemetryState {
+    prev_peers: HashMap<(usize, String), (u64, u64, Instant)>,
+    peer_ema_speeds: HashMap<(usize, String), (f64, f64)>,
+    global_history: VecDeque<SpeedPoint>,
+    torrent_histories: HashMap<usize, VecDeque<SpeedPoint>>,
+}
+
+impl TelemetryState {
+    fn new() -> Self {
+        Self {
+            prev_peers: HashMap::new(),
+            peer_ema_speeds: HashMap::new(),
+            global_history: VecDeque::from(vec![SpeedPoint::default(); HISTORY_LEN]),
+            torrent_histories: HashMap::new(),
+        }
+    }
+}
+
 async fn run_session_loop(
     config: AppConfig,
     ctx: egui::Context,
@@ -139,6 +163,8 @@ async fn run_session_loop(
         warn!(path = ?persistence_dir, error = %err, "Could not ensure session persistence dir");
     }
 
+    let geoip = GeoIpResolver::start(ctx.clone());
+
     let session = match init_session(&config, &persistence_dir, &event_tx).await {
         Ok(s) => s,
         Err(err) => {
@@ -148,6 +174,7 @@ async fn run_session_loop(
                 ready: false,
                 init_error: Some(msg.clone()),
                 dht_enabled: config.enable_dht,
+                speed_history: vec![SpeedPoint::default(); HISTORY_LEN],
                 ..Default::default()
             });
             let _ = event_tx.send(EngineEvent::Toast {
@@ -160,7 +187,8 @@ async fn run_session_loop(
     };
 
     info!("librqbit session initialized successfully");
-    let initial = build_snapshot(&session, config.enable_dht);
+    let mut telemetry = TelemetryState::new();
+    let initial = build_snapshot(&session, config.enable_dht, &geoip, &mut telemetry, false);
     let _ = snapshot_tx.send(initial);
     ctx.request_repaint();
 
@@ -179,12 +207,12 @@ async fn run_session_loop(
                     break;
                 }
                 handle_command(&session, cmd, &event_tx).await;
-                let snap = build_snapshot(&session, config.enable_dht);
+                let snap = build_snapshot(&session, config.enable_dht, &geoip, &mut telemetry, false);
                 let _ = snapshot_tx.send(snap);
                 ctx.request_repaint();
             }
             _ = ticker.tick() => {
-                let snap = build_snapshot(&session, config.enable_dht);
+                let snap = build_snapshot(&session, config.enable_dht, &geoip, &mut telemetry, true);
                 let has_active = snap.torrents.iter().any(|t| {
                     matches!(
                         t.status,
@@ -378,18 +406,14 @@ fn emit_add_response_toast(
 ) {
     match resp {
         AddTorrentResponse::Added(id, handle) => {
-            let name = handle
-                .name()
-                .unwrap_or_else(|| format!("Торрент #{id}"));
+            let name = handle.name().unwrap_or_else(|| format!("Торрент #{id}"));
             let _ = event_tx.send(EngineEvent::Toast {
                 message: format!("Добавлен: {name}"),
                 is_error: false,
             });
         }
         AddTorrentResponse::AlreadyManaged(id, handle) => {
-            let name = handle
-                .name()
-                .unwrap_or_else(|| format!("Торрент #{id}"));
+            let name = handle.name().unwrap_or_else(|| format!("Торрент #{id}"));
             let _ = event_tx.send(EngineEvent::Toast {
                 message: format!("Торрент уже в списке: {name}"),
                 is_error: false,
@@ -408,8 +432,26 @@ fn emit_error(err: AppError, event_tx: &mpsc::UnboundedSender<EngineEvent>) {
     });
 }
 
-fn build_snapshot(session: &Session, dht_enabled: bool) -> EngineSnapshot {
-    let mut torrents = session.with_torrents(|iter| {
+fn build_snapshot(
+    session: &Session,
+    dht_enabled: bool,
+    geoip: &GeoIpResolver,
+    telemetry: &mut TelemetryState,
+    record_history: bool,
+) -> EngineSnapshot {
+    let now = Instant::now();
+    let mut active_torrent_ids = HashSet::new();
+    let mut active_peer_keys = HashSet::new();
+
+    struct RawPeerEntry {
+        addr: String,
+        fetched_bytes: u64,
+        uploaded_bytes: u64,
+        protocol: &'static str,
+        client_name: String,
+    }
+
+    let mut raw_torrents = session.with_torrents(|iter| {
         iter.map(|(id, handle)| {
             let stats = handle.stats();
             let meta_guard = handle.metadata.load();
@@ -444,6 +486,31 @@ fn build_snapshot(session: &Session, dht_enabled: bool) -> EngineSnapshot {
                 } else {
                     (0, 0, 0, 0, 0)
                 };
+
+            let raw_peers: Vec<RawPeerEntry> = if let Some(live) = handle.live() {
+                let peer_snap = live.per_peer_stats_snapshot(PeerStatsFilter::default());
+                peer_snap
+                    .peers
+                    .into_iter()
+                    .map(|(addr, pstats)| {
+                        let protocol = match pstats.conn_kind.as_ref().map(|k| format!("{k:?}")) {
+                            Some(s) if s.contains("Tcp") => "TCP",
+                            Some(s) if s.contains("Utp") => "uTP",
+                            Some(s) if s.contains("Socks") => "SOCKS",
+                            _ => "",
+                        };
+                        RawPeerEntry {
+                            addr,
+                            fetched_bytes: pstats.counters.fetched_bytes,
+                            uploaded_bytes: pstats.counters.uploaded_bytes,
+                            protocol,
+                            client_name: pstats.client_name.unwrap_or_default(),
+                        }
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
 
             let progress_fraction = if stats.total_bytes == 0 {
                 if stats.finished { 1.0 } else { 0.0 }
@@ -487,35 +554,135 @@ fn build_snapshot(session: &Session, dht_enabled: bool) -> EngineSnapshot {
                 .or_else(|| meta.and_then(|m| m.info.name().map(|n| n.into_owned())))
                 .unwrap_or_else(|| format!("Торрент #{id}"));
 
-            TorrentItemView {
-                id,
-                info_hash: handle.shared().info_hash.as_string(),
-                name,
-                output_folder: handle
-                    .output_folder()
-                    .to_string_lossy()
-                    .into_owned(),
-                status,
-                error_message: stats.error,
-                progress_bytes: stats.progress_bytes,
-                total_bytes: stats.total_bytes,
-                uploaded_bytes: stats.uploaded_bytes,
-                progress_fraction,
-                download_speed_bps,
-                upload_speed_bps,
-                eta_seconds,
-                peers_live,
-                peers_seen,
-                peers_seeders,
-                total_pieces,
-                finished: stats.finished,
-                files,
-            }
+            (
+                TorrentItemView {
+                    id,
+                    info_hash: handle.shared().info_hash.as_string(),
+                    name,
+                    output_folder: handle.output_folder().to_string_lossy().into_owned(),
+                    status,
+                    error_message: stats.error,
+                    progress_bytes: stats.progress_bytes,
+                    total_bytes: stats.total_bytes,
+                    uploaded_bytes: stats.uploaded_bytes,
+                    progress_fraction,
+                    download_speed_bps,
+                    upload_speed_bps,
+                    eta_seconds,
+                    peers_live,
+                    peers_seen,
+                    peers_seeders,
+                    total_pieces,
+                    finished: stats.finished,
+                    files,
+                    peers: Vec::new(),
+                    countries: Vec::new(),
+                    speed_history: Vec::new(),
+                },
+                raw_peers,
+            )
         })
         .collect::<Vec<_>>()
     });
 
-    torrents.sort_by_key(|t| t.id);
+    raw_torrents.sort_by_key(|(t, _)| t.id);
+
+    let mut all_peers = Vec::new();
+    let mut torrents = Vec::with_capacity(raw_torrents.len());
+
+    for (mut item, raw_peers) in raw_torrents {
+        active_torrent_ids.insert(item.id);
+
+        let mut peers = Vec::with_capacity(raw_peers.len());
+        for raw in raw_peers {
+            let key = (item.id, raw.addr.clone());
+            active_peer_keys.insert(key.clone());
+
+            let (inst_down, inst_up) =
+                if let Some((prev_down, prev_up, prev_time)) = telemetry.prev_peers.get(&key) {
+                    let dt = now.duration_since(*prev_time).as_secs_f64();
+                    if dt > 0.05 {
+                        (
+                            raw.fetched_bytes.saturating_sub(*prev_down) as f64 / dt,
+                            raw.uploaded_bytes.saturating_sub(*prev_up) as f64 / dt,
+                        )
+                    } else {
+                        (0.0, 0.0)
+                    }
+                } else {
+                    (0.0, 0.0)
+                };
+
+            telemetry
+                .prev_peers
+                .insert(key.clone(), (raw.fetched_bytes, raw.uploaded_bytes, now));
+
+            let (ema_down, ema_up) = telemetry
+                .peer_ema_speeds
+                .entry(key)
+                .and_modify(|(d, u)| {
+                    *d = *d * 0.55 + inst_down * 0.45;
+                    *u = *u * 0.55 + inst_up * 0.45;
+                })
+                .or_insert((inst_down, inst_up));
+
+            let (ip_str, geo) = match parse_ip_from_addr(&raw.addr) {
+                Some(ip) => (ip.to_string(), geoip.lookup_or_queue(ip)),
+                None => (raw.addr.clone(), crate::models::GeoLocation::unknown()),
+            };
+
+            peers.push(PeerItemView {
+                addr: raw.addr,
+                ip: ip_str,
+                country_code: geo.country_code,
+                country_name: geo.country_name,
+                city: geo.city,
+                isp: geo.isp,
+                client_name: raw.client_name,
+                protocol: raw.protocol,
+                fetched_bytes: raw.fetched_bytes,
+                uploaded_bytes: raw.uploaded_bytes,
+                download_speed_bps: ema_down.max(0.0) as u64,
+                upload_speed_bps: ema_up.max(0.0) as u64,
+            });
+        }
+
+        peers.sort_by(|a, b| {
+            b.download_speed_bps
+                .cmp(&a.download_speed_bps)
+                .then_with(|| b.fetched_bytes.cmp(&a.fetched_bytes))
+        });
+
+        item.countries = aggregate_countries(&peers);
+        all_peers.extend(peers.iter().cloned());
+        item.peers = peers;
+
+        let history = telemetry
+            .torrent_histories
+            .entry(item.id)
+            .or_insert_with(|| VecDeque::from(vec![SpeedPoint::default(); HISTORY_LEN]));
+        if record_history {
+            if history.len() >= HISTORY_LEN {
+                history.pop_front();
+            }
+            history.push_back(SpeedPoint {
+                down_bps: item.download_speed_bps,
+                up_bps: item.upload_speed_bps,
+            });
+        }
+        item.speed_history = history.iter().copied().collect();
+        torrents.push(item);
+    }
+
+    telemetry
+        .prev_peers
+        .retain(|k, _| active_peer_keys.contains(k));
+    telemetry
+        .peer_ema_speeds
+        .retain(|k, _| active_peer_keys.contains(k));
+    telemetry
+        .torrent_histories
+        .retain(|id, _| active_torrent_ids.contains(id));
 
     let total_download_bps = torrents
         .iter()
@@ -524,6 +691,23 @@ fn build_snapshot(session: &Session, dht_enabled: bool) -> EngineSnapshot {
         .iter()
         .fold(0u64, |acc, t| acc.saturating_add(t.upload_speed_bps));
 
+    if record_history {
+        if telemetry.global_history.len() >= HISTORY_LEN {
+            telemetry.global_history.pop_front();
+        }
+        telemetry.global_history.push_back(SpeedPoint {
+            down_bps: total_download_bps,
+            up_bps: total_upload_bps,
+        });
+    }
+
+    all_peers.sort_by(|a, b| {
+        b.download_speed_bps
+            .cmp(&a.download_speed_bps)
+            .then_with(|| b.fetched_bytes.cmp(&a.fetched_bytes))
+    });
+    let all_countries = aggregate_countries(&all_peers);
+
     EngineSnapshot {
         ready: true,
         init_error: None,
@@ -531,5 +715,24 @@ fn build_snapshot(session: &Session, dht_enabled: bool) -> EngineSnapshot {
         total_download_bps,
         total_upload_bps,
         dht_enabled,
+        speed_history: telemetry.global_history.iter().copied().collect(),
+        all_peers,
+        all_countries,
     }
+}
+
+fn parse_ip_from_addr(addr: &str) -> Option<IpAddr> {
+    if let Ok(sock) = addr.parse::<SocketAddr>() {
+        return Some(sock.ip());
+    }
+    if let Ok(ip) = addr.parse::<IpAddr>() {
+        return Some(ip);
+    }
+    if let Some((host, _port)) = addr.rsplit_once(':') {
+        let stripped = host.trim_start_matches('[').trim_end_matches(']');
+        if let Ok(ip) = stripped.parse::<IpAddr>() {
+            return Some(ip);
+        }
+    }
+    None
 }

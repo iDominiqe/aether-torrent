@@ -1,3 +1,4 @@
+pub mod charts;
 pub mod details_panel;
 pub mod header;
 pub mod modals;
@@ -8,10 +9,12 @@ use std::path::PathBuf;
 
 use crate::config::AppConfig;
 
-/// Tab active in the bottom torrent details panel.
+/// Tab active in the bottom analytics & inspector deck.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DetailsTab {
     #[default]
+    Speed,
+    Peers,
     Files,
     Info,
 }
@@ -76,7 +79,9 @@ pub enum UiAction {
     PickDefaultDownloadDir,
     PickModalDownloadDir,
     OpenFolder(PathBuf),
-    ToggleTheme,
+    SetDarkMode(bool),
+    SetGlassEffect(bool),
+    SetGlassOpacity(f32),
     OpenSettings,
     SaveSettings,
     PauseTorrent(usize),
