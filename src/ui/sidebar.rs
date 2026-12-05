@@ -1,6 +1,4 @@
-use std::path::Path;
-
-use eframe::egui::{self, Color32, CornerRadius, Margin, Pos2, Rect, RichText, Stroke, Vec2};
+use eframe::egui::{self, Color32, CornerRadius, Margin, RichText, Stroke, Vec2};
 
 use crate::{
     config::AppConfig,
@@ -19,18 +17,18 @@ pub fn render_sidebar(
 ) {
     egui::Panel::left("sidebar")
         .resizable(false)
-        .exact_size(236.0)
+        .exact_size(214.0)
         .frame(
             egui::Frame::new()
                 .fill(palette.bg_sidebar)
                 .stroke(Stroke::new(1.0, palette.border_subtle))
-                .inner_margin(Margin::same(14)),
+                .inner_margin(Margin::symmetric(14, 16)),
         )
         .show(ui, |ui| {
             ui.label(
                 RichText::new("ОБЗОР")
                     .color(palette.text_secondary)
-                    .size(10.5)
+                    .size(10.0)
                     .strong(),
             );
             ui.add_space(6.0);
@@ -44,25 +42,25 @@ pub fn render_sidebar(
                 let selected = *active_filter == category;
 
                 let row_id = ui.make_persistent_id(("sidebar_cat", category.label()));
-                let anim = ui.ctx().animate_bool_responsive(row_id, selected);
+                let prev_hover = ui
+                    .ctx()
+                    .data(|d| d.get_temp::<bool>(row_id))
+                    .unwrap_or(false);
+                let anim = ui
+                    .ctx()
+                    .animate_bool_responsive(row_id, selected || prev_hover);
 
                 let fill = Color32::from_rgba_unmultiplied(
-                    palette.accent.r(),
-                    palette.accent.g(),
-                    palette.accent.b(),
-                    (anim * 34.0) as u8,
+                    palette.bg_card_selected.r(),
+                    palette.bg_card_selected.g(),
+                    palette.bg_card_selected.b(),
+                    (anim * if selected { 215.0 } else { 110.0 }) as u8,
                 );
-                let stroke = if selected {
-                    Stroke::new(1.0, palette.accent.gamma_multiply(0.55))
-                } else {
-                    Stroke::NONE
-                };
 
                 let frame_resp = egui::Frame::new()
                     .fill(fill)
-                    .stroke(stroke)
-                    .corner_radius(CornerRadius::same(9))
-                    .inner_margin(Margin::symmetric(10, 7))
+                    .corner_radius(CornerRadius::same(7))
+                    .inner_margin(Margin::symmetric(10, 6))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
@@ -73,30 +71,21 @@ pub fn render_sidebar(
                             };
                             ui.label(
                                 RichText::new(category.icon())
-                                    .color(if selected {
-                                        palette.accent
-                                    } else {
-                                        palette.text_secondary
-                                    })
-                                    .size(13.0),
+                                    .color(text_color)
+                                    .size(12.5),
                             );
                             ui.label(
                                 RichText::new(category.label())
                                     .color(text_color)
-                                    .strong()
-                                    .size(13.0),
+                                    .size(12.5),
                             );
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
                                     egui::Frame::new()
-                                        .fill(if selected {
-                                            palette.accent.gamma_multiply(0.24)
-                                        } else {
-                                            palette.bg_input
-                                        })
-                                        .corner_radius(CornerRadius::same(6))
-                                        .inner_margin(Margin::symmetric(7, 2))
+                                        .fill(palette.track_bg)
+                                        .corner_radius(CornerRadius::same(5))
+                                        .inner_margin(Margin::symmetric(6, 1))
                                         .show(ui, |ui| {
                                             ui.label(
                                                 RichText::new(count.to_string())
@@ -105,7 +94,6 @@ pub fn render_sidebar(
                                                     } else {
                                                         palette.text_secondary
                                                     })
-                                                    .strong()
                                                     .size(11.0),
                                             );
                                         });
@@ -114,73 +102,100 @@ pub fn render_sidebar(
                         });
                     });
 
-                // Glowing left accent indicator pill (like Image 1 / Image 3)
-                if anim > 0.05 {
-                    let r = frame_resp.response.rect;
-                    let pill = Rect::from_min_max(
-                        Pos2::new(r.left() + 1.0, r.top() + 7.0),
-                        Pos2::new(r.left() + 4.0, r.bottom() - 7.0),
-                    );
-                    ui.painter().rect_filled(
-                        pill,
-                        CornerRadius::same(2),
-                        palette.accent.gamma_multiply(anim),
-                    );
-                }
-
-                if frame_resp.response.interact(egui::Sense::click()).clicked() {
+                let interact = ui.interact(
+                    frame_resp.response.rect,
+                    ui.make_persistent_id(("sidebar_click", category.label())),
+                    egui::Sense::click(),
+                );
+                ui.ctx()
+                    .data_mut(|d| d.insert_temp(row_id, interact.hovered()));
+                if interact.clicked() {
                     *active_filter = category;
                 }
             }
 
-            ui.add_space(16.0);
+            ui.add_space(18.0);
             ui.label(
-                RichText::new("ХРАНИЛИЩЕ")
+                RichText::new("ПРОВОДНИК")
                     .color(palette.text_secondary)
-                    .size(10.5)
+                    .size(10.0)
                     .strong(),
             );
             ui.add_space(6.0);
 
-            render_storage_card(ui, palette, &config.download_dir, actions);
+            ui.horizontal(|ui| {
+                if ui
+                    .add(
+                        egui::Button::new(
+                            RichText::new("📂  Загрузки")
+                                .color(palette.text_secondary)
+                                .size(12.5),
+                        )
+                        .fill(Color32::TRANSPARENT)
+                        .stroke(Stroke::NONE),
+                    )
+                    .on_hover_text(config.download_dir.display().to_string())
+                    .clicked()
+                {
+                    actions.push(UiAction::OpenFolder(config.download_dir.clone()));
+                }
 
-            // Bottom: Image-4 style Settings & Glass/Theme switches
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui
+                        .small_button("Изм.")
+                        .on_hover_text("Выбрать папку сохранения по умолчанию")
+                        .clicked()
+                    {
+                        actions.push(UiAction::PickDefaultDownloadDir);
+                    }
+                });
+            });
+
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                let (dot_color, status_text) = if snapshot.init_error.is_some() {
+                    (palette.danger, "Ошибка движка")
+                } else if !snapshot.ready {
+                    (palette.warning, "Запуск сессии...")
+                } else if snapshot.dht_enabled {
+                    (palette.success, "DHT активен")
+                } else {
+                    (palette.success, "Трекеры активны")
+                };
+                ui.add_space(6.0);
+                ui.label(RichText::new("●").color(dot_color).size(9.5));
+                ui.label(
+                    RichText::new(status_text)
+                        .color(palette.text_secondary)
+                        .size(11.5),
+                );
+            });
+
+            // Bottom: faithful minimalist Settings & Switches (matching reference mockup)
             ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-                ui.spacing_mut().item_spacing = Vec2::new(6.0, 8.0);
+                ui.spacing_mut().item_spacing = Vec2::new(6.0, 9.0);
 
-                // Network status indicator
-                egui::Frame::new()
-                    .fill(palette.bg_card)
-                    .stroke(Stroke::new(1.0, palette.border_subtle))
-                    .corner_radius(CornerRadius::same(9))
-                    .inner_margin(Margin::symmetric(10, 7))
-                    .show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.horizontal(|ui| {
-                            let (dot_color, status_text) = if snapshot.init_error.is_some() {
-                                (palette.danger, "Ошибка движка")
-                            } else if !snapshot.ready {
-                                (palette.warning, "Запуск сессии...")
-                            } else if snapshot.dht_enabled {
-                                (palette.success, "DHT и трекеры активны")
-                            } else {
-                                (palette.success, "Трекеры активны")
-                            };
-                            ui.label(RichText::new("●").color(dot_color).size(11.0));
-                            ui.label(
-                                RichText::new(status_text)
-                                    .color(palette.text_secondary)
-                                    .size(11.5),
-                            );
-                        });
+                // Dark theme toggle
+                let mut dark_on = config.dark_mode;
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new("☾  Тёмная тема")
+                            .color(palette.text_secondary)
+                            .size(12.5),
+                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if draw_toggle_switch(ui, palette, &mut dark_on).changed() {
+                            actions.push(UiAction::SetDarkMode(dark_on));
+                        }
                     });
+                });
 
                 // Opacity slider when glass is active
                 if config.glass_effect {
                     let mut opacity = config.glass_opacity;
                     ui.horizontal(|ui| {
                         ui.label(
-                            RichText::new("Прозрачность")
+                            RichText::new("    Плотность")
                                 .color(palette.text_secondary)
                                 .size(11.5),
                         );
@@ -188,7 +203,7 @@ pub fn render_sidebar(
                             let slider = egui::Slider::new(&mut opacity, 0.52..=0.96)
                                 .show_value(false)
                                 .step_by(0.02);
-                            if ui.add_sized([98.0, 16.0], slider).changed() {
+                            if ui.add_sized([86.0, 14.0], slider).changed() {
                                 actions.push(UiAction::SetGlassOpacity(opacity));
                             }
                         });
@@ -199,8 +214,8 @@ pub fn render_sidebar(
                 let mut glass_on = config.glass_effect;
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("Эффект стекла")
-                            .color(palette.text_primary)
+                        RichText::new("◐  Прозрачность")
+                            .color(palette.text_secondary)
                             .size(12.5),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -210,70 +225,27 @@ pub fn render_sidebar(
                     });
                 });
 
-                // Dark theme toggle
-                let mut dark_on = config.dark_mode;
-                ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new("Тёмная тема")
-                            .color(palette.text_primary)
-                            .size(12.5),
-                    );
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if draw_toggle_switch(ui, palette, &mut dark_on).changed() {
-                            actions.push(UiAction::SetDarkMode(dark_on));
-                        }
-                    });
-                });
-
                 if ui
-                    .button(RichText::new("⚙ Настройки...").color(palette.text_primary).size(12.5))
+                    .add(
+                        egui::Button::new(
+                            RichText::new("⚙  Настройки")
+                                .color(palette.text_secondary)
+                                .size(12.5),
+                        )
+                        .fill(Color32::TRANSPARENT)
+                        .stroke(Stroke::NONE),
+                    )
                     .clicked()
                 {
                     actions.push(UiAction::OpenSettings);
                 }
 
                 ui.label(
-                    RichText::new("ИНТЕРФЕЙС")
+                    RichText::new("НАСТРОЙКИ")
                         .color(palette.text_secondary)
-                        .size(10.5)
+                        .size(10.0)
                         .strong(),
                 );
-            });
-        });
-}
-
-fn render_storage_card(
-    ui: &mut egui::Ui,
-    palette: &ThemePalette,
-    download_dir: &Path,
-    actions: &mut Vec<UiAction>,
-) {
-    egui::Frame::new()
-        .fill(palette.bg_card)
-        .stroke(Stroke::new(1.0, palette.border_subtle))
-        .corner_radius(CornerRadius::same(9))
-        .inner_margin(Margin::same(10))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            let dir_text = download_dir.display().to_string();
-            ui.add(
-                egui::Label::new(
-                    RichText::new(&dir_text)
-                        .color(palette.text_primary)
-                        .size(12.0),
-                )
-                .truncate(),
-            )
-            .on_hover_text(dir_text);
-
-            ui.add_space(4.0);
-            ui.horizontal(|ui| {
-                if ui.small_button("Изменить...").clicked() {
-                    actions.push(UiAction::PickDefaultDownloadDir);
-                }
-                if ui.small_button("Открыть").clicked() {
-                    actions.push(UiAction::OpenFolder(download_dir.to_path_buf()));
-                }
             });
         });
 }

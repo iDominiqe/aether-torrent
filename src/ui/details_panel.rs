@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use eframe::egui::{self, Color32, CornerRadius, Margin, RichText, Stroke};
+use eframe::egui::{self, Color32, CornerRadius, Margin, Pos2, Rect, RichText, Stroke};
 
 use crate::{
     models::{EngineSnapshot, TorrentItemView, format_bytes},
@@ -22,18 +22,21 @@ pub fn render_details_panel(
     chart_state: &mut ChartViewState,
     actions: &mut Vec<UiAction>,
 ) {
-    let panel = egui::Panel::bottom("details_panel")
-        .frame(
-            egui::Frame::new()
-                .fill(palette.bg_sidebar)
-                .stroke(Stroke::new(1.0, palette.border_subtle))
-                .inner_margin(Margin::symmetric(16, 10)),
-        );
+    let panel = egui::Panel::bottom("details_panel").frame(
+        egui::Frame::new()
+            .fill(palette.bg_window)
+            .stroke(Stroke::new(1.0, palette.border_subtle))
+            .inner_margin(Margin::symmetric(20, 12)),
+    );
 
     let panel = if *collapsed {
-        panel.resizable(false).exact_size(44.0)
+        panel.resizable(false).exact_size(40.0)
     } else {
-        panel.resizable(true).default_size(275.0).min_size(190.0).max_size(430.0)
+        panel
+            .resizable(true)
+            .default_size(265.0)
+            .min_size(195.0)
+            .max_size(430.0)
     };
 
     panel.show(ui, |ui| {
@@ -43,20 +46,7 @@ pub fn render_details_panel(
         let file_count = selected.map(|t| t.files.len()).unwrap_or(0);
 
         ui.horizontal(|ui| {
-            let scope_title = if let Some(t) = selected {
-                t.name.as_str()
-            } else {
-                "Аналитика сессии"
-            };
-            ui.label(
-                RichText::new(scope_title)
-                    .color(palette.text_primary)
-                    .strong()
-                    .size(13.5),
-            );
-            ui.add_space(10.0);
-
-            draw_tab_pill(
+            draw_tab_link(
                 ui,
                 palette,
                 "Скорость",
@@ -66,8 +56,9 @@ pub fn render_details_panel(
                     *collapsed = false;
                 },
             );
+            ui.add_space(10.0);
 
-            draw_tab_pill(
+            draw_tab_link(
                 ui,
                 palette,
                 &format!("Страны и IP ({peer_count})"),
@@ -79,7 +70,8 @@ pub fn render_details_panel(
             );
 
             if selected.is_some() {
-                draw_tab_pill(
+                ui.add_space(10.0);
+                draw_tab_link(
                     ui,
                     palette,
                     &format!("Файлы ({file_count})"),
@@ -89,7 +81,8 @@ pub fn render_details_panel(
                         *collapsed = false;
                     },
                 );
-                draw_tab_pill(
+                ui.add_space(10.0);
+                draw_tab_link(
                     ui,
                     palette,
                     "Сведения",
@@ -101,15 +94,51 @@ pub fn render_details_panel(
                 );
             }
 
+            if let Some(t) = selected {
+                ui.add_space(14.0);
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(format!("—  {}", t.name))
+                            .color(palette.text_secondary)
+                            .size(11.5),
+                    )
+                    .truncate(),
+                );
+            }
+
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let toggle_text = if *collapsed { "▲ Развернуть" } else { "▼ Свернуть" };
-                if ui.small_button(toggle_text).clicked() {
+                let toggle_text = if *collapsed { "▲" } else { "▼" };
+                let toggle_btn = egui::Button::new(
+                    RichText::new(toggle_text)
+                        .color(palette.text_secondary)
+                        .size(11.5),
+                )
+                .fill(Color32::TRANSPARENT)
+                .stroke(Stroke::NONE);
+                if ui
+                    .add(toggle_btn)
+                    .on_hover_text(if *collapsed {
+                        "Развернуть панель аналитики"
+                    } else {
+                        "Свернуть панель аналитики"
+                    })
+                    .clicked()
+                {
                     *collapsed = !*collapsed;
                 }
+
                 if selected.is_some()
                     && ui
-                        .small_button("Ко всем торрентам")
-                        .on_hover_text("Сбросить выделение и показать общую статистику")
+                        .add(
+                            egui::Button::new(
+                                RichText::new("Все торренты")
+                                    .color(palette.text_secondary)
+                                    .size(11.5),
+                            )
+                            .fill(Color32::TRANSPARENT)
+                            .stroke(Stroke::new(1.0, palette.border_subtle))
+                            .corner_radius(CornerRadius::same(5)),
+                        )
                         .clicked()
                 {
                     actions.push(UiAction::SelectTorrent(None));
@@ -124,7 +153,7 @@ pub fn render_details_panel(
             return;
         }
 
-        ui.add_space(6.0);
+        ui.add_space(10.0);
 
         match *active_tab {
             DetailsTab::Speed => {
@@ -151,39 +180,32 @@ pub fn render_details_panel(
     });
 }
 
-fn draw_tab_pill(
+fn draw_tab_link(
     ui: &mut egui::Ui,
     palette: &ThemePalette,
     label: &str,
     active: bool,
     on_click: impl FnOnce(),
 ) {
-    let btn = egui::Button::new(
-        RichText::new(label)
-            .color(if active {
-                Color32::WHITE
-            } else {
-                palette.text_secondary
-            })
-            .strong()
-            .size(12.0),
-    )
-    .fill(if active {
-        palette.accent.gamma_multiply(0.85)
+    let text_color = if active {
+        palette.text_primary
     } else {
-        palette.bg_card
-    })
-    .stroke(Stroke::new(
-        1.0,
-        if active {
-            palette.accent
-        } else {
-            palette.border_subtle
-        },
-    ))
-    .corner_radius(CornerRadius::same(8));
-
-    if ui.add(btn).clicked() {
+        palette.text_secondary
+    };
+    let resp = ui.add(
+        egui::Button::new(RichText::new(label).color(text_color).size(12.0))
+            .fill(Color32::TRANSPARENT)
+            .stroke(Stroke::NONE),
+    );
+    if active {
+        let r = resp.rect;
+        let line = Rect::from_min_max(
+            Pos2::new(r.left() + 4.0, r.bottom() - 2.0),
+            Pos2::new(r.right() - 4.0, r.bottom()),
+        );
+        ui.painter().rect_filled(line, CornerRadius::same(1), palette.accent);
+    }
+    if resp.clicked() {
         on_click();
     }
 }
@@ -202,7 +224,7 @@ fn render_files_tab(
                     "Ожидание получения списка файлов от пиров через DHT / трекеры...",
                 )
                 .color(palette.text_secondary)
-                .size(13.0),
+                .size(12.5),
             );
         });
         return;
@@ -224,12 +246,12 @@ fn render_files_tab(
         let selected_count = torrent.files.iter().filter(|f| f.included).count();
         ui.label(
             RichText::new(format!(
-                "Выбрано файлов: {} из {}",
+                "Выбрано: {} из {}  (ПКМ по файлу — открыть или показать в папке)",
                 selected_count,
                 torrent.files.len()
             ))
             .color(palette.text_secondary)
-            .size(12.0),
+            .size(11.5),
         );
     });
 
@@ -241,7 +263,9 @@ fn render_files_tab(
         .show(ui, |ui| {
             for file in &torrent.files {
                 let mut included = file.included;
-                egui::Frame::new()
+                let full_path = PathBuf::from(&torrent.output_folder).join(&file.name);
+
+                let row_frame = egui::Frame::new()
                     .fill(palette.bg_card)
                     .stroke(Stroke::new(0.8, palette.border_subtle))
                     .corner_radius(CornerRadius::same(7))
@@ -264,7 +288,7 @@ fn render_files_tab(
                                         } else {
                                             palette.text_secondary
                                         })
-                                        .size(12.5),
+                                        .size(12.0),
                                 )
                                 .truncate(),
                             );
@@ -283,7 +307,7 @@ fn render_files_tab(
                                         palette,
                                         egui::Id::unique(("file_bar", torrent.id, file.index)),
                                         76.0,
-                                        6.0,
+                                        4.5,
                                         frac,
                                         if frac >= 0.999 {
                                             palette.success
@@ -300,6 +324,46 @@ fn render_files_tab(
                             );
                         });
                     });
+
+                let interact = ui.interact(
+                    row_frame.response.rect,
+                    egui::Id::unique(("file_row_ctx", torrent.id, file.index)),
+                    egui::Sense::click(),
+                );
+                if interact.double_clicked() {
+                    actions.push(UiAction::OpenFile(full_path.clone()));
+                }
+                interact.context_menu(|ui| {
+                    if ui.button("📄  Открыть файл").clicked() {
+                        actions.push(UiAction::OpenFile(full_path.clone()));
+                        ui.close();
+                    }
+                    if ui.button("📂  Показать в Проводнике").clicked() {
+                        actions.push(UiAction::RevealInExplorer(full_path.clone()));
+                        ui.close();
+                    }
+                    ui.separator();
+                    let toggle_label = if file.included {
+                        "✕  Исключить из загрузки"
+                    } else {
+                        "✓  Включить в загрузку"
+                    };
+                    if ui.button(toggle_label).clicked() {
+                        actions.push(UiAction::SetFileIncluded {
+                            torrent_id: torrent.id,
+                            file_index: file.index,
+                            included: !file.included,
+                        });
+                        ui.close();
+                    }
+                    if ui.button("📋  Копировать путь").clicked() {
+                        actions.push(UiAction::CopyText {
+                            label: "Путь к файлу",
+                            text: full_path.display().to_string(),
+                        });
+                        ui.close();
+                    }
+                });
             }
         });
 }
@@ -317,6 +381,12 @@ fn render_info_tab(
                 .num_columns(2)
                 .spacing([16.0, 6.0])
                 .show(ui, |ui| {
+                    ui.label(RichText::new("Статус:").color(palette.text_secondary));
+                    ui.label(
+                        RichText::new(torrent.status.label()).color(palette.text_primary),
+                    );
+                    ui.end_row();
+
                     ui.label(RichText::new("Папка сохранения:").color(palette.text_secondary));
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(&torrent.output_folder).color(palette.text_primary));

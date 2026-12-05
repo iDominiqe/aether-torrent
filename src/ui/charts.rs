@@ -1,13 +1,13 @@
 use std::time::Duration;
 
-use eframe::egui::{self, Color32, CornerRadius, Margin, Mesh, Pos2, Rect, RichText, Stroke, Vec2};
+use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, Mesh, Pos2, Rect, RichText, Stroke, Vec2};
 
 use crate::{
     models::{
         CountryTrafficView, EngineSnapshot, PeerFlowMode, PeerItemView, SpeedPoint,
         TorrentItemView, format_bytes, format_eta, format_speed,
     },
-    theme::{ThemePalette, draw_dot_matrix_bg, draw_glow_bar},
+    theme::{ThemePalette, draw_glow_bar},
     ui::UiAction,
 };
 
@@ -29,7 +29,7 @@ impl Default for ChartViewState {
     }
 }
 
-/// Renders the real-time spline transfer speed chart + 2x3 KPI grid (Image 4 style).
+/// Renders the real-time spline transfer speed chart + minimalist KPI grid (matching reference mockup).
 pub fn render_speed_overview(
     ui: &mut egui::Ui,
     palette: &ThemePalette,
@@ -37,74 +37,85 @@ pub fn render_speed_overview(
     selected: Option<&TorrentItemView>,
     chart_state: &mut ChartViewState,
 ) {
-    let (history, down_bps, up_bps, downloaded, uploaded, seeders, peers_live, eta_label) =
-        if let Some(t) = selected {
-            (
-                t.speed_history.as_slice(),
-                t.download_speed_bps,
-                t.upload_speed_bps,
-                t.progress_bytes,
-                t.uploaded_bytes,
-                t.peers_seeders,
-                t.peers_live,
-                format_eta(t.eta_seconds, t.status, t.finished),
-            )
-        } else {
-            let total_dl: u64 = snapshot
-                .torrents
-                .iter()
-                .fold(0u64, |acc, t| acc.saturating_add(t.progress_bytes));
-            let total_ul: u64 = snapshot
-                .torrents
-                .iter()
-                .fold(0u64, |acc, t| acc.saturating_add(t.uploaded_bytes));
-            let total_seeds: u32 = snapshot
-                .torrents
-                .iter()
-                .fold(0u32, |acc, t| acc.saturating_add(t.peers_seeders));
-            let total_peers: u32 = snapshot
-                .torrents
-                .iter()
-                .fold(0u32, |acc, t| acc.saturating_add(t.peers_live));
-            (
-                snapshot.speed_history.as_slice(),
-                snapshot.total_download_bps,
-                snapshot.total_upload_bps,
-                total_dl,
-                total_ul,
-                total_seeds,
-                total_peers,
-                if snapshot.torrents.is_empty() {
-                    "—".to_string()
-                } else {
-                    format!("{} торрентов", snapshot.torrents.len())
-                },
-            )
-        };
+    let (
+        history,
+        down_bps,
+        up_bps,
+        downloaded,
+        uploaded,
+        seeders,
+        peers_live,
+        countries_count,
+        eta_label,
+    ) = if let Some(t) = selected {
+        (
+            t.speed_history.as_slice(),
+            t.download_speed_bps,
+            t.upload_speed_bps,
+            t.progress_bytes,
+            t.uploaded_bytes,
+            t.peers_seeders,
+            t.peers_live,
+            t.countries.len(),
+            format_eta(t.eta_seconds, t.status, t.finished),
+        )
+    } else {
+        let total_dl: u64 = snapshot
+            .torrents
+            .iter()
+            .fold(0u64, |acc, t| acc.saturating_add(t.progress_bytes));
+        let total_ul: u64 = snapshot
+            .torrents
+            .iter()
+            .fold(0u64, |acc, t| acc.saturating_add(t.uploaded_bytes));
+        let total_seeds: u32 = snapshot
+            .torrents
+            .iter()
+            .fold(0u32, |acc, t| acc.saturating_add(t.peers_seeders));
+        let total_peers: u32 = snapshot
+            .torrents
+            .iter()
+            .fold(0u32, |acc, t| acc.saturating_add(t.peers_live));
+        (
+            snapshot.speed_history.as_slice(),
+            snapshot.total_download_bps,
+            snapshot.total_upload_bps,
+            total_dl,
+            total_ul,
+            total_seeds,
+            total_peers,
+            snapshot.all_countries.len(),
+            if snapshot.torrents.is_empty() {
+                "—".to_string()
+            } else {
+                format!("{} торрентов", snapshot.torrents.len())
+            },
+        )
+    };
 
-    let avail = ui.available_size();
-    let left_width = (avail.x * 0.61).max(320.0);
-    let chart_height = (avail.y - 8.0).max(120.0);
+    let total_w = ui.available_width().max(520.0);
+    let total_h = ui.available_height().max(150.0);
+    let gap = 18.0;
+    let left_w = (total_w * 0.62).max(320.0);
+    let right_w = (total_w - left_w - gap).max(200.0);
 
     ui.horizontal_top(|ui| {
-        // Left: Smooth neon spline speed graph
-        egui::Frame::new()
-            .fill(palette.bg_card)
-            .stroke(Stroke::new(1.0, palette.border_subtle))
-            .corner_radius(CornerRadius::same(12))
-            .inner_margin(Margin::same(12))
-            .show(ui, |ui| {
-                ui.set_width(left_width - 24.0);
-                ui.set_height((chart_height - 24.0).max(100.0));
+        ui.spacing_mut().item_spacing = Vec2::ZERO;
 
+        // Left column: Title + toggle chips + smooth neon spline canvas
+        ui.allocate_ui_with_layout(
+            Vec2::new(left_w, total_h),
+            Layout::top_down(Align::LEFT),
+            |ui| {
                 ui.horizontal(|ui| {
+                    ui.set_width(left_w);
                     ui.label(
                         RichText::new("СКОРОСТЬ ПЕРЕДАЧИ")
                             .color(palette.text_secondary)
                             .strong()
-                            .size(11.0),
+                            .size(10.0),
                     );
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         draw_filter_chip(
                             ui,
                             palette,
@@ -123,29 +134,63 @@ pub fn render_speed_overview(
                 });
 
                 ui.add_space(6.0);
-                let plot_size = ui.available_size();
-                let (plot_rect, _) = ui.allocate_exact_size(plot_size, egui::Sense::hover());
-                paint_speed_spline_canvas(
-                    ui,
-                    palette,
-                    plot_rect,
-                    history,
-                    chart_state.show_download_curve,
-                    chart_state.show_upload_curve,
+
+                let plot_w = (left_w - 2.0).max(160.0);
+                let plot_h = (total_h - 32.0).max(100.0);
+
+                egui::Frame::new()
+                    .fill(palette.bg_card)
+                    .stroke(Stroke::new(1.0, palette.border_subtle))
+                    .corner_radius(CornerRadius::same(10))
+                    .inner_margin(Margin::ZERO)
+                    .show(ui, |ui| {
+                        let (plot_rect, _) = ui.allocate_exact_size(
+                            Vec2::new(plot_w, plot_h),
+                            egui::Sense::hover(),
+                        );
+                        paint_speed_spline_canvas(
+                            ui,
+                            palette,
+                            plot_rect,
+                            history,
+                            chart_state.show_download_curve,
+                            chart_state.show_upload_curve,
+                        );
+                    });
+            },
+        );
+
+        ui.add_space(gap);
+
+        // Right column: Large speed KPIs + 2x3 minimalist grid (matching reference mockup)
+        ui.allocate_ui_with_layout(
+            Vec2::new(right_w, total_h),
+            Layout::top_down(Align::LEFT),
+            |ui| {
+                ui.label(
+                    RichText::new("СКАЧИВАНИЕ / ОТДАЧА В СЕК")
+                        .color(palette.text_secondary)
+                        .strong()
+                        .size(10.0),
                 );
-            });
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(format!("↓ {}", format_speed(down_bps)))
+                            .color(palette.text_primary)
+                            .strong()
+                            .size(18.5),
+                    );
+                    ui.add_space(14.0);
+                    ui.label(
+                        RichText::new(format!("↑ {}", format_speed(up_bps)))
+                            .color(palette.text_primary)
+                            .strong()
+                            .size(18.5),
+                    );
+                });
 
-        ui.add_space(10.0);
-
-        // Right: Clean 2x3 KPI grid
-        egui::Frame::new()
-            .fill(palette.bg_card)
-            .stroke(Stroke::new(1.0, palette.border_subtle))
-            .corner_radius(CornerRadius::same(12))
-            .inner_margin(Margin::same(14))
-            .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.set_height((chart_height - 28.0).max(100.0));
+                ui.add_space(12.0);
 
                 let ratio = if downloaded > 0 {
                     format!("{:.2}", uploaded as f64 / downloaded as f64)
@@ -153,64 +198,51 @@ pub fn render_speed_overview(
                     "0.00".to_string()
                 };
 
-                ui.columns(2, |cols| {
-                    draw_kpi_block(
-                        &mut cols[0],
-                        palette,
-                        "СКАЧИВАНИЕ / С",
-                        &format!("↓ {}", format_speed(down_bps)),
-                        palette.accent,
-                    );
-                    cols[0].add_space(10.0);
-                    draw_kpi_block(
-                        &mut cols[0],
-                        palette,
-                        "СИДЫ / ПИРЫ",
-                        &format!("{seeders} / {peers_live}"),
-                        palette.text_primary,
-                    );
-                    cols[0].add_space(10.0);
-                    draw_kpi_block(
-                        &mut cols[0],
-                        palette,
-                        "СКАЧАНО",
-                        &format_bytes(downloaded),
-                        palette.text_primary,
-                    );
-
-                    draw_kpi_block(
-                        &mut cols[1],
-                        palette,
-                        "ОТДАЧА / С",
-                        &format!("↑ {}", format_speed(up_bps)),
-                        palette.accent_violet,
-                    );
-                    cols[1].add_space(10.0);
-                    draw_kpi_block(
-                        &mut cols[1],
-                        palette,
-                        "РЕЙТИНГ",
-                        &ratio,
-                        palette.success,
-                    );
-                    cols[1].add_space(10.0);
-                    draw_kpi_block(
-                        &mut cols[1],
-                        palette,
-                        if selected.is_some() {
-                            "ОСТАЛОСЬ"
-                        } else {
-                            "АКТИВНО"
+                let col_w = (right_w * 0.48).max(90.0);
+                ui.horizontal_top(|ui| {
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(col_w, total_h - 60.0),
+                        Layout::top_down(Align::LEFT),
+                        |ui| {
+                            draw_kpi_block(ui, palette, "Сиды", &seeders.to_string());
+                            ui.add_space(10.0);
+                            draw_kpi_block(ui, palette, "Скачано", &format_bytes(downloaded));
+                            ui.add_space(10.0);
+                            draw_kpi_block(
+                                ui,
+                                palette,
+                                "Пиры / Страны",
+                                &format!("{peers_live} / {countries_count}"),
+                            );
                         },
-                        &eta_label,
-                        palette.text_primary,
+                    );
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(col_w, total_h - 60.0),
+                        Layout::top_down(Align::LEFT),
+                        |ui| {
+                            draw_kpi_block(ui, palette, "Рейтинг", &ratio);
+                            ui.add_space(10.0);
+                            draw_kpi_block(ui, palette, "Отдано", &format_bytes(uploaded));
+                            ui.add_space(10.0);
+                            draw_kpi_block(
+                                ui,
+                                palette,
+                                if selected.is_some() {
+                                    "Осталось"
+                                } else {
+                                    "Активно"
+                                },
+                                &eta_label,
+                            );
+                        },
                     );
                 });
-            });
+            },
+        );
     });
 }
 
-/// Renders the interactive Sankey Flow Graph (by Country or by IP) + live Peer IP list.
+/// Renders the interactive Sankey Flow Graph (by Country or by IP) + properly bounded Peer IP list.
 pub fn render_peer_flow_chart(
     ui: &mut egui::Ui,
     palette: &ThemePalette,
@@ -238,10 +270,10 @@ pub fn render_peer_flow_chart(
     // Sub-toolbar: Country vs IP segmented toggle + live counts
     ui.horizontal(|ui| {
         ui.label(
-            RichText::new("ПОТОКИ ТРАФИКА ОТ ПИРОВ")
+            RichText::new("ПОТОКИ ПО СТРАНАМ И IP")
                 .color(palette.text_secondary)
                 .strong()
-                .size(11.0),
+                .size(10.0),
         );
         ui.add_space(10.0);
 
@@ -250,33 +282,32 @@ pub fn render_peer_flow_chart(
             let btn = egui::Button::new(
                 RichText::new(mode.label())
                     .color(if active {
-                        Color32::WHITE
+                        palette.text_primary
                     } else {
                         palette.text_secondary
                     })
-                    .size(11.5)
-                    .strong(),
+                    .size(11.5),
             )
             .fill(if active {
-                palette.accent.gamma_multiply(0.85)
+                palette.bg_card_selected
             } else {
-                palette.bg_card
+                Color32::TRANSPARENT
             })
             .stroke(Stroke::new(
                 1.0,
                 if active {
-                    palette.accent
+                    palette.border_bright
                 } else {
                     palette.border_subtle
                 },
             ))
-            .corner_radius(CornerRadius::same(7));
+            .corner_radius(CornerRadius::same(6));
             if ui.add(btn).clicked() {
                 chart_state.peer_flow_mode = mode;
             }
         }
 
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.label(
                 RichText::new(format!(
                     "Подключено: {}  •  Стран: {}",
@@ -284,99 +315,129 @@ pub fn render_peer_flow_chart(
                     countries.len()
                 ))
                 .color(palette.text_secondary)
-                .size(12.0),
+                .size(11.5),
             );
         });
     });
 
     ui.add_space(6.0);
 
+    let total_w = ui.available_width().max(520.0);
+    let body_h = ui.available_height().max(115.0);
+
     if peers.is_empty() {
         egui::Frame::new()
             .fill(palette.bg_card)
             .stroke(Stroke::new(1.0, palette.border_subtle))
-            .corner_radius(CornerRadius::same(12))
-            .inner_margin(Margin::same(18))
+            .corner_radius(CornerRadius::same(10))
+            .inner_margin(Margin::same(16))
             .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.set_height((ui.available_height() - 12.0).max(90.0));
+                ui.set_width((total_w - 32.0).max(200.0));
+                ui.set_height((body_h - 32.0).max(75.0));
                 ui.centered_and_justified(|ui| {
                     ui.label(
                         RichText::new(
-                            "Нет активных подключений к пирам — Sankey-график стран и IP-адресов появится автоматически во время скачивания или раздачи.",
+                            "Нет активных подключений к пирам — Sankey-график стран и IP появится автоматически при скачивании или раздаче.",
                         )
                         .color(palette.text_secondary)
-                        .size(13.0),
+                        .size(12.5),
                     );
                 });
             });
         return;
     }
 
-    // Request smooth 60 FPS particle animation while peers are actively flowing
     if target_speed_bps > 0 || peers.iter().any(|p| p.download_speed_bps > 0) {
         ui.ctx().request_repaint_after(Duration::from_millis(16));
     }
 
-    let avail = ui.available_size();
-    let left_w = (avail.x * 0.59).max(320.0);
-    let panel_h = (avail.y - 6.0).max(115.0);
+    let gap = 14.0;
+    let left_w = (total_w * 0.58).max(320.0);
+    let right_w = (total_w - left_w - gap).max(210.0);
 
     ui.horizontal_top(|ui| {
-        // Left: Sankey Ribbon Flow Canvas
-        egui::Frame::new()
-            .fill(palette.bg_card)
-            .stroke(Stroke::new(1.0, palette.border_subtle))
-            .corner_radius(CornerRadius::same(12))
-            .inner_margin(Margin::same(10))
-            .show(ui, |ui| {
-                ui.set_width(left_w - 20.0);
-                ui.set_height((panel_h - 20.0).max(95.0));
-                let plot_size = ui.available_size();
-                let (rect, response) = ui.allocate_exact_size(plot_size, egui::Sense::hover());
+        ui.spacing_mut().item_spacing = Vec2::ZERO;
 
-                let nodes = build_sankey_nodes(chart_state.peer_flow_mode, countries, peers);
-                paint_sankey_flow(
-                    ui,
-                    palette,
-                    rect,
-                    &response,
-                    &nodes,
-                    target_title,
-                    target_speed_bps,
-                );
-            });
-
-        ui.add_space(10.0);
-
-        // Right: Live Peer IP & Country Cards (Image 3 right-hand inspector)
-        egui::Frame::new()
-            .fill(palette.bg_card)
-            .stroke(Stroke::new(1.0, palette.border_subtle))
-            .corner_radius(CornerRadius::same(12))
-            .inner_margin(Margin::same(10))
-            .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.set_height((panel_h - 20.0).max(95.0));
-
-                let max_peer_speed = peers
-                    .iter()
-                    .map(|p| p.download_speed_bps)
-                    .max()
-                    .unwrap_or(1)
-                    .max(1);
-
-                egui::ScrollArea::vertical()
-                    .id_salt(("peer_cards_scroll", selected.map(|t| t.id)))
-                    .auto_shrink([false, false])
+        // Left: Strictly bounded Sankey Ribbon Flow Canvas
+        ui.allocate_ui_with_layout(
+            Vec2::new(left_w, body_h),
+            Layout::top_down(Align::LEFT),
+            |ui| {
+                let plot_w = (left_w - 2.0).max(240.0);
+                let plot_h = (body_h - 2.0).max(100.0);
+                egui::Frame::new()
+                    .fill(palette.bg_card)
+                    .stroke(Stroke::new(1.0, palette.border_subtle))
+                    .corner_radius(CornerRadius::same(10))
+                    .inner_margin(Margin::ZERO)
                     .show(ui, |ui| {
-                        ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
-                        for (idx, peer) in peers.iter().take(60).enumerate() {
-                            let color = palette.chart_palette[idx % palette.chart_palette.len()];
-                            render_peer_card(ui, palette, peer, max_peer_speed, color, actions);
-                        }
+                        let (rect, response) = ui.allocate_exact_size(
+                            Vec2::new(plot_w, plot_h),
+                            egui::Sense::hover(),
+                        );
+                        let nodes = build_sankey_nodes(chart_state.peer_flow_mode, countries, peers);
+                        paint_sankey_flow(
+                            ui,
+                            palette,
+                            rect,
+                            &response,
+                            &nodes,
+                            target_title,
+                            target_speed_bps,
+                        );
                     });
-            });
+            },
+        );
+
+        ui.add_space(gap);
+
+        // Right: Strictly bounded Peer IP & Country List with right-click menu
+        ui.allocate_ui_with_layout(
+            Vec2::new(right_w, body_h),
+            Layout::top_down(Align::LEFT),
+            |ui| {
+                egui::Frame::new()
+                    .fill(palette.bg_card)
+                    .stroke(Stroke::new(1.0, palette.border_subtle))
+                    .corner_radius(CornerRadius::same(10))
+                    .inner_margin(Margin::same(8))
+                    .show(ui, |ui| {
+                        let inner_w = (right_w - 18.0).max(170.0);
+                        let inner_h = (body_h - 18.0).max(80.0);
+                        ui.set_width(inner_w);
+                        ui.set_height(inner_h);
+
+                        let max_peer_speed = peers
+                            .iter()
+                            .map(|p| p.download_speed_bps)
+                            .max()
+                            .unwrap_or(1)
+                            .max(1);
+
+                        egui::ScrollArea::vertical()
+                            .id_salt(("peer_cards_scroll", selected.map(|t| t.id)))
+                            .max_width(inner_w)
+                            .max_height(inner_h)
+                            .auto_shrink([false, false])
+                            .show(ui, |ui| {
+                                ui.spacing_mut().item_spacing = Vec2::new(0.0, 5.0);
+                                let card_w = (inner_w - 12.0).max(150.0);
+                                for (idx, peer) in peers.iter().take(60).enumerate() {
+                                    let color = palette.chart_palette[idx % palette.chart_palette.len()];
+                                    render_peer_card(
+                                        ui,
+                                        palette,
+                                        peer,
+                                        card_w,
+                                        max_peer_speed,
+                                        color,
+                                        actions,
+                                    );
+                                }
+                            });
+                    });
+            },
+        );
     });
 }
 
@@ -398,7 +459,7 @@ fn build_sankey_nodes(
     match mode {
         PeerFlowMode::ByCountry => {
             let mut nodes = Vec::new();
-            let take_count = if countries.len() > 7 { 6 } else { countries.len() };
+            let take_count = if countries.len() > 6 { 5 } else { countries.len() };
             for c in countries.iter().take(take_count) {
                 let ips_preview = if c.sample_ips.is_empty() {
                     String::new()
@@ -466,7 +527,7 @@ fn build_sankey_nodes(
 
             peers
                 .iter()
-                .take(7)
+                .take(6)
                 .map(|p| {
                     let share = if total_speed > 0 {
                         p.download_speed_bps as f32 / total_speed as f32
@@ -518,59 +579,68 @@ fn paint_sankey_flow(
     target_speed_bps: u64,
 ) {
     let painter = ui.painter().with_clip_rect(rect);
-    draw_dot_matrix_bg(&painter, rect, palette.dot_matrix, 22.0);
 
     if nodes.is_empty() {
         return;
     }
 
     let pad_y = 12.0;
-    let src_bar_x = rect.left() + 148.0;
-    let dst_bar_x = rect.right() - 122.0;
+    let left_label_area = (rect.width() * 0.36).clamp(178.0, 225.0);
+    let right_label_area = (rect.width() * 0.21).clamp(104.0, 136.0);
+    let src_bar_x = rect.left() + left_label_area;
+    let dst_bar_x = rect.right() - right_label_area;
     if dst_bar_x <= src_bar_x + 40.0 {
         return;
     }
 
     let usable_h = (rect.height() - pad_y * 2.0).max(40.0);
     let n = nodes.len();
-    let gap = 7.0;
+    let gap = 6.0;
     let total_gaps = gap * (n.saturating_sub(1) as f32);
-    let min_node_h = 10.0;
+    let min_node_h = 12.0;
     let flex_h = (usable_h - total_gaps - min_node_h * n as f32).max(0.0);
 
     let sum_shares: f32 = nodes.iter().map(|node| node.share.max(0.01)).sum::<f32>().max(0.01);
     let pointer_pos = response.hover_pos();
     let time = ui.ctx().input(|i| i.time);
 
-    // Precompute source spans and proportional destination slices
     let dst_top = rect.top() + pad_y + 4.0;
     let dst_h = (usable_h - 8.0).max(20.0);
 
-    // Draw target destination bar on the right
-    let dst_bar_rect = Rect::from_min_size(Pos2::new(dst_bar_x, dst_top), Vec2::new(7.0, dst_h));
+    // Target vertical bar on the right
+    let dst_bar_rect = Rect::from_min_size(Pos2::new(dst_bar_x, dst_top), Vec2::new(6.0, dst_h));
     painter.rect_filled(
-        dst_bar_rect.expand(3.0),
-        CornerRadius::same(6),
-        palette.accent.gamma_multiply(0.18),
+        dst_bar_rect.expand(2.5),
+        CornerRadius::same(5),
+        palette.accent.gamma_multiply(0.16),
     );
-    painter.rect_filled(dst_bar_rect, CornerRadius::same(4), palette.accent);
+    painter.rect_filled(dst_bar_rect, CornerRadius::same(3), palette.accent);
 
-    // Target label on right side of destination bar
-    let label_x = dst_bar_x + 14.0;
-    painter.text(
-        Pos2::new(label_x, rect.center().y - 9.0),
+    // Target label on right side, clipped strictly inside rect
+    let right_clip = painter.with_clip_rect(Rect::from_min_max(
+        Pos2::new(dst_bar_x + 10.0, rect.top()),
+        rect.max,
+    ));
+    let label_x = dst_bar_x + 12.0;
+    right_clip.text(
+        Pos2::new(label_x, rect.center().y - 8.0),
         egui::Align2::LEFT_CENTER,
-        truncate_chars(target_title, 15),
-        egui::FontId::proportional(12.0),
+        truncate_chars(target_title, 13),
+        egui::FontId::proportional(11.5),
         palette.text_primary,
     );
-    painter.text(
-        Pos2::new(label_x, rect.center().y + 9.0),
+    right_clip.text(
+        Pos2::new(label_x, rect.center().y + 8.0),
         egui::Align2::LEFT_CENTER,
         format!("↓ {}", format_speed(target_speed_bps)),
-        egui::FontId::proportional(11.5),
+        egui::FontId::proportional(11.0),
         palette.accent,
     );
+
+    let left_label_clip = painter.with_clip_rect(Rect::from_min_max(
+        rect.min,
+        Pos2::new(src_bar_x - 6.0, rect.max.y),
+    ));
 
     let mut cur_src_y = rect.top() + pad_y;
     let mut cur_dst_y = dst_top;
@@ -599,11 +669,10 @@ fn paint_sankey_flow(
             hovered_tooltip = Some(node.tooltip.clone());
         }
 
-        // Tessellate smooth cubic Bezier ribbon between (src_bar_x + 6, src_y0..src_y1) and (dst_bar_x, dst_y0..dst_y1)
         let ribbon_alpha = if is_hovered { 0.56 } else { 0.30 };
         paint_sankey_ribbon(
             &painter,
-            src_bar_x + 6.0,
+            src_bar_x + 5.0,
             src_y0,
             src_y1,
             dst_bar_x,
@@ -613,7 +682,6 @@ fn paint_sankey_flow(
             palette.accent.gamma_multiply(ribbon_alpha * 0.85),
         );
 
-        // Flowing animated glowing data particles along the ribbon centerline
         if node.speed_bps > 0 || node.downloaded_bytes > 0 {
             let particle_count = if node.speed_bps > 0 { 3 } else { 1 };
             let speed_hz = if node.speed_bps > 0 { 0.55 } else { 0.18 };
@@ -621,72 +689,74 @@ fn paint_sankey_flow(
                 let offset = p_idx as f64 / particle_count as f64;
                 let phase = ((time * speed_hz + offset + idx as f64 * 0.13) % 1.0) as f32;
                 let pos = eval_sankey_center(
-                    src_bar_x + 6.0,
+                    src_bar_x + 5.0,
                     (src_y0 + src_y1) * 0.5,
                     dst_bar_x,
                     (dst_y0 + dst_y1) * 0.5,
                     phase,
                 );
                 let alpha = (1.0 - (phase - 0.5).abs() * 1.4).clamp(0.25, 1.0);
-                painter.circle_filled(pos, 4.2, color.gamma_multiply(0.25 * alpha));
-                painter.circle_filled(pos, 2.0, Color32::WHITE.gamma_multiply(0.9 * alpha));
+                painter.circle_filled(pos, 3.8, color.gamma_multiply(0.24 * alpha));
+                painter.circle_filled(pos, 1.8, Color32::WHITE.gamma_multiply(0.9 * alpha));
             }
         }
 
-        // Source vertical glowing node bar
         let src_rect = Rect::from_min_max(
             Pos2::new(src_bar_x, src_y0),
-            Pos2::new(src_bar_x + 6.0, src_y1),
+            Pos2::new(src_bar_x + 5.0, src_y1),
         );
         if is_hovered {
             painter.rect_filled(
-                src_rect.expand(3.0),
-                CornerRadius::same(5),
-                color.gamma_multiply(0.28),
+                src_rect.expand(2.5),
+                CornerRadius::same(4),
+                color.gamma_multiply(0.26),
             );
         }
-        painter.rect_filled(src_rect, CornerRadius::same(3), color);
+        painter.rect_filled(src_rect, CornerRadius::same(2), color);
 
-        // Source label + country badge on the left
+        // Left country/IP badge + text strictly clipped before src_bar_x
         let mid_y = (src_y0 + src_y1) * 0.5;
-        let badge_rect = Rect::from_center_size(Pos2::new(rect.left() + 18.0, mid_y), Vec2::new(28.0, 16.0));
-        painter.rect_filled(badge_rect, CornerRadius::same(4), color.gamma_multiply(0.20));
-        painter.rect_stroke(
+        let badge_rect = Rect::from_center_size(
+            Pos2::new(rect.left() + 20.0, mid_y),
+            Vec2::new(26.0, 15.0),
+        );
+        left_label_clip.rect_filled(badge_rect, CornerRadius::same(4), color.gamma_multiply(0.18));
+        left_label_clip.rect_stroke(
             badge_rect,
             CornerRadius::same(4),
-            Stroke::new(0.8, color.gamma_multiply(0.65)),
+            Stroke::new(0.8, color.gamma_multiply(0.55)),
             egui::StrokeKind::Inside,
         );
-        painter.text(
+        left_label_clip.text(
             badge_rect.center(),
             egui::Align2::CENTER_CENTER,
             &node.badge,
-            egui::FontId::proportional(9.5),
+            egui::FontId::proportional(9.0),
             color,
         );
 
-        let title_str = truncate_chars(&node.title, 15);
+        let title_str = truncate_chars(&node.title, 13);
         if src_h >= 24.0 {
-            painter.text(
-                Pos2::new(rect.left() + 38.0, mid_y - 6.0),
+            left_label_clip.text(
+                Pos2::new(rect.left() + 38.0, mid_y - 5.5),
                 egui::Align2::LEFT_CENTER,
                 title_str,
-                egui::FontId::proportional(11.5),
+                egui::FontId::proportional(11.0),
                 palette.text_primary,
             );
-            painter.text(
-                Pos2::new(rect.left() + 38.0, mid_y + 7.0),
+            left_label_clip.text(
+                Pos2::new(rect.left() + 38.0, mid_y + 6.5),
                 egui::Align2::LEFT_CENTER,
                 &node.subtitle,
-                egui::FontId::proportional(10.0),
+                egui::FontId::proportional(9.5),
                 palette.text_secondary,
             );
         } else {
-            painter.text(
+            left_label_clip.text(
                 Pos2::new(rect.left() + 38.0, mid_y),
                 egui::Align2::LEFT_CENTER,
                 format!("{title_str} · {}", node.subtitle),
-                egui::FontId::proportional(10.5),
+                egui::FontId::proportional(10.0),
                 palette.text_primary,
             );
         }
@@ -772,9 +842,8 @@ fn paint_speed_spline_canvas(
     show_up: bool,
 ) {
     let painter = ui.painter().with_clip_rect(rect);
-    draw_dot_matrix_bg(&painter, rect, palette.dot_matrix, 24.0);
 
-    // Horizontal subtle reference lines
+    // Subtle horizontal gridlines
     for frac in [0.25_f32, 0.5, 0.75] {
         let y = rect.bottom() - rect.height() * frac;
         painter.line_segment(
@@ -800,10 +869,10 @@ fn paint_speed_spline_canvas(
 
     let y_scale_max = (max_val as f64 * 1.18).max(1024.0);
     painter.text(
-        Pos2::new(rect.left() + 6.0, rect.top() + 8.0),
+        Pos2::new(rect.left() + 10.0, rect.top() + 8.0),
         egui::Align2::LEFT_TOP,
         format!("Пик: {}", format_speed(max_val)),
-        egui::FontId::proportional(10.5),
+        egui::FontId::proportional(10.0),
         palette.text_secondary,
     );
 
@@ -824,8 +893,8 @@ fn build_curve_points(
     extract: fn(&SpeedPoint) -> u64,
 ) -> Vec<Pos2> {
     let n = history.len();
-    let pad_top = 14.0;
-    let pad_bot = 6.0;
+    let pad_top = 18.0;
+    let pad_bot = 8.0;
     let h = (rect.height() - pad_top - pad_bot).max(10.0);
 
     let raw: Vec<Pos2> = history
@@ -845,7 +914,6 @@ fn build_curve_points(
         })
         .collect();
 
-    // Catmull-Rom spline subdivision for silky smooth curves
     let mut smooth = Vec::with_capacity(raw.len() * 4);
     for i in 0..raw.len().saturating_sub(1) {
         let p0 = if i == 0 { raw[0] } else { raw[i - 1] };
@@ -859,7 +927,15 @@ fn build_curve_points(
 
         for step in 0..4 {
             let t = step as f32 / 4.0;
-            smooth.push(catmull_rom(p0, p1, p2, p3, t, rect.top() + 4.0, rect.bottom() - pad_bot));
+            smooth.push(catmull_rom(
+                p0,
+                p1,
+                p2,
+                p3,
+                t,
+                rect.top() + 4.0,
+                rect.bottom() - pad_bot,
+            ));
         }
     }
     if let Some(&last) = raw.last() {
@@ -897,9 +973,8 @@ fn draw_glow_spline(painter: &egui::Painter, baseline_y: f32, pts: &[Pos2], colo
         return;
     }
 
-    // GPU-interpolated vertical gradient fill under the spline
     let mut mesh = Mesh::default();
-    let top_fill = color.gamma_multiply(0.32);
+    let top_fill = color.gamma_multiply(0.28);
     let bot_fill = Color32::TRANSPARENT;
 
     for &pt in pts {
@@ -913,18 +988,16 @@ fn draw_glow_spline(painter: &egui::Painter, baseline_y: f32, pts: &[Pos2], colo
     }
     painter.add(egui::Shape::mesh(mesh));
 
-    // Soft bloom stroke + sharp main curve
     painter.add(egui::Shape::line(
         pts.to_vec(),
-        Stroke::new(5.0, color.gamma_multiply(0.18)),
+        Stroke::new(4.5, color.gamma_multiply(0.18)),
     ));
-    painter.add(egui::Shape::line(pts.to_vec(), Stroke::new(2.0, color)));
+    painter.add(egui::Shape::line(pts.to_vec(), Stroke::new(1.8, color)));
 
-    // Live glowing endpoint orb
     if let Some(&last) = pts.last() {
-        painter.circle_filled(last, 7.0, color.gamma_multiply(0.22));
-        painter.circle_filled(last, 4.0, color);
-        painter.circle_filled(last, 2.0, Color32::WHITE);
+        painter.circle_filled(last, 6.5, color.gamma_multiply(0.22));
+        painter.circle_filled(last, 3.6, color);
+        painter.circle_filled(last, 1.8, Color32::WHITE);
     }
 }
 
@@ -936,48 +1009,45 @@ fn draw_filter_chip(
     active: &mut bool,
 ) {
     let btn = egui::Button::new(
-        RichText::new(format!("● {label}"))
-            .color(if *active { color } else { palette.text_secondary })
-            .size(10.5)
+        RichText::new(format!("■ {label}"))
+            .color(if *active {
+                palette.text_primary
+            } else {
+                palette.text_secondary
+            })
+            .size(10.0)
             .strong(),
     )
     .fill(if *active {
-        color.gamma_multiply(0.14)
+        color.gamma_multiply(0.18)
     } else {
         palette.bg_input
     })
     .stroke(Stroke::new(
         1.0,
         if *active {
-            color.gamma_multiply(0.55)
+            color.gamma_multiply(0.50)
         } else {
             palette.border_subtle
         },
     ))
-    .corner_radius(CornerRadius::same(6));
+    .corner_radius(CornerRadius::same(5));
     if ui.add(btn).clicked() {
         *active = !*active;
     }
 }
 
-fn draw_kpi_block(
-    ui: &mut egui::Ui,
-    palette: &ThemePalette,
-    title: &str,
-    value: &str,
-    value_color: Color32,
-) {
+fn draw_kpi_block(ui: &mut egui::Ui, palette: &ThemePalette, title: &str, value: &str) {
     ui.label(
         RichText::new(title)
             .color(palette.text_secondary)
-            .size(10.0)
-            .strong(),
+            .size(10.5),
     );
     ui.label(
         RichText::new(value)
-            .color(value_color)
+            .color(palette.text_primary)
             .strong()
-            .size(15.5),
+            .size(13.5),
     );
 }
 
@@ -985,94 +1055,94 @@ fn render_peer_card(
     ui: &mut egui::Ui,
     palette: &ThemePalette,
     peer: &PeerItemView,
+    card_width: f32,
     max_speed: u64,
     accent: Color32,
     actions: &mut Vec<UiAction>,
 ) {
-    let card_resp = egui::Frame::new()
-        .fill(palette.bg_input)
-        .stroke(Stroke::new(1.0, palette.border_subtle))
-        .corner_radius(CornerRadius::same(8))
-        .inner_margin(Margin::symmetric(10, 7))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                // Country badge
-                egui::Frame::new()
-                    .fill(accent.gamma_multiply(0.18))
-                    .stroke(Stroke::new(0.8, accent.gamma_multiply(0.55)))
-                    .corner_radius(CornerRadius::same(5))
-                    .inner_margin(Margin::symmetric(6, 2))
-                    .show(ui, |ui| {
-                        ui.label(
-                            RichText::new(&peer.country_code)
-                                .color(accent)
-                                .strong()
-                                .size(10.5),
-                        );
-                    });
+    let left_w = (card_width - 96.0).max(80.0);
+    let right_w = 82.0;
 
-                let place = if peer.city.is_empty() {
-                    peer.country_name.clone()
-                } else {
-                    format!("{}, {}", peer.country_name, peer.city)
-                };
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing = Vec2::new(4.0, 1.0);
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            RichText::new(&peer.ip)
-                                .color(palette.text_primary)
-                                .strong()
-                                .size(12.0),
-                        );
-                        if !peer.protocol.is_empty() {
-                            ui.label(
-                                RichText::new(peer.protocol)
+    let frame_resp = egui::Frame::new()
+        .fill(palette.bg_input)
+        .stroke(Stroke::new(0.8, palette.border_subtle))
+        .corner_radius(CornerRadius::same(7))
+        .inner_margin(Margin::symmetric(8, 6))
+        .show(ui, |ui| {
+            ui.set_width((card_width - 16.0).max(130.0));
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing = Vec2::new(6.0, 0.0);
+
+                ui.allocate_ui_with_layout(
+                    Vec2::new(left_w, 28.0),
+                    Layout::left_to_right(Align::Center),
+                    |ui| {
+                        egui::Frame::new()
+                            .fill(accent.gamma_multiply(0.18))
+                            .stroke(Stroke::new(0.8, accent.gamma_multiply(0.5)))
+                            .corner_radius(CornerRadius::same(4))
+                            .inner_margin(Margin::symmetric(5, 2))
+                            .show(ui, |ui| {
+                                ui.label(
+                                    RichText::new(&peer.country_code)
+                                        .color(accent)
+                                        .strong()
+                                        .size(10.0),
+                                );
+                            });
+
+                        let place = if peer.city.is_empty() {
+                            peer.country_name.clone()
+                        } else {
+                            format!("{}, {}", peer.country_name, peer.city)
+                        };
+
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing = Vec2::new(0.0, 1.0);
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(if peer.protocol.is_empty() {
+                                        peer.ip.clone()
+                                    } else {
+                                        format!("{}  {}", peer.ip, peer.protocol)
+                                    })
+                                    .color(palette.text_primary)
+                                    .size(11.5),
+                                )
+                                .truncate(),
+                            );
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(if peer.isp.is_empty() {
+                                        place
+                                    } else {
+                                        format!("{place} · {}", peer.isp)
+                                    })
                                     .color(palette.text_secondary)
                                     .size(10.0),
+                                )
+                                .truncate(),
                             );
-                        }
-                    });
-                    ui.add(
-                        egui::Label::new(
-                            RichText::new(if peer.isp.is_empty() {
-                                place
-                            } else {
-                                format!("{place} · {}", peer.isp)
-                            })
-                            .color(palette.text_secondary)
-                            .size(10.5),
-                        )
-                        .truncate(),
-                    );
-                });
-
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .small_button("Копир.")
-                        .on_hover_text("Скопировать IP-адрес пира")
-                        .clicked()
-                    {
-                        actions.push(UiAction::CopyText {
-                            label: "IP-адрес пира",
-                            text: peer.addr.clone(),
                         });
-                    }
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing = Vec2::new(2.0, 2.0);
+                    },
+                );
+
+                ui.allocate_ui_with_layout(
+                    Vec2::new(right_w, 28.0),
+                    Layout::top_down(Align::RIGHT),
+                    |ui| {
+                        ui.spacing_mut().item_spacing = Vec2::new(0.0, 3.0);
                         ui.label(
                             RichText::new(format!("↓ {}", format_speed(peer.download_speed_bps)))
                                 .color(if peer.download_speed_bps > 0 {
-                                    palette.success
+                                    palette.accent
                                 } else {
                                     palette.text_secondary
                                 })
-                                .strong()
-                                .size(11.5),
+                                .size(11.0),
                         );
                         let frac = if peer.download_speed_bps > 0 {
-                            (peer.download_speed_bps as f32 / max_speed as f32).clamp(0.05, 1.0)
+                            (peer.download_speed_bps as f32 / max_speed as f32).clamp(0.06, 1.0)
                         } else {
                             0.0
                         };
@@ -1080,25 +1150,53 @@ fn render_peer_card(
                             ui,
                             palette,
                             egui::Id::unique(("peer_bar", &peer.addr)),
-                            64.0,
-                            4.0,
+                            right_w - 4.0,
+                            3.5,
                             frac,
                             accent,
                         );
-                    });
-                });
+                    },
+                );
             });
         });
 
-    if !peer.client_name.is_empty() {
-        card_resp.response.on_hover_text(format!(
-            "Адрес: {}\nКлиент: {}\nПолучено: {} · Отдано: {}",
-            peer.addr,
-            peer.client_name,
-            format_bytes(peer.fetched_bytes),
-            format_bytes(peer.uploaded_bytes)
-        ));
-    }
+    let interact = ui.interact(
+        frame_resp.response.rect,
+        egui::Id::unique(("peer_card_interact", &peer.addr)),
+        egui::Sense::click(),
+    );
+
+    interact.clone().on_hover_text(format!(
+        "{}\nСтрана: {}{}\nПровайдер: {}\nКлиент: {}\nПолучено: {} · Отдано: {}\n(ПКМ — скопировать адрес)",
+        peer.addr,
+        peer.country_name,
+        if peer.city.is_empty() {
+            String::new()
+        } else {
+            format!(", {}", peer.city)
+        },
+        if peer.isp.is_empty() { "-" } else { &peer.isp },
+        if peer.client_name.is_empty() { "-" } else { &peer.client_name },
+        format_bytes(peer.fetched_bytes),
+        format_bytes(peer.uploaded_bytes)
+    ));
+
+    interact.context_menu(|ui| {
+        if ui.button("📋  Копировать IP:Порт").clicked() {
+            actions.push(UiAction::CopyText {
+                label: "Адрес пира",
+                text: peer.addr.clone(),
+            });
+            ui.close();
+        }
+        if ui.button("📋  Копировать IP").clicked() {
+            actions.push(UiAction::CopyText {
+                label: "IP пира",
+                text: peer.ip.clone(),
+            });
+            ui.close();
+        }
+    });
 }
 
 fn truncate_chars(text: &str, max_chars: usize) -> String {

@@ -1,15 +1,44 @@
 use std::path::PathBuf;
 
-use eframe::egui::{self, Color32, CornerRadius, Margin, RichText, Stroke, Vec2};
+use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Vec2};
 
 use crate::{
     models::{
         EngineSnapshot, FilterCategory, TorrentItemView, TorrentStatusKind, format_bytes,
-        format_eta, format_speed,
+        format_eta,
     },
-    theme::{ThemePalette, draw_dot_matrix_bg, draw_glow_bar},
-    ui::UiAction,
+    theme::{ThemePalette, draw_glow_bar},
+    ui::{DetailsTab, UiAction},
 };
+
+struct TableCols {
+    name: f32,
+    progress: f32,
+    size: f32,
+    eta: f32,
+    seeds: f32,
+    peers: f32,
+}
+
+impl TableCols {
+    fn from_width(total: f32) -> Self {
+        let w = (total - 24.0).max(460.0);
+        let name = (w * 0.38).max(170.0);
+        let progress = (w * 0.22).max(104.0);
+        let size = (w * 0.11).max(66.0);
+        let eta = (w * 0.13).max(74.0);
+        let seeds = (w * 0.08).max(44.0);
+        let peers = (w - name - progress - size - eta - seeds).max(44.0);
+        Self {
+            name,
+            progress,
+            size,
+            eta,
+            seeds,
+            peers,
+        }
+    }
+}
 
 pub fn render_torrent_list(
     ui: &mut egui::Ui,
@@ -24,27 +53,23 @@ pub fn render_torrent_list(
         .frame(
             egui::Frame::new()
                 .fill(palette.bg_window)
-                .inner_margin(Margin::same(16)),
+                .inner_margin(Margin::symmetric(20, 14)),
         )
         .show(ui, |ui| {
-            // Subtle dot-matrix canvas backdrop
-            let panel_rect = ui.max_rect();
-            draw_dot_matrix_bg(ui.painter(), panel_rect, palette.dot_matrix, 26.0);
-
             if let Some(err) = &snapshot.init_error {
                 egui::Frame::new()
                     .fill(palette.danger.gamma_multiply(0.14))
                     .stroke(Stroke::new(1.0, palette.danger))
-                    .corner_radius(CornerRadius::same(10))
-                    .inner_margin(Margin::same(12))
+                    .corner_radius(CornerRadius::same(8))
+                    .inner_margin(Margin::same(10))
                     .show(ui, |ui| {
                         ui.label(
                             RichText::new(format!("Ошибка движка BitTorrent: {err}"))
                                 .color(palette.danger)
-                                .strong(),
+                                .size(12.5),
                         );
                     });
-                ui.add_space(10.0);
+                ui.add_space(8.0);
             }
 
             let needle = search_query.trim().to_lowercase();
@@ -72,50 +97,62 @@ pub fn render_torrent_list(
                     ui.label(
                         RichText::new("Нет торрентов, подходящих под выбранный фильтр или поиск.")
                             .color(palette.text_secondary)
-                            .size(14.0),
+                            .size(13.5),
                     );
                 });
                 return;
             }
 
-            // Minimalist column header row (Image 4 style)
+            let cols = TableCols::from_width(ui.available_width());
+
+            // Minimalist column headers matching reference mockup
             ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing = Vec2::ZERO;
                 ui.add_space(12.0);
-                ui.label(
-                    RichText::new("НАЗВАНИЕ И ПРОГРЕСС")
-                        .color(palette.text_secondary)
-                        .size(10.5)
-                        .strong(),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_space(8.0);
-                    ui.label(
-                        RichText::new("ДЕЙСТВИЯ")
-                            .color(palette.text_secondary)
-                            .size(10.5)
-                            .strong(),
-                    );
-                    ui.add_space(68.0);
-                    ui.label(
-                        RichText::new("ПИРЫ / ОСТАЛОСЬ / СКОРОСТЬ")
-                            .color(palette.text_secondary)
-                            .size(10.5)
-                            .strong(),
-                    );
-                });
+                draw_col_header(ui, palette, "НАЗВАНИЕ", cols.name, Align::LEFT);
+                draw_col_header(ui, palette, "ПРОГРЕСС", cols.progress, Align::LEFT);
+                draw_col_header(ui, palette, "РАЗМЕР", cols.size, Align::RIGHT);
+                draw_col_header(ui, palette, "ОСТАЛОСЬ", cols.eta, Align::RIGHT);
+                draw_col_header(ui, palette, "СИДЫ", cols.seeds, Align::RIGHT);
+                draw_col_header(ui, palette, "ПИРЫ", cols.peers, Align::RIGHT);
             });
             ui.add_space(6.0);
 
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
-                    ui.spacing_mut().item_spacing = Vec2::new(8.0, 8.0);
+                    ui.spacing_mut().item_spacing = Vec2::new(0.0, 4.0);
                     for torrent in filtered {
                         let is_selected = selected_torrent_id == Some(torrent.id);
-                        render_torrent_card(ui, palette, torrent, is_selected, actions);
+                        render_torrent_row(ui, palette, &cols, torrent, is_selected, actions);
                     }
                 });
         });
+}
+
+fn draw_col_header(
+    ui: &mut egui::Ui,
+    palette: &ThemePalette,
+    title: &str,
+    width: f32,
+    align: Align,
+) {
+    ui.allocate_ui_with_layout(
+        Vec2::new(width, 18.0),
+        if align == Align::RIGHT {
+            Layout::right_to_left(Align::Center)
+        } else {
+            Layout::left_to_right(Align::Center)
+        },
+        |ui| {
+            ui.label(
+                RichText::new(title)
+                    .color(palette.text_secondary)
+                    .size(10.0)
+                    .strong(),
+            );
+        },
+    );
 }
 
 fn render_empty_state(
@@ -128,43 +165,43 @@ fn render_empty_state(
         ui.add_space((ui.available_height() * 0.18).max(20.0));
         egui::Frame::new()
             .fill(palette.bg_card)
-            .stroke(Stroke::new(1.0, palette.border_bright))
-            .corner_radius(CornerRadius::same(16))
-            .inner_margin(Margin::same(28))
+            .stroke(Stroke::new(1.0, palette.border_subtle))
+            .corner_radius(CornerRadius::same(12))
+            .inner_margin(Margin::same(26))
             .show(ui, |ui| {
-                ui.set_max_width(480.0);
+                ui.set_max_width(460.0);
                 ui.vertical_centered(|ui| {
                     ui.label(
                         RichText::new(if ready {
-                            "Готов к загрузке"
+                            "Нет активных загрузок"
                         } else {
                             "Запуск BitTorrent-сессии..."
                         })
                         .color(palette.text_primary)
                         .strong()
-                        .size(18.0),
+                        .size(17.0),
                     );
                     ui.add_space(8.0);
                     ui.label(
                         RichText::new(
-                            "Перетащите .torrent файл прямо в окно, выберите его кнопкой ниже или вставьте magnet-ссылку (Ctrl+V).",
+                            "Перетащите .torrent файл в окно, откройте через кнопку сверху или вставьте magnet-ссылку (Ctrl+V).",
                         )
                         .color(palette.text_secondary)
-                        .size(13.0),
+                        .size(12.5),
                     );
                     ui.add_space(16.0);
                     ui.horizontal(|ui| {
                         let btn = egui::Button::new(
-                            RichText::new("Открыть .torrent файл")
+                            RichText::new("Открыть .torrent")
                                 .color(Color32::WHITE)
                                 .strong(),
                         )
                         .fill(palette.accent)
-                        .corner_radius(CornerRadius::same(8));
+                        .corner_radius(CornerRadius::same(7));
                         if ui.add(btn).clicked() {
                             actions.push(UiAction::PickTorrentFile);
                         }
-                        if ui.button("Добавить Magnet-ссылку").clicked() {
+                        if ui.button("Добавить Magnet").clicked() {
                             actions.push(UiAction::OpenAddMagnetModal);
                         }
                     });
@@ -173,9 +210,10 @@ fn render_empty_state(
     });
 }
 
-fn render_torrent_card(
+fn render_torrent_row(
     ui: &mut egui::Ui,
     palette: &ThemePalette,
+    cols: &TableCols,
     torrent: &TorrentItemView,
     is_selected: bool,
     actions: &mut Vec<UiAction>,
@@ -185,211 +223,269 @@ fn render_torrent_card(
         .ctx()
         .data(|d| d.get_temp::<bool>(row_id))
         .unwrap_or(false);
-    let hover_t = ui.ctx().animate_bool_responsive(row_id, prev_hovered || is_selected);
+    let anim = ui
+        .ctx()
+        .animate_bool_responsive(row_id, is_selected || prev_hovered);
 
-    let base_fill = if is_selected {
+    let fill = if is_selected {
         palette.bg_card_selected
     } else {
-        palette.bg_card
-    };
-    let fill = lerp_rgba(base_fill, palette.bg_card_hover, hover_t * 0.65);
-
-    let status_color = match torrent.status {
-        TorrentStatusKind::Initializing => palette.warning,
-        TorrentStatusKind::Downloading => palette.accent,
-        TorrentStatusKind::Seeding => palette.success,
-        TorrentStatusKind::Paused => palette.text_secondary,
-        TorrentStatusKind::Error => palette.danger,
+        lerp_rgba(palette.bg_card.gamma_multiply(0.55), palette.bg_card_hover, anim)
     };
 
-    let border = if is_selected {
-        Stroke::new(1.3, palette.accent.gamma_multiply(0.8))
-    } else if prev_hovered {
-        Stroke::new(1.0, palette.border_bright)
-    } else {
-        Stroke::new(1.0, palette.border_subtle)
+    let (status_glyph, status_color, bar_color) = match torrent.status {
+        TorrentStatusKind::Initializing => ("◌", palette.warning, palette.warning),
+        TorrentStatusKind::Downloading => ("↓", palette.accent, palette.accent),
+        TorrentStatusKind::Seeding => ("↑", palette.success, palette.success),
+        TorrentStatusKind::Paused => ("⏸", palette.text_secondary, palette.text_secondary),
+        TorrentStatusKind::Error => ("!", palette.danger, palette.danger),
     };
 
-    let card = egui::Frame::new()
+    let row_frame = egui::Frame::new()
         .fill(fill)
-        .stroke(border)
-        .corner_radius(CornerRadius::same(11))
-        .inner_margin(Margin::symmetric(14, 11))
+        .stroke(if is_selected {
+            Stroke::new(1.0, palette.border_bright)
+        } else {
+            Stroke::NONE
+        })
+        .corner_radius(CornerRadius::same(7))
+        .inner_margin(Margin::symmetric(12, 8))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-
             ui.horizontal(|ui| {
-                // Status glyph with glow dot
-                let glyph = match torrent.status {
-                    TorrentStatusKind::Initializing => "◌",
-                    TorrentStatusKind::Downloading => "↓",
-                    TorrentStatusKind::Seeding => "↑",
-                    TorrentStatusKind::Paused => "⏸",
-                    TorrentStatusKind::Error => "!",
+                ui.spacing_mut().item_spacing = Vec2::ZERO;
+
+                // Col 1: Status icon + name
+                ui.allocate_ui_with_layout(
+                    Vec2::new(cols.name, 20.0),
+                    Layout::left_to_right(Align::Center),
+                    |ui| {
+                        ui.spacing_mut().item_spacing = Vec2::new(8.0, 0.0);
+                        ui.label(
+                            RichText::new(status_glyph)
+                                .color(status_color)
+                                .size(12.5),
+                        );
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(&torrent.name)
+                                    .color(if torrent.status == TorrentStatusKind::Paused {
+                                        palette.text_secondary
+                                    } else {
+                                        palette.text_primary
+                                    })
+                                    .size(12.5),
+                            )
+                            .truncate(),
+                        );
+                    },
+                );
+
+                // Col 2: Clean animated neon bar
+                ui.allocate_ui_with_layout(
+                    Vec2::new(cols.progress, 20.0),
+                    Layout::left_to_right(Align::Center),
+                    |ui| {
+                        let bar_w = (cols.progress - 18.0).max(54.0);
+                        draw_glow_bar(
+                            ui,
+                            palette,
+                            egui::Id::unique(("torrent_progress_glow", torrent.id)),
+                            bar_w,
+                            4.5,
+                            torrent.progress_fraction,
+                            bar_color,
+                        );
+                    },
+                );
+
+                // Col 3: Size
+                let size_text = if torrent.total_bytes > 0 {
+                    format_bytes(torrent.total_bytes)
+                } else {
+                    "—".to_string()
                 };
-                ui.label(RichText::new(glyph).color(status_color).strong().size(14.0));
-
-                ui.add(
-                    egui::Label::new(
-                        RichText::new(&torrent.name)
-                            .color(palette.text_primary)
-                            .strong()
-                            .size(13.5),
-                    )
-                    .truncate(),
-                );
-
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .small_button("✕")
-                        .on_hover_text("Удалить торрент")
-                        .clicked()
-                    {
-                        actions.push(UiAction::RequestDeleteTorrent {
-                            id: torrent.id,
-                            name: torrent.name.clone(),
-                        });
-                    }
-
-                    if ui
-                        .small_button("Папка")
-                        .on_hover_text("Открыть папку сохранения в Проводнике")
-                        .clicked()
-                    {
-                        actions.push(UiAction::OpenFolder(PathBuf::from(&torrent.output_folder)));
-                    }
-
-                    match torrent.status {
-                        TorrentStatusKind::Paused | TorrentStatusKind::Error => {
-                            if ui.small_button("▶ Старт").clicked() {
-                                actions.push(UiAction::ResumeTorrent(torrent.id));
-                            }
-                        }
-                        TorrentStatusKind::Initializing
-                        | TorrentStatusKind::Downloading
-                        | TorrentStatusKind::Seeding => {
-                            if ui.small_button("⏸ Пауза").clicked() {
-                                actions.push(UiAction::PauseTorrent(torrent.id));
-                            }
-                        }
-                    }
-
-                    egui::Frame::new()
-                        .fill(status_color.gamma_multiply(0.15))
-                        .stroke(Stroke::new(0.8, status_color.gamma_multiply(0.5)))
-                        .corner_radius(CornerRadius::same(6))
-                        .inner_margin(Margin::symmetric(7, 2))
-                        .show(ui, |ui| {
-                            ui.label(
-                                RichText::new(torrent.status.label())
-                                    .color(status_color)
-                                    .strong()
-                                    .size(11.0),
-                            );
-                        });
-                });
-            });
-
-            ui.add_space(6.0);
-
-            ui.horizontal(|ui| {
-                let pct_text = format!("{:.1}%", torrent.progress_fraction * 100.0);
-                let bar_width = (ui.available_width() - 56.0).max(60.0);
-                draw_glow_bar(
+                draw_cell_text(
                     ui,
-                    palette,
-                    egui::Id::unique(("torrent_progress_glow", torrent.id)),
-                    bar_width,
-                    7.0,
-                    torrent.progress_fraction,
-                    status_color,
+                    cols.size,
+                    &size_text,
+                    palette.text_primary,
+                    Align::RIGHT,
                 );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(
-                        RichText::new(pct_text)
-                            .color(palette.text_primary)
-                            .strong()
-                            .size(12.0),
-                    );
-                });
+
+                // Col 4: ETA / Status
+                let eta_text = if torrent.error_message.is_some() {
+                    "Ошибка".to_string()
+                } else {
+                    format_eta(torrent.eta_seconds, torrent.status, torrent.finished)
+                };
+                let eta_color = if torrent.error_message.is_some() {
+                    palette.danger
+                } else {
+                    palette.text_secondary
+                };
+                draw_cell_text(ui, cols.eta, &eta_text, eta_color, Align::RIGHT);
+
+                // Col 5: Seeds
+                draw_cell_text(
+                    ui,
+                    cols.seeds,
+                    &torrent.peers_seeders.to_string(),
+                    palette.text_secondary,
+                    Align::RIGHT,
+                );
+
+                // Col 6: Peers
+                draw_cell_text(
+                    ui,
+                    cols.peers,
+                    &torrent.peers_live.to_string(),
+                    palette.text_secondary,
+                    Align::RIGHT,
+                );
             });
-
-            ui.add_space(5.0);
-
-            if let Some(err) = &torrent.error_message {
-                ui.label(
-                    RichText::new(format!("Причина: {err}"))
-                        .color(palette.danger)
-                        .size(11.5),
-                );
-            } else {
-                ui.horizontal_wrapped(|ui| {
-                    let size_str = if torrent.total_bytes > 0 {
-                        format!(
-                            "{} / {}",
-                            format_bytes(torrent.progress_bytes),
-                            format_bytes(torrent.total_bytes)
-                        )
-                    } else {
-                        "Размер определяется...".to_string()
-                    };
-                    ui.label(
-                        RichText::new(size_str)
-                            .color(palette.text_secondary)
-                            .size(11.5),
-                    );
-
-                    ui.label(RichText::new("•").color(palette.text_secondary).size(11.5));
-                    ui.label(
-                        RichText::new(format!("↓ {}", format_speed(torrent.download_speed_bps)))
-                            .color(if torrent.download_speed_bps > 0 {
-                                palette.accent
-                            } else {
-                                palette.text_secondary
-                            })
-                            .size(11.5),
-                    );
-
-                    ui.label(
-                        RichText::new(format!("↑ {}", format_speed(torrent.upload_speed_bps)))
-                            .color(if torrent.upload_speed_bps > 0 {
-                                palette.accent_violet
-                            } else {
-                                palette.text_secondary
-                            })
-                            .size(11.5),
-                    );
-
-                    ui.label(RichText::new("•").color(palette.text_secondary).size(11.5));
-                    let eta = format_eta(torrent.eta_seconds, torrent.status, torrent.finished);
-                    ui.label(
-                        RichText::new(format!("Осталось: {eta}"))
-                            .color(palette.text_secondary)
-                            .size(11.5),
-                    );
-
-                    ui.label(RichText::new("•").color(palette.text_secondary).size(11.5));
-                    ui.label(
-                        RichText::new(format!(
-                            "Пиры: {} · Сиды: {} · Стран: {}",
-                            torrent.peers_live,
-                            torrent.peers_seeders,
-                            torrent.countries.len()
-                        ))
-                        .color(palette.text_secondary)
-                        .size(11.5),
-                    );
-                });
-            }
         });
 
-    let interact = card.response.interact(egui::Sense::click());
+    let interact = ui.interact(
+        row_frame.response.rect,
+        ui.make_persistent_id(("torrent_row_interact", torrent.id)),
+        egui::Sense::click(),
+    );
     ui.ctx()
         .data_mut(|d| d.insert_temp(row_id, interact.hovered()));
+
+    if let Some(err) = &torrent.error_message {
+        interact.clone().on_hover_text(format!("Ошибка: {err}"));
+    }
+
     if interact.clicked() {
         let next = if is_selected { None } else { Some(torrent.id) };
         actions.push(UiAction::SelectTorrent(next));
     }
+
+    let primary_target = resolve_primary_target(torrent);
+    if interact.double_clicked() {
+        actions.push(UiAction::OpenFile(primary_target.clone()));
+    }
+
+    // Full Windows-native style right-click context menu
+    interact.context_menu(|ui| {
+        ui.set_min_width(220.0);
+        match torrent.status {
+            TorrentStatusKind::Paused | TorrentStatusKind::Error => {
+                if ui.button("▶  Возобновить загрузку").clicked() {
+                    actions.push(UiAction::ResumeTorrent(torrent.id));
+                    ui.close();
+                }
+            }
+            TorrentStatusKind::Initializing
+            | TorrentStatusKind::Downloading
+            | TorrentStatusKind::Seeding => {
+                if ui.button("⏸  Приостановить загрузку").clicked() {
+                    actions.push(UiAction::PauseTorrent(torrent.id));
+                    ui.close();
+                }
+            }
+        }
+
+        ui.separator();
+
+        if ui.button("📄  Открыть файл / папку").clicked() {
+            actions.push(UiAction::OpenFile(primary_target.clone()));
+            ui.close();
+        }
+        if ui.button("📂  Показать в Проводнике").clicked() {
+            actions.push(UiAction::RevealInExplorer(primary_target.clone()));
+            ui.close();
+        }
+
+        ui.separator();
+
+        if ui.button("🌍  Страны и IP пиров").clicked() {
+            actions.push(UiAction::InspectTorrentTab {
+                id: torrent.id,
+                tab: DetailsTab::Peers,
+            });
+            ui.close();
+        }
+        if ui.button("📁  Файлы торрента").clicked() {
+            actions.push(UiAction::InspectTorrentTab {
+                id: torrent.id,
+                tab: DetailsTab::Files,
+            });
+            ui.close();
+        }
+
+        ui.separator();
+
+        if ui.button("📋  Копировать Magnet-ссылку").clicked() {
+            actions.push(UiAction::CopyText {
+                label: "Magnet-ссылка",
+                text: format!("magnet:?xt=urn:btih:{}", torrent.info_hash),
+            });
+            ui.close();
+        }
+        if ui.button("📋  Копировать InfoHash").clicked() {
+            actions.push(UiAction::CopyText {
+                label: "InfoHash",
+                text: torrent.info_hash.clone(),
+            });
+            ui.close();
+        }
+
+        ui.separator();
+
+        if ui.button("🗑  Удалить из списка").clicked() {
+            actions.push(UiAction::RequestDeleteTorrent {
+                id: torrent.id,
+                name: torrent.name.clone(),
+            });
+            ui.close();
+        }
+        if ui
+            .button(RichText::new("✕  Удалить вместе с файлами...").color(palette.danger))
+            .clicked()
+        {
+            actions.push(UiAction::DeleteWithFilesPrompt {
+                id: torrent.id,
+                name: torrent.name.clone(),
+            });
+            ui.close();
+        }
+    });
+}
+
+fn draw_cell_text(
+    ui: &mut egui::Ui,
+    width: f32,
+    text: &str,
+    color: Color32,
+    align: Align,
+) {
+    ui.allocate_ui_with_layout(
+        Vec2::new(width, 20.0),
+        if align == Align::RIGHT {
+            Layout::right_to_left(Align::Center)
+        } else {
+            Layout::left_to_right(Align::Center)
+        },
+        |ui| {
+            ui.label(RichText::new(text).color(color).size(12.0));
+        },
+    );
+}
+
+fn resolve_primary_target(torrent: &TorrentItemView) -> PathBuf {
+    let base = PathBuf::from(&torrent.output_folder);
+    if torrent.files.len() == 1
+        && let Some(first) = torrent.files.first()
+    {
+        let candidate = base.join(&first.name);
+        if candidate.exists() {
+            return candidate;
+        }
+    }
+    base
 }
 
 fn lerp_rgba(a: Color32, b: Color32, t: f32) -> Color32 {

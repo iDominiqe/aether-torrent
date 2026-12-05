@@ -248,21 +248,21 @@ impl FerriteApp {
                     ui.painter().rect_filled(
                         screen,
                         CornerRadius::ZERO,
-                        Color32::from_rgba_premultiplied(8, 12, 22, 185),
+                        Color32::from_rgba_premultiplied(6, 8, 12, 190),
                     );
                     ui.scope_builder(egui::UiBuilder::new().max_rect(screen), |ui| {
                         ui.centered_and_justified(|ui| {
                             egui::Frame::new()
                                 .fill(palette.bg_card)
-                                .stroke(Stroke::new(2.0, palette.accent))
-                                .corner_radius(CornerRadius::same(16))
-                                .inner_margin(Margin::same(30))
+                                .stroke(Stroke::new(1.5, palette.accent))
+                                .corner_radius(CornerRadius::same(14))
+                                .inner_margin(Margin::same(28))
                                 .show(ui, |ui| {
                                     ui.label(
                                         RichText::new("Отпустите .torrent файл для добавления")
                                             .color(palette.text_primary)
                                             .strong()
-                                            .size(18.0),
+                                            .size(17.0),
                                     );
                                 });
                         });
@@ -401,6 +401,16 @@ impl FerriteApp {
                         self.push_toast(err.user_message(), true);
                     }
                 }
+                UiAction::OpenFile(path) => {
+                    if let Err(err) = open_file_default(&path) {
+                        self.push_toast(err.user_message(), true);
+                    }
+                }
+                UiAction::RevealInExplorer(path) => {
+                    if let Err(err) = reveal_in_explorer(&path) {
+                        self.push_toast(err.user_message(), true);
+                    }
+                }
                 UiAction::SetDarkMode(dark) => {
                     self.config.dark_mode = dark;
                     if let Err(err) = self.config.save() {
@@ -472,16 +482,29 @@ impl FerriteApp {
                         });
                     }
                 }
+                UiAction::DeleteWithFilesPrompt { id, name } => {
+                    self.delete_modal = Some(DeleteModalState {
+                        torrent_id: id,
+                        torrent_name: name,
+                        delete_files: true,
+                    });
+                }
                 UiAction::ConfirmDeleteTorrent { id, delete_files } => {
                     self.engine
                         .send(EngineCommand::Delete { id, delete_files });
                 }
                 UiAction::SelectTorrent(id) => {
                     self.selected_torrent_id = id;
-                    if id.is_none() && matches!(self.details_tab, DetailsTab::Files | DetailsTab::Info)
+                    if id.is_none()
+                        && matches!(self.details_tab, DetailsTab::Files | DetailsTab::Info)
                     {
                         self.details_tab = DetailsTab::Speed;
                     }
+                }
+                UiAction::InspectTorrentTab { id, tab } => {
+                    self.selected_torrent_id = Some(id);
+                    self.details_tab = tab;
+                    self.details_collapsed = false;
                 }
                 UiAction::SetFileIncluded {
                     torrent_id,
@@ -568,9 +591,9 @@ impl FerriteApp {
                         };
                         egui::Frame::new()
                             .fill(palette.bg_card.gamma_multiply(alpha))
-                            .stroke(Stroke::new(1.3, accent.gamma_multiply(alpha)))
-                            .corner_radius(CornerRadius::same(10))
-                            .inner_margin(Margin::symmetric(14, 10))
+                            .stroke(Stroke::new(1.0, accent.gamma_multiply(alpha)))
+                            .corner_radius(CornerRadius::same(8))
+                            .inner_margin(Margin::symmetric(12, 8))
                             .show(ui, |ui| {
                                 ui.label(
                                     RichText::new(&toast.message)
@@ -582,7 +605,7 @@ impl FerriteApp {
                                             }
                                             .gamma_multiply(alpha),
                                         )
-                                        .size(13.0),
+                                        .size(12.5),
                                 );
                             });
                     }
@@ -596,9 +619,9 @@ impl eframe::App for FerriteApp {
         if self.config.glass_effect {
             [0.0, 0.0, 0.0, 0.0]
         } else if self.config.dark_mode {
-            Color32::from_rgb(7, 9, 14).to_normalized_gamma_f32()
+            Color32::from_rgb(6, 7, 10).to_normalized_gamma_f32()
         } else {
-            Color32::from_rgb(242, 245, 250).to_normalized_gamma_f32()
+            Color32::from_rgb(243, 245, 249).to_normalized_gamma_f32()
         }
     }
 
@@ -643,13 +666,7 @@ impl eframe::App for FerriteApp {
             actions.push(UiAction::PasteMagnetFromClipboard);
         }
 
-        render_header(
-            ui,
-            &palette,
-            &self.snapshot,
-            &mut self.search_query,
-            &mut actions,
-        );
+        render_header(ui, &palette, &mut self.search_query, &mut actions);
 
         render_sidebar(
             ui,
@@ -685,11 +702,10 @@ impl eframe::App for FerriteApp {
             &mut actions,
         );
 
-        // Crisp 1px outer glass window border
         let outer = ctx.content_rect();
         ui.painter().rect_stroke(
             outer,
-            CornerRadius::same(12),
+            CornerRadius::same(10),
             Stroke::new(1.0, palette.border_bright),
             egui::StrokeKind::Inside,
         );
@@ -745,6 +761,51 @@ fn open_in_explorer(path: &std::path::Path) -> Result<(), AppError> {
     #[cfg(not(target_os = "windows"))]
     {
         let _ = target;
+    }
+
+    Ok(())
+}
+
+fn open_file_default(path: &std::path::Path) -> Result<(), AppError> {
+    if !path.exists() {
+        return Err(AppError::ExplorerLaunch(
+            "файл или папка ещё не созданы на диске".to_string(),
+        ));
+    }
+    if path.is_dir() {
+        return open_in_explorer(path);
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("cmd")
+            .args(["/C", "start", ""])
+            .arg(path)
+            .spawn()
+            .map_err(|e| AppError::ExplorerLaunch(e.to_string()))?;
+    }
+
+    Ok(())
+}
+
+fn reveal_in_explorer(path: &std::path::Path) -> Result<(), AppError> {
+    if !path.exists() {
+        if let Some(parent) = path.parent()
+            && parent.exists()
+        {
+            return open_in_explorer(parent);
+        }
+        return Err(AppError::ExplorerLaunch(
+            "путь пока не существует на диске".to_string(),
+        ));
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer")
+            .arg(format!("/select,{}", path.display()))
+            .spawn()
+            .map_err(|e| AppError::ExplorerLaunch(e.to_string()))?;
     }
 
     Ok(())
