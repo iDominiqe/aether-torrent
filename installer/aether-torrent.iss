@@ -1,5 +1,5 @@
 #define MyAppName "Aether"
-#define MyAppVersion "2.0.0"
+#define MyAppVersion "2.1.0"
 #define MyAppPublisher "iDominiqe"
 #define MyAppURL "https://github.com/iDominiqe/aether-torrent"
 #define MyAppExeName "aether-torrent.exe"

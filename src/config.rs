@@ -16,6 +16,7 @@ pub struct AppConfig {
     pub glass_effect: bool,
     pub glass_opacity: f32,
     pub close_to_tray: bool,
+    pub show_mini_widget: bool,
     pub speed_profile: String,
     pub custom_download_kbps: u32,
     pub custom_upload_kbps: u32,
@@ -47,6 +48,7 @@ impl Default for AppConfig {
             glass_effect: true,
             glass_opacity: 0.82,
             close_to_tray: true,
+            show_mini_widget: true,
             speed_profile: "unlimited".to_string(),
             custom_download_kbps: 0,
             custom_upload_kbps: 0,
@@ -266,6 +268,7 @@ mod tests {
         assert_eq!(decoded.theme, "flat_light");
         assert!(decoded.glass_effect);
         assert!(decoded.close_to_tray);
+        assert!(decoded.show_mini_widget);
         assert_eq!(decoded.speed_profile, "unlimited");
         assert_eq!(decoded.chart_style, "strings");
         assert_eq!(decoded.progress_palette, "cosmic");

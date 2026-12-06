@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="aether_dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aether Мини-статистика</title>
+  <style>
+    :root,
+    [data-theme="aether_dark"] {
+      --glass-alpha: 0.84;
+      --bg-card: rgba(8, 10, 17, var(--glass-alpha));
+      --border: rgba(148, 163, 184, 0.24);
+      --text: #eef2f9;
+      --muted: #838ea3;
+      --accent: #38bdf8;
+      --violet: #a78bfa;
+      --success: #34d399;
+      --track: rgba(255, 255, 255, 0.1);
+    }
+    [data-theme="new_year"] {
+      --bg-card: rgba(9, 23, 25, var(--glass-alpha));
+      --border: rgba(251, 191, 36, 0.34);
+      --text: #fef9ef;
+      --muted: #9ec0b5;
+      --accent: #fbbf24;
+      --violet: #fb7185;
+      --success: #34d399;
+      --track: rgba(254, 243, 199, 0.12);
+    }
+    [data-theme="flat_nord"] {
+      --bg-card: rgba(30, 34, 42, var(--glass-alpha));
+      --border: rgba(136, 192, 208, 0.28);
+      --text: #eceff4;
+      --muted: #98a4b8;
+      --accent: #88c0d0;
+      --violet: #b48ead;
+      --success: #a3be8c;
+      --track: rgba(216, 222, 233, 0.12);
+    }
+    [data-theme="flat_mocha"] {
+      --bg-card: rgba(24, 24, 37, var(--glass-alpha));
+      --border: rgba(203, 166, 247, 0.3);
+      --text: #cdd6f4;
+      --muted: #9399b2;
+      --accent: #cba6f7;
+      --violet: #f5c2e7;
+      --success: #a6e3a1;
+      --track: rgba(205, 214, 244, 0.12);
+    }
+    [data-theme="flat_solaris"] {
+      --bg-card: rgba(16, 18, 20, var(--glass-alpha));
+      --border: rgba(245, 158, 11, 0.3);
+      --text: #f3f4f6;
+      --muted: #8c95a3;
+      --accent: #f59e0b;
+      --violet: #38bdf8;
+      --success: #10b981;
+      --track: rgba(255, 255, 255, 0.11);
+    }
+    [data-theme="flat_light"] {
+      --bg-card: rgba(244, 246, 250, var(--glass-alpha));
+      --border: rgba(37, 99, 235, 0.24);
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --violet: #7c3aed;
+      --success: #16a34a;
+      --track: rgba(15, 23, 42, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      color: var(--text);
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+    .hud-card {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 9px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: grab;
+    }
+    .hud-top:active { cursor: grabbing; }
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+    }
+    .hud-brand svg {
+      width: 14px;
+      height: 14px;
+      color: var(--accent);
+      filter: drop-shadow(0 0 5px currentColor);
+    }
+    .hud-pill {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--track);
+      color: var(--muted);
+    }
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .hud-btn {
+      width: 22px;
+      height: 20px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .hud-btn:hover {
+      background: var(--track);
+      color: var(--text);
+    }
+    .hud-btn.gaming-on {
+      color: var(--success);
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.14);
+    }
+    .hud-mid {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hud-speeds {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .spd-down {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.15;
+    }
+    .spd-up {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--violet);
+      line-height: 1.15;
+    }
+    .spark-wrap {
+      width: 112px;
+      height: 32px;
+      flex: 0 0 112px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+    [data-theme="flat_light"] .spark-wrap {
+      background: rgba(15, 23, 42, 0.04);
+      border-color: rgba(15, 23, 42, 0.08);
+    }
+    .spark-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hud-foot {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hud-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .hud-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text);
+      font-weight: 500;
+    }
+    .hud-eta {
+      flex-shrink: 0;
+    }
+    .hud-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+    .hud-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-card">
+    <div id="hudDrag" class="hud-top" title="Потяните для перемещения • Двойной клик — открыть Aether">
+      <div class="hud-brand">
+        <svg viewBox="0 0 24 24" fill="none">
+          <ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(-28 12 12)" stroke="currentColor" stroke-width="1.7"/>
+          <circle cx="12" cy="12" r="2.4" fill="currentColor"/>
+        </svg>
+        <span>AETHER</span>
+        <span id="hudActiveBadge" class="hud-pill">0 актив.</span>
+      </div>
+      <div class="hud-actions">
+        <button id="btnHudGaming" class="hud-btn" title="Игровой режим">🎮</button>
+        <button id="btnHudOpen" class="hud-btn" title="Открыть окно Aether">↗</button>
+        <button id="btnHudHide" class="hud-btn" title="Скрыть мини-виджет">✕</button>
+      </div>
+    </div>
+
+    <div class="hud-mid">
+      <div class="hud-speeds">
+        <div id="hudDown" class="spd-down">↓ 0 Б/с</div>
+        <div id="hudUp" class="spd-up">↑ 0 Б/с</div>
+      </div>
+      <div class="spark-wrap">
+        <canvas id="hudSpark"></canvas>
+      </div>
+    </div>
+
+    <div class="hud-foot">
+      <div class="hud-meta">
+        <span id="hudTitle" class="hud-title">Эфир в ожидании</span>
+        <span id="hudEta" class="hud-eta">—</span>
+      </div>
+      <div class="hud-track">
+        <div id="hudFill" class="hud-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const PALETTES = {
+        cosmic:  { dl: ["#a855f7", "#3b82f6", "#22d3ee"], seed: ["#10b981", "#34d399"] },
+        warm:    { dl: ["#fb7185", "#a855f7", "#38bdf8"], seed: ["#f59e0b", "#fb7185"] },
+        cool:    { dl: ["#3b82f6", "#22d3ee", "#34d399"], seed: ["#2dd4bf", "#38bdf8"] },
+        festive: { dl: ["#ef4444", "#f59e0b", "#10b981"], seed: ["#fbbf24", "#34d399"] }
+      };
+
+      let active = false;
+      let pollTimer = null;
+      let rafId = null;
+      let snap = null;
+      let cfg = null;
+      let downSmooth = 0;
+      let upSmooth = 0;
+      let pctSmooth = 0;
+      let lastMs = performance.now();
+
+      function postIpc(msg) {
+        if (window.ipc && typeof window.ipc.postMessage === "function") {
+          window.ipc.postMessage(msg);
+        }
+      }
+
+      document.getElementById("hudDrag").addEventListener("mousedown", (e) => {
+        if (e.button !== 0 || e.target.closest("button")) return;
+        e.preventDefault();
+        if (e.detail === 2) postIpc("widget_restore");
+        else postIpc("widget_drag");
+      });
+      document.getElementById("btnHudGaming").addEventListener("click", () => {
+        postIpc("widget_gaming");
+        setTimeout(fetchOnce, 120);
+      });
+      document.getElementById("btnHudOpen").addEventListener("click", () => postIpc("widget_restore"));
+      document.getElementById("btnHudHide").addEventListener("click", () => postIpc("widget_dismiss"));
+
+      function fmtSpeed(bps) {
+        if (!bps || bps < 1) return "0 Б/с";
+        const units = ["Б/с", "КБ/с", "МБ/с", "ГБ/с"];
+        let v = Number(bps);
+        let i = 0;
+        while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+        return `${v.toFixed(i === 0 ? 0 : i >= 2 ? 1 : 0)} ${units[i]}`;
+      }
+
+      function paletteFor(c) {
+        if (c?.progress_palette === "custom") {
+          return {
+            dl: [c.custom_dl_start || "#a855f7", c.custom_dl_mid || "#3b82f6", c.custom_dl_end || "#22d3ee"],
+            seed: [c.custom_seed_start || "#10b981", c.custom_seed_end || "#34d399"]
+          };
+        }
+        return PALETTES[c?.progress_palette] || PALETTES.cosmic;
+      }
+
+      function drawSpark() {
+        const canvas = document.getElementById("hudSpark");
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(1, Math.floor(rect.width));
+        const h = Math.max(1, Math.floor(rect.height));
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const hist = snap?.speed_history?.slice(-60) || [];
+        if (hist.length < 2) return;
+        const peak = Math.max(64 * 1024, ...hist.map((p) => Math.max(p.down_bps, p.up_bps)));
+        const pal = paletteFor(cfg);
+
+        const paintLine = (getter, c1, c2) => {
+          ctx.beginPath();
+          hist.forEach((p, idx) => {
+            const x = (idx / (hist.length - 1)) * w;
+            const y = h - 3 - Math.min(1, getter(p) / peak) * (h - 6);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          const g = ctx.createLinearGradient(0, 0, w, 0);
+          g.addColorStop(0, c1);
+          g.addColorStop(1, c2);
+          ctx.strokeStyle = g;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        };
+        paintLine((p) => p.up_bps, pal.seed[0], pal.seed[1]);
+        paintLine((p) => p.down_bps, pal.dl[0], pal.dl[2]);
+      }
+
+      function applyThemeAndMeta() {
+        if (!cfg) return;
+        document.documentElement.dataset.theme = cfg.theme || "aether_dark";
+        const alpha = cfg.glass_effect ? (cfg.glass_opacity || 0.84) : 1.0;
+        document.documentElement.style.setProperty("--glass-alpha", alpha.toFixed(2));
+        document.getElementById("btnHudGaming").classList.toggle("gaming-on", cfg.speed_profile === "gaming");
+      }
+
+      function updateDom() {
+        document.getElementById("hudDown").textContent = `↓ ${fmtSpeed(downSmooth)}`;
+        document.getElementById("hudUp").textContent = `↑ ${fmtSpeed(upSmooth)}`;
+        if (!snap) return;
+
+        const torrents = snap.torrents || [];
+        const activeList = torrents.filter((t) => t.status === "downloading" || t.status === "seeding" || t.status === "initializing");
+        const downloading = torrents.filter((t) => t.status === "downloading");
+        const focus = downloading[0] || activeList[0] || torrents[0] || null;
+        document.getElementById("hudActiveBadge").textContent = `${activeList.length} актив.`;
+
+        const pal = paletteFor(cfg);
+        const fill = document.getElementById("hudFill");
+        if (!focus) {
+          document.getElementById("hudTitle").textContent = "Эфир в ожидании";
+          document.getElementById("hudEta").textContent = `${torrents.length} торр.`;
+          pctSmooth = 0;
+          fill.style.width = "0%";
+        } else {
+          document.getElementById("hudTitle").textContent = focus.name;
+          document.getElementById("hudEta").textContent = `${Math.round(pctSmooth)}% · ${focus.eta_label}`;
+          fill.style.width = `${Math.max(0, Math.min(100, pctSmooth)).toFixed(1)}%`;
+          fill.style.background = focus.status === "seeding" || pctSmooth >= 99.9
+            ? `linear-gradient(90deg, ${pal.seed[0]}, ${pal.seed[1]})`
+            : `linear-gradient(90deg, ${pal.dl[0]}, ${pal.dl[1]}, ${pal.dl[2]})`;
+        }
+      }
+
+      function frame(now) {
+        if (!active) { rafId = null; return; }
+        const dt = Math.min(0.1, Math.max(0.001, (now - lastMs) / 1000));
+        lastMs = now;
+        const k = 1 - Math.exp(-9 * dt);
+        if (snap) {
+          const td = snap.total_download_bps || 0;
+          const tu = snap.total_upload_bps || 0;
+          downSmooth += (td - downSmooth) * k;
+          upSmooth += (tu - upSmooth) * k;
+          if (td === 0 && downSmooth < 8) downSmooth = 0;
+          if (tu === 0 && upSmooth < 8) upSmooth = 0;
+
+          const torrents = snap.torrents || [];
+          const focus = torrents.find((t) => t.status === "downloading")
+            || torrents.find((t) => t.status === "seeding" || t.status === "initializing")
+            || torrents[0];
+          const tp = focus ? (focus.progress_fraction || 0) * 100 : 0;
+          pctSmooth += (tp - pctSmooth) * k;
+          updateDom();
+          drawSpark();
+        }
+        rafId = requestAnimationFrame(frame);
+      }
+
+      async function fetchOnce() {
+        try {
+          const res = await fetch("/api/state");
+          const data = await res.json();
+          snap = data.snapshot;
+          cfg = data.config;
+          applyThemeAndMeta();
+          updateDom();
+          drawSpark();
+        } catch {}
+      }
+
+      async function poll() {
+        if (!active) return;
+        await fetchOnce();
+        if (active) pollTimer = setTimeout(poll, 240);
+      }
+
+      window.__setWidgetActive = (isActive) => {
+        active = !!isActive;
+        if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+        if (active) {
+          lastMs = performance.now();
+          poll();
+          if (!rafId) rafId = requestAnimationFrame(frame);
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      };
+
+      fetchOnce();
+    })();
+  </script>
+</body>
+</html>

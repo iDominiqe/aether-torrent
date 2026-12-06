@@ -2,7 +2,7 @@ use std::sync::{Arc, RwLock};
 
 use tao::event_loop::EventLoopProxy;
 
-use crate::{config::AppConfig, window::UserEvent};
+use crate::{config::AppConfig, engine::EngineHandle, window::UserEvent};
 
 #[cfg(target_os = "windows")]
 mod imp {
@@ -23,15 +23,21 @@ mod imp {
             WindowsAndMessaging::{
                 AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon,
                 DestroyMenu, DestroyWindow, GWLP_USERDATA, GetCursorPos, GetWindowLongPtrW,
-                HICON, HMENU, HWND_MESSAGE, MF_CHECKED, MF_SEPARATOR, MF_STRING, PostMessageW,
-                RegisterClassW, SetForegroundWindow, SetWindowLongPtrW, TPM_NONOTIFY,
-                TPM_RETURNCMD, TrackPopupMenu, WM_APP, WM_CONTEXTMENU, WM_LBUTTONDBLCLK,
-                WM_LBUTTONUP, WM_NULL, WM_RBUTTONUP, WNDCLASSW,
+                HICON, HMENU, HWND_MESSAGE, MF_CHECKED, MF_GRAYED, MF_SEPARATOR, MF_STRING,
+                PostMessageW, RegisterClassW, SetForegroundWindow, SetWindowLongPtrW,
+                TPM_NONOTIFY, TPM_RETURNCMD, TrackPopupMenu, WM_APP, WM_CONTEXTMENU,
+                WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_NULL, WM_RBUTTONUP, WNDCLASSW,
             },
         },
     };
 
-    use crate::{config::AppConfig, icon, window::UserEvent};
+    use crate::{
+        config::AppConfig,
+        engine::EngineHandle,
+        icon,
+        models::TorrentStatusKind,
+        window::UserEvent,
+    };
 
     const TRAY_CALLBACK_MSG: u32 = WM_APP + 42;
     const TRAY_ICON_ID: u32 = 1;
@@ -40,11 +46,13 @@ mod imp {
     const CMD_GAMING: u32 = 1002;
     const CMD_PAUSE_ALL: u32 = 1003;
     const CMD_RESUME_ALL: u32 = 1004;
-    const CMD_QUIT: u32 = 1005;
+    const CMD_TOGGLE_WIDGET: u32 = 1005;
+    const CMD_QUIT: u32 = 1006;
 
     struct TrayState {
         proxy: EventLoopProxy<UserEvent>,
         config: Arc<RwLock<AppConfig>>,
+        engine: EngineHandle,
     }
 
     pub struct SystemTray {
@@ -53,7 +61,11 @@ mod imp {
     }
 
     impl SystemTray {
-        pub fn new(proxy: EventLoopProxy<UserEvent>, config: Arc<RwLock<AppConfig>>) -> Self {
+        pub fn new(
+            proxy: EventLoopProxy<UserEvent>,
+            config: Arc<RwLock<AppConfig>>,
+            engine: EngineHandle,
+        ) -> Self {
             let class_name = to_wide("AetherTrayMessageWindow");
             // SAFETY: `GetModuleHandleW(null())` retrieves the current process module handle.
             let hinstance = unsafe { GetModuleHandleW(null()) };
@@ -93,7 +105,11 @@ mod imp {
                 guard.theme.clone()
             };
 
-            let state_ptr = Box::into_raw(Box::new(TrayState { proxy, config }));
+            let state_ptr = Box::into_raw(Box::new(TrayState {
+                proxy,
+                config,
+                engine,
+            }));
             // SAFETY: Stores a leaked heap pointer to `TrayState` in `GWLP_USERDATA`; freed in `Drop`.
             unsafe {
                 SetWindowLongPtrW(hwnd, GWLP_USERDATA, state_ptr as isize);
@@ -107,7 +123,7 @@ mod imp {
             nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
             nid.uCallbackMessage = TRAY_CALLBACK_MSG;
             nid.hIcon = hicon;
-            write_wide_fixed(&mut nid.szTip, "Aether — BitTorrent");
+            write_wide_fixed(&mut nid.szTip, "Aether — Ожидание");
 
             // SAFETY: `nid` is initialized with valid size, message window `hwnd`, and icon handle.
             unsafe {
@@ -115,6 +131,23 @@ mod imp {
             }
 
             Self { hwnd, hicon }
+        }
+
+        pub fn update_tooltip(&self, text: &str) {
+            if self.hwnd.is_null() {
+                return;
+            }
+            let mut nid: NOTIFYICONDATAW = unsafe { std::mem::zeroed() };
+            nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+            nid.hWnd = self.hwnd;
+            nid.uID = TRAY_ICON_ID;
+            nid.uFlags = NIF_TIP;
+            write_wide_fixed(&mut nid.szTip, text);
+
+            // SAFETY: Updates tooltip text on existing tray icon for `self.hwnd`.
+            unsafe {
+                Shell_NotifyIconW(NIM_MODIFY, &nid);
+            }
         }
 
         pub fn update_theme_icon(&mut self, theme: &str) {
@@ -217,10 +250,29 @@ mod imp {
     }
 
     fn show_context_menu(hwnd: HWND, state: &TrayState) {
-        let gaming_active = {
+        let (gaming_active, widget_enabled) = {
             let guard = state.config.read().unwrap_or_else(|e| e.into_inner());
-            guard.speed_profile == "gaming"
+            (guard.speed_profile == "gaming", guard.show_mini_widget)
         };
+        let snap = state.engine.snapshot();
+        let active_count = snap
+            .torrents
+            .iter()
+            .filter(|t| {
+                matches!(
+                    t.status,
+                    TorrentStatusKind::Downloading
+                        | TorrentStatusKind::Seeding
+                        | TorrentStatusKind::Initializing
+                )
+            })
+            .count();
+        let peers_count = snap.all_peers.len();
+        let down_str = fmt_speed_short(snap.total_download_bps);
+        let up_str = fmt_speed_short(snap.total_upload_bps);
+
+        let stat_line_1 = format!("Aether · Активно: {active_count} · Пиров: {peers_count}");
+        let stat_line_2 = format!("↓ {down_str}  ·  ↑ {up_str}");
 
         // SAFETY: Creates and shows a temporary Win32 popup menu anchored at the cursor.
         unsafe {
@@ -229,7 +281,16 @@ mod imp {
                 return;
             }
 
+            append_item(menu, MF_STRING | MF_GRAYED, 0, &stat_line_1);
+            append_item(menu, MF_STRING | MF_GRAYED, 0, &stat_line_2);
+            AppendMenuW(menu, MF_SEPARATOR, 0, null());
             append_item(menu, MF_STRING, CMD_SHOW as usize, "Открыть Aether");
+            append_item(
+                menu,
+                MF_STRING | if widget_enabled { MF_CHECKED } else { 0 },
+                CMD_TOGGLE_WIDGET as usize,
+                "Мини-виджет справа внизу",
+            );
             append_item(
                 menu,
                 MF_STRING | if gaming_active { MF_CHECKED } else { 0 },
@@ -270,6 +331,9 @@ mod imp {
                 CMD_SHOW => {
                     let _ = state.proxy.send_event(UserEvent::ShowWindow);
                 }
+                CMD_TOGGLE_WIDGET => {
+                    let _ = state.proxy.send_event(UserEvent::ToggleMiniWidget);
+                }
                 CMD_GAMING => {
                     let _ = state.proxy.send_event(UserEvent::ToggleGamingMode);
                 }
@@ -284,6 +348,24 @@ mod imp {
                 }
                 _ => {}
             }
+        }
+    }
+
+    pub fn fmt_speed_short(bps: u64) -> String {
+        if bps == 0 {
+            return "0 Б/с".to_string();
+        }
+        let units = ["Б/с", "КБ/с", "МБ/с", "ГБ/с"];
+        let mut val = bps as f64;
+        let mut i = 0usize;
+        while val >= 1024.0 && i + 1 < units.len() {
+            val /= 1024.0;
+            i += 1;
+        }
+        if i == 0 {
+            format!("{val:.0} {}", units[i])
+        } else {
+            format!("{val:.1} {}", units[i])
         }
     }
 
@@ -313,19 +395,33 @@ mod imp {
 mod imp {
     use std::sync::{Arc, RwLock};
     use tao::event_loop::EventLoopProxy;
-    use crate::{config::AppConfig, window::UserEvent};
+    use crate::{config::AppConfig, engine::EngineHandle, window::UserEvent};
 
     pub struct SystemTray;
     impl SystemTray {
-        pub fn new(_proxy: EventLoopProxy<UserEvent>, _config: Arc<RwLock<AppConfig>>) -> Self {
+        pub fn new(
+            _proxy: EventLoopProxy<UserEvent>,
+            _config: Arc<RwLock<AppConfig>>,
+            _engine: EngineHandle,
+        ) -> Self {
             Self
         }
+        pub fn update_tooltip(&self, _text: &str) {}
         pub fn update_theme_icon(&mut self, _theme: &str) {}
         pub fn show_balloon(&self, _title: &str, _body: &str) {}
     }
+
+    pub fn fmt_speed_short(bps: u64) -> String {
+        format!("{bps} Б/с")
+    }
 }
 
-pub use imp::SystemTray;
+pub use imp::{SystemTray, fmt_speed_short};
 
 #[allow(dead_code)]
-fn _assert_send_args(_: &EventLoopProxy<UserEvent>, _: &Arc<RwLock<AppConfig>>) {}
+fn _assert_send_args(
+    _: &EventLoopProxy<UserEvent>,
+    _: &Arc<RwLock<AppConfig>>,
+    _: &EngineHandle,
+) {
+}

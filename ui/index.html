@@ -59,13 +59,13 @@
         </button>
         <button id="headerSpeedBadge" class="header-speed-badge" title="Настроить ограничение скорости">↓ 0 Б/с · ↑ 0 Б/с</button>
         <button id="btnWinMin" class="win-btn" title="Свернуть" aria-label="Свернуть">
-          <svg viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.3"/></svg>
+          <svg viewBox="0 0 12 12"><line x1="2.2" y1="6" x2="9.8" y2="6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
         </button>
         <button id="btnWinMax" class="win-btn" title="Развернуть" aria-label="Развернуть">
-          <svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+          <svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>
         </button>
         <button id="btnWinClose" class="win-btn win-close" title="Свернуть в трей / Закрыть" aria-label="Закрыть">
-          <svg viewBox="0 0 12 12"><path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <svg viewBox="0 0 12 12"><path d="M2.6 2.6L9.4 9.4M9.4 2.6L2.6 9.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
         </button>
       </div>
     </header>
@@ -163,7 +163,7 @@
           <button id="btnOpenAbout" class="nav-action">
             <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2V11.2M8 5.1V5.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             <span>О программе</span>
-            <span id="sidebarVersion" class="version-chip">v2.0.0</span>
+            <span id="sidebarVersion" class="version-chip">v2.1.0</span>
           </button>
           <button id="btnQuitApp" class="nav-action nav-quit" title="Полностью завершить работу Aether">
             <svg viewBox="0 0 16 16" fill="none"><path d="M8 2.5V8M5.2 4.3A5.2 5.2 0 1 0 10.8 4.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
@@ -228,6 +228,7 @@
                       <span class="pane-title">СИГНАЛЫ ЭФИРА</span>
                       <div class="viz-switcher" title="Выбор стиля визуализации графика">
                         <button class="viz-btn active" data-viz="strings">Нити</button>
+                        <button class="viz-btn" data-viz="nodes">Узлы</button>
                         <button class="viz-btn" data-viz="aurora">Сияние</button>
                         <button class="viz-btn" data-viz="harmonic">Волны</button>
                         <button class="viz-btn" data-viz="spline">Сплайн</button>
@@ -267,7 +268,8 @@
                 <div class="peers-head-left">
                   <span class="pane-title">ПОТОКИ ТРАФИКА ПО СТРАНАМ И IP</span>
                   <div class="seg-group">
-                    <button id="btnModeCountry" class="seg-btn active">По странам</button>
+                    <button id="btnModeHub" class="seg-btn active">Узлы (ПК в центре)</button>
+                    <button id="btnModeCountry" class="seg-btn">Потоки Sankey</button>
                     <button id="btnModeIp" class="seg-btn">По IP-адресам</button>
                   </div>
                 </div>
@@ -408,6 +410,7 @@
         </div>
         <label class="check-row"><input id="setGlassEffect" type="checkbox" /><span>Аппаратное стекло Windows (DWM Mica / Acrylic)</span></label>
         <label class="check-row"><input id="setCloseToTray" type="checkbox" /><span>Сворачивать в трей (фоновая работа) при закрытии окна</span></label>
+        <label class="check-row"><input id="setShowMiniWidget" type="checkbox" /><span>Показывать мини-виджет статистики справа внизу при сворачивании</span></label>
         <label class="check-row"><input id="setConfirmDelete" type="checkbox" /><span>Спрашивать подтверждение перед удалением</span></label>
 
         <div class="settings-section-title">Визуализация графика и палитра прогресса</div>
@@ -416,6 +419,7 @@
             <label class="field-label">Стиль визуализации (Слева ↓ · Справа ↑)</label>
             <select id="setChartStyle" class="field-select">
               <option value="strings">Нити эфира (Data Strings)</option>
+              <option value="nodes">Узлы и страны (ПК / Файл в центре)</option>
               <option value="aurora">Спектральное сияние (Aurora)</option>
               <option value="harmonic">Гармонические волны</option>
               <option value="spline">Временной сплайн</option>
@@ -527,7 +531,7 @@
           </div>
           <div>
             <div class="about-title">Aether</div>
-            <div id="aboutVersion" class="about-sub">Версия 2.0.0 • Windows x64</div>
+            <div id="aboutVersion" class="about-sub">Версия 2.1.0 • Windows x64</div>
           </div>
         </div>
 

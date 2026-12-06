@@ -28,7 +28,7 @@
     search: "",
     selectedId: null,
     activeTab: "speed",
-    peerMode: "country",
+    peerMode: "hub",
     showDown: true,
     showUp: true,
     deleteTarget: null,
@@ -256,7 +256,12 @@
     document.body.classList.toggle("is-maximized", max);
     document.getElementById("appShell").classList.toggle("is-maximized", max);
     const maxBtn = document.getElementById("btnWinMax");
-    if (maxBtn) maxBtn.title = max ? "Восстановить" : "Развернуть";
+    if (maxBtn) {
+      maxBtn.title = max ? "Восстановить" : "Развернуть";
+      maxBtn.innerHTML = max
+        ? `<svg viewBox="0 0 12 12"><rect x="3.5" y="1.8" width="6.5" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.25"/><rect x="1.8" y="3.5" width="6.5" height="6.5" rx="1" fill="var(--bg-sidebar)" stroke="currentColor" stroke-width="1.25"/></svg>`
+        : `<svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>`;
+    }
   };
 
   // Native window drag across entire titlebar
@@ -511,6 +516,7 @@
     document.getElementById("setOpacity").value = pct;
     document.getElementById("setOpacityVal").textContent = `${pct}%`;
     document.getElementById("setCloseToTray").checked = !!cfg.close_to_tray;
+    document.getElementById("setShowMiniWidget").checked = cfg.show_mini_widget !== false;
     document.getElementById("setConfirmDelete").checked = !!cfg.confirm_delete;
 
     document.getElementById("setChartStyle").value = cfg.chart_style || "strings";
@@ -571,6 +577,7 @@
       glass_effect: document.getElementById("setGlassEffect").checked,
       glass_opacity: Number(document.getElementById("setOpacity").value) / 100,
       close_to_tray: document.getElementById("setCloseToTray").checked,
+      show_mini_widget: document.getElementById("setShowMiniWidget").checked,
       confirm_delete: document.getElementById("setConfirmDelete").checked,
       chart_style: document.getElementById("setChartStyle").value,
       progress_palette: document.getElementById("setProgressPalette").value,
@@ -775,15 +782,23 @@
     document.getElementById("btnCurveUp").classList.toggle("active-up", state.showUp);
   });
 
+  document.getElementById("btnModeHub").addEventListener("click", () => {
+    state.peerMode = "hub";
+    document.getElementById("btnModeHub").classList.add("active");
+    document.getElementById("btnModeCountry").classList.remove("active");
+    document.getElementById("btnModeIp").classList.remove("active");
+  });
   document.getElementById("btnModeCountry").addEventListener("click", () => {
     state.peerMode = "country";
+    document.getElementById("btnModeHub").classList.remove("active");
     document.getElementById("btnModeCountry").classList.add("active");
     document.getElementById("btnModeIp").classList.remove("active");
   });
   document.getElementById("btnModeIp").addEventListener("click", () => {
     state.peerMode = "ip";
-    document.getElementById("btnModeIp").classList.add("active");
+    document.getElementById("btnModeHub").classList.remove("active");
     document.getElementById("btnModeCountry").classList.remove("active");
+    document.getElementById("btnModeIp").classList.add("active");
   });
 
   // Files select/clear all
@@ -1933,6 +1948,366 @@
     if (state.showDown) drawSpline((p) => p.down, pal.dl, pal.dl[2]);
   }
 
+  // Visualizer 5: Central PC / File Hub connected via directional wires to Country nodes
+  function drawNodeHubGraph(ctx, w, h, nowMs, dt, collectHitboxes) {
+    const snap = state.snapshot;
+    if (!snap) return;
+    const selected = getSelectedTorrent();
+    const countries = selected ? selected.countries : snap.all_countries;
+    const peers = selected ? selected.peers : snap.all_peers;
+    const styles = getComputedStyle(document.documentElement);
+    const colText = styles.getPropertyValue("--text-primary").trim() || "#eef2f9";
+    const colMuted = styles.getPropertyValue("--text-secondary").trim() || "#838ea3";
+    const colSurface = styles.getPropertyValue("--bg-menu").trim() || "rgba(14, 17, 26, 0.94)";
+    const pal = getActivePalette();
+
+    // Dotted topological matrix background
+    ctx.save();
+    ctx.fillStyle = colorWithAlpha(colMuted, 0.14);
+    for (let x = 14; x < w; x += 20) {
+      for (let y = 14; y < h; y += 20) {
+        ctx.fillRect(x, y, 1.2, 1.2);
+      }
+    }
+
+    const cx = w * 0.5;
+    const cy = h * 0.52;
+    const hubW = Math.min(188, Math.max(146, w * 0.28));
+    const hubH = 66;
+    const hubX = cx - hubW * 0.5;
+    const hubY = cy - hubH * 0.5;
+    const timeSec = nowMs * 0.001;
+
+    // Aggregate top 8 countries cleanly
+    const take = countries.length > 8 ? 7 : countries.length;
+    const rawItems = countries.slice(0, take).map((c) => ({
+      code: c.country_code,
+      name: c.country_name,
+      peers: c.peer_count,
+      dlSpeed: c.download_speed_bps || 0,
+      ulSpeed: c.upload_speed_bps || 0,
+      dlBytes: c.downloaded_bytes || 0,
+      ulBytes: c.uploaded_bytes || 0,
+      ips: c.sample_ips || [],
+    }));
+    if (countries.length > take) {
+      const rest = countries.slice(take);
+      rawItems.push({
+        code: `+${rest.length}`,
+        name: "Другие страны",
+        peers: rest.reduce((s, c) => s + c.peer_count, 0),
+        dlSpeed: rest.reduce((s, c) => s + (c.download_speed_bps || 0), 0),
+        ulSpeed: rest.reduce((s, c) => s + (c.upload_speed_bps || 0), 0),
+        dlBytes: rest.reduce((s, c) => s + (c.downloaded_bytes || 0), 0),
+        ulBytes: rest.reduce((s, c) => s + (c.uploaded_bytes || 0), 0),
+        ips: [],
+      });
+    }
+
+    const nodeW = Math.min(138, Math.max(106, (w - hubW) * 0.25));
+    const nodeH = 30;
+    const marginX = Math.max(10, Math.min(20, (w - hubW) * 0.06));
+    const leftItems = rawItems.filter((_, i) => i % 2 === 0);
+    const rightItems = rawItems.filter((_, i) => i % 2 === 1);
+    const hitboxes = [];
+
+    const drawSide = (items, isLeft) => {
+      const count = items.length;
+      if (!count) return;
+      const gap = Math.min(10, Math.max(4, (h - 36 - count * nodeH) / Math.max(1, count)));
+      const totalH = count * nodeH + (count - 1) * gap;
+      const startY = Math.max(20, cy - totalH * 0.5);
+
+      items.forEach((c, idx) => {
+        const key = `hub:${c.code}:${c.name}`;
+        let sm = smooth.sankey.get(key);
+        if (!sm) {
+          sm = { dl: c.dlSpeed, ul: c.ulSpeed };
+          smooth.sankey.set(key, sm);
+        } else {
+          sm.dl = lerpExp(sm.dl, c.dlSpeed, 8.5, dt);
+          sm.ul = lerpExp(sm.ul, c.ulSpeed, 8.5, dt);
+        }
+
+        const nx = isLeft ? marginX : (w - marginX - nodeW);
+        const ny = startY + idx * (nodeH + gap);
+        const pNodeX = isLeft ? nx + nodeW : nx;
+        const pNodeY = ny + nodeH * 0.5;
+        const spreadOffset = (idx - (count - 1) * 0.5) * 9;
+        const pHubX = isLeft ? hubX : hubX + hubW;
+        const pHubY = cy + Math.max(-20, Math.min(20, spreadOffset));
+
+        const isSendingUp = sm.ul >= 8 || (sm.dl < 8 && c.ulBytes > c.dlBytes);
+        const isGivingDown = sm.dl >= 8 || (!isSendingUp && (c.dlBytes > 0 || c.peers > 0));
+        const wireCol = isSendingUp && !isGivingDown
+          ? pal.seed[1]
+          : isSendingUp && isGivingDown
+            ? "#34d399"
+            : pal.dl[2];
+
+        const globalIdx = isLeft ? idx * 2 : idx * 2 + 1;
+        const badgeCol = CHART_COLORS[globalIdx % CHART_COLORS.length];
+        const hovered = collectHitboxes && state.sankeyHoverIdx === hitboxes.length;
+
+        hitboxes.push({
+          x0: nx - 2,
+          y0: ny - 2,
+          x1: nx + nodeW + 2,
+          y1: ny + nodeH + 2,
+          tooltip: `${c.name} [${c.code}]\nПиров: ${c.peers}\nСкачивание от страны: ↓ ${fmtSpeed(sm.dl)}\nРаздача в страну: ↑ ${fmtSpeed(sm.ul)}\nСкачано: ${fmtBytes(c.dlBytes)} · Отдано: ${fmtBytes(c.ulBytes)}${c.ips.length ? `\nIP: ${c.ips.join(", ")}` : ""}`
+        });
+
+        // Curved wire
+        const span = Math.abs(pHubX - pNodeX);
+        const dx = span * 0.48;
+        const c1x = isLeft ? pNodeX + dx : pNodeX - dx;
+        const c2x = isLeft ? pHubX - dx : pHubX + dx;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pNodeX, pNodeY);
+        ctx.bezierCurveTo(c1x, pNodeY, c2x, pHubY, pHubX, pHubY);
+        ctx.strokeStyle = colorWithAlpha(wireCol, hovered ? 0.92 : 0.56);
+        ctx.lineWidth = hovered ? 2.1 : 1.5;
+        if (hovered || sm.dl >= 8 || sm.ul >= 8) {
+          ctx.shadowColor = wireCol;
+          ctx.shadowBlur = hovered ? 12 : 7;
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Animated pulses: Country -> Hub when downloading, Hub -> Country when uploading
+        if (sm.dl >= 8 || (c.dlBytes > 0 && !isSendingUp)) {
+          const pulses = sm.dl >= 8 ? 2 : 1;
+          const spd = sm.dl >= 8 ? 0.58 : 0.18;
+          for (let k = 0; k < pulses; k++) {
+            const pt = (timeSec * spd + k / pulses + globalIdx * 0.19) % 1;
+            const px = cubicPt(pNodeX, c1x, c2x, pHubX, pt);
+            const py = cubicPt(pNodeY, pNodeY, pHubY, pHubY, pt);
+            ctx.beginPath();
+            ctx.arc(px, py, 2.1, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.shadowColor = pal.dl[2];
+            ctx.shadowBlur = 8;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        }
+        if (sm.ul >= 8 || (c.ulBytes > 0 && isSendingUp)) {
+          const pulses = sm.ul >= 8 ? 2 : 1;
+          const spd = sm.ul >= 8 ? 0.54 : 0.16;
+          for (let k = 0; k < pulses; k++) {
+            const pt = 1 - ((timeSec * spd + k / pulses + globalIdx * 0.23) % 1);
+            const px = cubicPt(pNodeX, c1x, c2x, pHubX, pt);
+            const py = cubicPt(pNodeY, pNodeY, pHubY, pHubY, pt);
+            ctx.beginPath();
+            ctx.arc(px, py, 2.0, 0, Math.PI * 2);
+            ctx.fillStyle = "#fef3c7";
+            ctx.shadowColor = pal.seed[1];
+            ctx.shadowBlur = 8;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        }
+
+        // Inline flow pill on midpoint of wire
+        const midX = cubicPt(pNodeX, c1x, c2x, pHubX, 0.52);
+        const midY = cubicPt(pNodeY, pNodeY, pHubY, pHubY, 0.52);
+        const wireLabel = sm.dl >= 8 && sm.ul >= 8
+          ? `↓${fmtSpeed(sm.dl)} ↑${fmtSpeed(sm.ul)}`
+          : sm.dl >= 8
+            ? `↓ ${fmtSpeed(sm.dl)}`
+            : sm.ul >= 8
+              ? `↑ ${fmtSpeed(sm.ul)}`
+              : c.dlBytes > 0
+                ? `↓ ${fmtBytes(c.dlBytes)}`
+                : `${c.peers} пир.`;
+
+        ctx.font = "600 9.5px Segoe UI, sans-serif";
+        const tw = ctx.measureText(wireLabel).width + 12;
+        ctx.fillStyle = colSurface;
+        ctx.strokeStyle = colorWithAlpha(wireCol, 0.48);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(midX - tw * 0.5, midY - 8.5, tw, 17, 8.5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = wireCol;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(wireLabel, midX, midY + 0.5);
+
+        // Glowing node ports
+        ctx.beginPath();
+        ctx.arc(pNodeX, pNodeY, 3.3, 0, Math.PI * 2);
+        ctx.fillStyle = badgeCol;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(pHubX, pHubY, 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = wireCol;
+        ctx.shadowColor = wireCol;
+        ctx.shadowBlur = 10;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Country Node card
+        ctx.fillStyle = colSurface;
+        ctx.strokeStyle = hovered ? badgeCol : colorWithAlpha(badgeCol, 0.36);
+        ctx.lineWidth = hovered ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.roundRect(nx, ny, nodeW, nodeH, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Country Badge
+        ctx.fillStyle = colorWithAlpha(badgeCol, 0.18);
+        ctx.beginPath();
+        ctx.roundRect(nx + 6, ny + 6, 26, 18, 4.5);
+        ctx.fill();
+        ctx.fillStyle = badgeCol;
+        ctx.font = "700 9px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(c.code.slice(0, 3), nx + 19, ny + 15.5);
+
+        // Country Name + peer count
+        ctx.textAlign = "left";
+        ctx.fillStyle = colText;
+        ctx.font = "600 10.5px Segoe UI, sans-serif";
+        const maxChars = nodeW >= 128 ? 11 : 8;
+        const shortName = c.name.length > maxChars ? `${c.name.slice(0, maxChars - 1)}…` : c.name;
+        ctx.fillText(`${shortName} · ${c.peers}`, nx + 38, ny + 15.5);
+        ctx.restore();
+      });
+    };
+
+    drawSide(leftItems, true);
+    drawSide(rightItems, false);
+
+    // Central Hub Card (Your PC or Selected Torrent File)
+    const hubHovered = collectHitboxes && state.sankeyHoverIdx === hitboxes.length;
+    const statusText = smooth.downBps >= 8
+      ? "Скачивание"
+      : smooth.upBps >= 8
+        ? "Раздача"
+        : peers.length > 0
+          ? "Подключён"
+          : "Ожидание";
+    const statusCol = smooth.downBps >= 8
+      ? pal.dl[2]
+      : smooth.upBps >= 8
+        ? pal.seed[1]
+        : peers.length > 0
+          ? "#34d399"
+          : colMuted;
+
+    hitboxes.push({
+      x0: hubX,
+      y0: hubY,
+      x1: hubX + hubW,
+      y1: hubY + hubH,
+      tooltip: `${selected ? selected.name : "Твой ПК · Aether"}\nСтраны: ${countries.length} · Пиров: ${peers.length}\n↓ ${fmtSpeed(smooth.downBps)} · ↑ ${fmtSpeed(smooth.upBps)}`
+    });
+
+    ctx.save();
+    ctx.fillStyle = colSurface;
+    ctx.strokeStyle = hubHovered ? pal.dl[2] : colorWithAlpha(statusCol, 0.5);
+    ctx.lineWidth = 1.4;
+    ctx.shadowColor = colorWithAlpha(statusCol, 0.28);
+    ctx.shadowBlur = 22;
+    ctx.beginPath();
+    ctx.roundRect(hubX, hubY, hubW, hubH, 12);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.stroke();
+
+    // Top/Bottom glowing anchor gems matching reference image
+    [hubY, hubY + hubH].forEach((py, idx) => {
+      const gemCol = idx === 0 ? pal.dl[2] : pal.seed[1];
+      ctx.beginPath();
+      ctx.arc(cx, py, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = gemCol;
+      ctx.shadowColor = gemCol;
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, py, 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+    });
+    ctx.shadowBlur = 0;
+
+    // Hub Left Icon Box (Monitor for PC / File icon for selected torrent)
+    ctx.fillStyle = colorWithAlpha(colMuted, 0.14);
+    ctx.beginPath();
+    ctx.roundRect(hubX + 10, hubY + 10, 26, 26, 7);
+    ctx.fill();
+    ctx.strokeStyle = pal.dl[2];
+    ctx.lineWidth = 1.4;
+    if (selected) {
+      ctx.strokeRect(hubX + 17.5, hubY + 15.5, 11, 14);
+      ctx.beginPath();
+      ctx.moveTo(hubX + 20, hubY + 21);
+      ctx.lineTo(hubX + 26, hubY + 21);
+      ctx.moveTo(hubX + 20, hubY + 24.5);
+      ctx.lineTo(hubX + 26, hubY + 24.5);
+      ctx.stroke();
+    } else {
+      ctx.strokeRect(hubX + 16, hubY + 16.5, 14, 9.5);
+      ctx.beginPath();
+      ctx.moveTo(hubX + 20, hubY + 29);
+      ctx.lineTo(hubX + 26, hubY + 29);
+      ctx.stroke();
+    }
+
+    // Hub Title & Speed Subtitle
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = colText;
+    ctx.font = "700 11.5px Segoe UI, sans-serif";
+    const hubName = selected ? selected.name : "Твой ПК";
+    const maxHubChars = hubW >= 170 ? 17 : 12;
+    ctx.fillText(hubName.length > maxHubChars ? `${hubName.slice(0, maxHubChars - 1)}…` : hubName, hubX + 43, hubY + 18);
+
+    ctx.fillStyle = colMuted;
+    ctx.font = "500 10px Segoe UI, sans-serif";
+    ctx.fillText(`↓ ${fmtSpeed(smooth.downBps)} · ↑ ${fmtSpeed(smooth.upBps)}`, hubX + 43, hubY + 31);
+
+    // Hub Footer: stacked mini dots + Status badge ("Connected")
+    const dotCount = Math.min(3, Math.max(1, countries.length));
+    for (let d = 0; d < dotCount; d++) {
+      ctx.beginPath();
+      ctx.arc(hubX + 16 + d * 8, hubY + 51, 5, 0, Math.PI * 2);
+      ctx.fillStyle = countries.length ? CHART_COLORS[d % CHART_COLORS.length] : colMuted;
+      ctx.fill();
+      ctx.strokeStyle = colSurface;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+    ctx.fillStyle = colMuted;
+    ctx.font = "600 9.5px Segoe UI, sans-serif";
+    ctx.fillText(`${countries.length} стр · ${peers.length} п.`, hubX + 22 + dotCount * 8, hubY + 51.5);
+
+    ctx.font = "600 9.5px Segoe UI, sans-serif";
+    const stW = ctx.measureText(statusText).width + 12;
+    const stX = hubX + hubW - stW - 9;
+    const stY = hubY + 42.5;
+    ctx.fillStyle = colorWithAlpha(statusCol, 0.16);
+    ctx.strokeStyle = colorWithAlpha(statusCol, 0.45);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(stX, stY, stW, 17, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = statusCol;
+    ctx.textAlign = "center";
+    ctx.fillText(statusText, stX + stW * 0.5, stY + 8.8);
+
+    ctx.restore();
+    if (collectHitboxes) {
+      state.sankeyHitboxes = hitboxes;
+    }
+  }
+
   function drawSpeedChart(now, dt) {
     if (state.activeTab !== "speed" || !state.snapshot || deck.classList.contains("collapsed")) return;
     const canvas = document.getElementById("speedCanvas");
@@ -1959,7 +2334,9 @@
     const pal = getActivePalette();
 
     const mode = state.config?.chart_style || "strings";
-    if (mode === "aurora") {
+    if (mode === "nodes") {
+      drawNodeHubGraph(ctx, w, h, now, dt, false);
+    } else if (mode === "aurora") {
       drawAuroraViz(ctx, w, h, now, dlNorm, ulNorm, pal, colText);
     } else if (mode === "harmonic") {
       drawHarmonicViz(ctx, w, h, now, dlNorm, ulNorm, pal, colGrid, colText);
@@ -2057,6 +2434,16 @@
     const emptyEl = document.getElementById("sankeyEmpty");
     const selected = getSelectedTorrent();
     const peers = selected ? selected.peers : state.snapshot.all_peers;
+
+    if (state.peerMode === "hub") {
+      emptyEl.classList.add("hidden");
+      const { ctx, w, h } = fitCanvas(canvas);
+      ctx.clearRect(0, 0, w, h);
+      if (w >= 200 && h >= 60) {
+        drawNodeHubGraph(ctx, w, h, nowMs, dt, true);
+      }
+      return;
+    }
 
     if (!peers.length) {
       emptyEl.classList.remove("hidden");

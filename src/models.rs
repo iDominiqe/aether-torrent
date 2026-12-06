@@ -82,14 +82,16 @@ pub struct PeerItemView {
     pub upload_speed_bps: u64,
 }
 
-/// Aggregated traffic metrics per country for the Sankey flow chart.
+/// Aggregated traffic metrics per country for the Sankey & Node-Topology charts.
 #[derive(Debug, Clone, Serialize)]
 pub struct CountryTrafficView {
     pub country_code: String,
     pub country_name: String,
     pub peer_count: usize,
     pub downloaded_bytes: u64,
+    pub uploaded_bytes: u64,
     pub download_speed_bps: u64,
+    pub upload_speed_bps: u64,
     pub share_fraction: f32,
     pub sample_ips: Vec<String>,
 }
@@ -177,7 +179,9 @@ pub fn aggregate_countries(peers: &[PeerItemView]) -> Vec<CountryTrafficView> {
         country_name: String,
         peer_count: usize,
         downloaded_bytes: u64,
+        uploaded_bytes: u64,
         download_speed_bps: u64,
+        upload_speed_bps: u64,
         sample_ips: Vec<String>,
     }
 
@@ -189,34 +193,42 @@ pub fn aggregate_countries(peers: &[PeerItemView]) -> Vec<CountryTrafficView> {
             country_name: peer.country_name.clone(),
             peer_count: 0,
             downloaded_bytes: 0,
+            uploaded_bytes: 0,
             download_speed_bps: 0,
+            upload_speed_bps: 0,
             sample_ips: Vec::new(),
         });
         entry.peer_count = entry.peer_count.saturating_add(1);
         entry.downloaded_bytes = entry.downloaded_bytes.saturating_add(peer.fetched_bytes);
+        entry.uploaded_bytes = entry.uploaded_bytes.saturating_add(peer.uploaded_bytes);
         entry.download_speed_bps = entry
             .download_speed_bps
             .saturating_add(peer.download_speed_bps);
+        entry.upload_speed_bps = entry
+            .upload_speed_bps
+            .saturating_add(peer.upload_speed_bps);
         if entry.sample_ips.len() < 3 && !entry.sample_ips.contains(&peer.ip) {
             entry.sample_ips.push(peer.ip.clone());
         }
     }
 
-    let total_speed: u64 = map
-        .values()
-        .fold(0u64, |acc, v| acc.saturating_add(v.download_speed_bps));
-    let total_bytes: u64 = map
-        .values()
-        .fold(0u64, |acc, v| acc.saturating_add(v.downloaded_bytes));
+    let total_speed: u64 = map.values().fold(0u64, |acc, v| {
+        acc.saturating_add(v.download_speed_bps.saturating_add(v.upload_speed_bps))
+    });
+    let total_bytes: u64 = map.values().fold(0u64, |acc, v| {
+        acc.saturating_add(v.downloaded_bytes.saturating_add(v.uploaded_bytes))
+    });
     let total_peers: usize = map.values().map(|v| v.peer_count).sum();
 
     let mut result: Vec<CountryTrafficView> = map
         .into_values()
         .map(|acc| {
+            let combined_speed = acc.download_speed_bps.saturating_add(acc.upload_speed_bps);
+            let combined_bytes = acc.downloaded_bytes.saturating_add(acc.uploaded_bytes);
             let share_fraction = if total_speed > 0 {
-                acc.download_speed_bps as f32 / total_speed as f32
+                combined_speed as f32 / total_speed as f32
             } else if total_bytes > 0 {
-                acc.downloaded_bytes as f32 / total_bytes as f32
+                combined_bytes as f32 / total_bytes as f32
             } else if total_peers > 0 {
                 acc.peer_count as f32 / total_peers as f32
             } else {
@@ -227,7 +239,9 @@ pub fn aggregate_countries(peers: &[PeerItemView]) -> Vec<CountryTrafficView> {
                 country_name: acc.country_name,
                 peer_count: acc.peer_count,
                 downloaded_bytes: acc.downloaded_bytes,
+                uploaded_bytes: acc.uploaded_bytes,
                 download_speed_bps: acc.download_speed_bps,
+                upload_speed_bps: acc.upload_speed_bps,
                 share_fraction: share_fraction.clamp(0.0, 1.0),
                 sample_ips: acc.sample_ips,
             }
@@ -237,7 +251,10 @@ pub fn aggregate_countries(peers: &[PeerItemView]) -> Vec<CountryTrafficView> {
     result.sort_by(|a, b| {
         b.share_fraction
             .total_cmp(&a.share_fraction)
-            .then_with(|| b.downloaded_bytes.cmp(&a.downloaded_bytes))
+            .then_with(|| {
+                (b.downloaded_bytes.saturating_add(b.uploaded_bytes))
+                    .cmp(&a.downloaded_bytes.saturating_add(a.uploaded_bytes))
+            })
             .then_with(|| b.peer_count.cmp(&a.peer_count))
     });
 
