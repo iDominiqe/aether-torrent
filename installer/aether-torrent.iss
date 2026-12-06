@@ -1,6 +1,6 @@
 #define MyAppName "Aether"
 #ifndef MyAppVersion
-  #define MyAppVersion "3.2.0"
+  #define MyAppVersion "3.2.1"
 #endif
 #ifndef OutputDirPath
   #define OutputDirPath "..\dist"
@@ -43,6 +43,8 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
 ChangesAssociations=yes
+CloseApplications=force
+RestartApplications=no
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

@@ -435,6 +435,77 @@ fn quote_inno_arg(flag: &str, val: &str) -> String {
     format!("{flag}=\"{escaped}\"")
 }
 
+fn is_aether_running() -> bool {
+    let Ok(out) = Command::new("tasklist.exe")
+        .args(["/FI", "IMAGENAME eq aether-torrent.exe", "/NH"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+    else {
+        return false;
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    text.to_ascii_lowercase().contains("aether-torrent.exe")
+}
+
+fn close_running_aether() {
+    if !is_aether_running() {
+        return;
+    }
+    if let Some(dirs) = ProjectDirs::from("io", "aether", "AetherTorrent") {
+        let port_file = dirs.data_local_dir().join("instance.port");
+        if let Ok(raw) = std::fs::read_to_string(port_file)
+            && let Ok(port) = raw.trim().parse::<u16>()
+        {
+            let _ = Command::new("curl.exe")
+                .args([
+                    "-fsS",
+                    "-X",
+                    "POST",
+                    "--max-time",
+                    "2",
+                    &format!("http://127.0.0.1:{port}/api/app/quit"),
+                ])
+                .creation_flags(CREATE_NO_WINDOW)
+                .status();
+        }
+    }
+    for _ in 0..6 {
+        std::thread::sleep(Duration::from_millis(350));
+        if !is_aether_running() {
+            return;
+        }
+    }
+    let _ = Command::new("taskkill.exe")
+        .args(["/F", "/IM", "aether-torrent.exe"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .status();
+    std::thread::sleep(Duration::from_millis(500));
+}
+
+fn read_inno_log_tail(log_path: &Path) -> Option<String> {
+    let bytes = std::fs::read(log_path).ok()?;
+    let text = String::from_utf8_lossy(&bytes);
+    let lines: Vec<&str> = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
+    let best = lines
+        .iter()
+        .rev()
+        .find(|l| {
+            let low = l.to_ascii_lowercase();
+            low.contains("error")
+                || low.contains("failed")
+                || low.contains("exception")
+                || low.contains("cannot")
+                || low.contains("unable")
+        })
+        .or_else(|| lines.last())?;
+    let trimmed: String = best.chars().take(220).collect();
+    (!trimmed.is_empty()).then_some(trimmed)
+}
+
 fn seed_initial_language(lang: &str) {
     if !matches!(lang, "en" | "ru" | "fr") {
         return;
@@ -520,7 +591,10 @@ fn execute_install(payload: Option<PathBuf>, req: InstallRequest, proxy: EventLo
 
     let _ = std::fs::remove_dir(&tmp_dir);
 
-    push_progress(&proxy, 55, "extracting", req.install_dir.clone());
+    push_progress(&proxy, 52, "closing_app", String::new());
+    close_running_aether();
+
+    push_progress(&proxy, 56, "extracting", req.install_dir.clone());
 
     let mut tasks = Vec::new();
     if req.assoc_torrent {
@@ -544,8 +618,9 @@ fn execute_install(payload: Option<PathBuf>, req: InstallRequest, proxy: EventLo
     };
 
     let scope_arg = if req.all_users { "/ALLUSERS" } else { "/CURRENTUSER" };
-    let dir_arg = quote_inno_arg("/DIR", req.install_dir.trim());
-    let tasks_arg = quote_inno_arg("/TASKS", &tasks_str);
+    let clean_dir = req.install_dir.trim().trim_matches('"');
+    let log_path = std::env::temp_dir().join(format!("aether-inno-{}.log", std::process::id()));
+    let _ = std::fs::remove_file(&log_path);
     let lang_arg = format!("/LANG={lang_inno}");
 
     let pulse_stop = Arc::new(AtomicBool::new(false));
@@ -566,15 +641,27 @@ fn execute_install(payload: Option<PathBuf>, req: InstallRequest, proxy: EventLo
     });
 
     let install_result: Result<(), String> = if req.all_users {
+        let dir_arg = quote_inno_arg("/DIR", clean_dir);
+        let tasks_arg = quote_inno_arg("/TASKS", &tasks_str);
+        let log_arg = quote_inno_arg("/LOG", &log_path.to_string_lossy());
         let param_line = format!(
-            "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- {scope_arg} {lang_arg} {dir_arg} {tasks_arg}"
+            "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- {scope_arg} {lang_arg} {dir_arg} {tasks_arg} {log_arg}"
         );
         match run_elevated_and_wait(&payload_path, &param_line) {
             Ok(0) => Ok(()),
-            Ok(code) => Err(format!("Setup exited with code {code}")),
+            Ok(code) => {
+                let detail = read_inno_log_tail(&log_path)
+                    .map(|d| format!(": {d}"))
+                    .unwrap_or_default();
+                Err(format!("Setup exited with code {code}{detail}"))
+            }
             Err(e) => Err(e),
         }
     } else {
+        // Command::arg escapes embedded quotes, so pass unquoted /FLAG=value args directly.
+        let dir_arg = format!("/DIR={clean_dir}");
+        let tasks_arg = format!("/TASKS={tasks_str}");
+        let log_arg = format!("/LOG={}", log_path.display());
         let mut cmd = Command::new(&payload_path);
         cmd.args([
             "/VERYSILENT",
@@ -585,14 +672,22 @@ fn execute_install(payload: Option<PathBuf>, req: InstallRequest, proxy: EventLo
             &lang_arg,
             &dir_arg,
             &tasks_arg,
+            &log_arg,
         ])
         .creation_flags(CREATE_NO_WINDOW);
         match cmd.status() {
             Ok(st) if st.success() => Ok(()),
-            Ok(st) => Err(format!("Setup exited with code {:?}", st.code())),
+            Ok(st) => {
+                let code = st.code().unwrap_or(1);
+                let detail = read_inno_log_tail(&log_path)
+                    .map(|d| format!(": {d}"))
+                    .unwrap_or_default();
+                Err(format!("Setup exited with code {code}{detail}"))
+            }
             Err(e) => Err(format!("Failed to launch setup payload: {e}")),
         }
     };
+    let _ = std::fs::remove_file(&log_path);
 
     pulse_stop.store(true, Ordering::Relaxed);
     let _ = pulse_handle.join();

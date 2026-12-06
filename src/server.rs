@@ -58,7 +58,6 @@ pub fn start_server(
 
     let app = Router::new()
         .route("/", get(serve_index))
-        .route("/widget", get(serve_widget))
         .route("/styles.css", get(serve_css))
         .route("/themes.css", get(serve_themes_css))
         .route("/app.js", get(serve_js))
@@ -99,10 +98,6 @@ pub fn start_server(
 
 async fn serve_index() -> Html<&'static str> {
     Html(include_str!("../ui/index.html"))
-}
-
-async fn serve_widget() -> Html<&'static str> {
-    Html(include_str!("../ui/widget.html"))
 }
 
 async fn serve_css() -> impl IntoResponse {
@@ -560,8 +555,6 @@ struct ConfigPatchReq {
     glass_effect: Option<bool>,
     glass_opacity: Option<f32>,
     close_to_tray: Option<bool>,
-    show_mini_widget: Option<bool>,
-    widget_style: Option<String>,
     speed_profile: Option<String>,
     custom_download_kbps: Option<u32>,
     custom_upload_kbps: Option<u32>,
@@ -633,14 +626,6 @@ async fn update_config(
         }
         if let Some(v) = patch.close_to_tray {
             guard.close_to_tray = v;
-        }
-        if let Some(v) = patch.show_mini_widget {
-            guard.show_mini_widget = v;
-        }
-        if let Some(ws) = patch.widget_style
-            && matches!(ws.as_str(), "island" | "corner_card" | "cyber_bar" | "orb")
-        {
-            guard.widget_style = ws;
         }
         if let Some(v) = patch.speed_profile {
             guard.speed_profile = v;

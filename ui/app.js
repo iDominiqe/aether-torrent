@@ -75,12 +75,9 @@
       modal_delete_title: "Remove Torrent", delete_with_files: "Also delete downloaded files from disk",
       delete_warn: "Warning: files on disk will be permanently deleted.", delete_btn: "Delete",
       modal_settings_title: "Aether Settings", default_download_folder: "Default Download Folder",
-      set_sec_appearance: "Language, Theme & Desktop Widget", set_language: "Language", set_theme: "Theme & App Icon",
-      set_widget_style: "Minimized Widget Style",
-      wstyle_island: "Dynamic Island (Top-Center)", wstyle_card: "HUD Card (Bottom-Right)", wstyle_bar: "Slim Speed Bar (Bottom-Right)", wstyle_orb: "Cosmic Orb (Bottom-Right)",
+      set_sec_appearance: "Language, Theme & Window", set_language: "Language", set_theme: "Theme & App Icon",
       set_glass_density: "Glass Density:", set_glass_chk: "Windows Hardware Glass (DWM Mica / Acrylic)",
       set_tray_chk: "Minimize to System Tray (background mode) on close",
-      set_widget_chk: "Show floating stats widget when minimized or in tray",
       set_confirm_chk: "Confirm before removing torrents",
       set_sec_visuals: "Speed Visualizer & 3-Stage Progress Palette", set_chart_style: "Chart Style (Left ↓ · Right ↑)",
       opt_viz_strings: "Data Strings (Aether Fibers)", opt_viz_nodes: "Country Nodes (PC / File Hub)", opt_viz_aurora: "Spectral Aurora Plumes", opt_viz_harmonic: "Harmonic Multi-Wave Grid", opt_viz_spline: "Timeline Spline",
@@ -100,10 +97,10 @@
       net_trackers: "Auto-append fallback public bootstrap trackers",
       net_max_peers: "Max Peers per Torrent", net_port: "Listen Port (empty = auto)",
       set_sec_updates: "Updates",
-      set_hint: "Language, themes, icons, widgets, visualizers, and speed limits apply instantly; port/protocol changes take effect on restart.",
+      set_hint: "Language, themes, icons, visualizers, and speed limits apply instantly; port/protocol changes take effect on restart.",
       save_btn: "Save",
       modal_about_title: "About Aether",
-      about_desc: "Cosmic native BitTorrent client built in Rust with hardware Windows glass, Dynamic Island HUD, multi-language interface, and real-time bandwidth analytics.",
+      about_desc: "Cosmic native BitTorrent client built in Rust with hardware Windows glass, Gaming Mode, multi-language interface, and real-time bandwidth analytics.",
       about_engine_lbl: "Engine:", about_ui_lbl: "UI Stack:", about_arch_lbl: "Platform:", about_lic_lbl: "License:",
       check_updates_btn: "Check for Updates", checking: "Checking...",
       install_update_btn: "Download and install", open_release_btn: "Open release",
@@ -164,12 +161,9 @@
       modal_delete_title: "Удаление торрента", delete_with_files: "Также удалить скачанные файлы с диска",
       delete_warn: "Внимание: файлы на диске будут удалены безвозвратно.", delete_btn: "Удалить",
       modal_settings_title: "Настройки Aether", default_download_folder: "Папка загрузки по умолчанию",
-      set_sec_appearance: "Язык, тема и мини-виджет", set_language: "Язык интерфейса", set_theme: "Тема и значок приложения",
-      set_widget_style: "Вид виджета при сворачивании",
-      wstyle_island: "Dynamic Island (Сверху по центру)", wstyle_card: "Карточка HUD (Справа внизу)", wstyle_bar: "Полоса скорости (Справа внизу)", wstyle_orb: "Космическая сфера (Справа внизу)",
+      set_sec_appearance: "Язык, тема и окно", set_language: "Язык интерфейса", set_theme: "Тема и значок приложения",
       set_glass_density: "Плотность стекла:", set_glass_chk: "Аппаратное стекло Windows (DWM Mica / Acrylic)",
       set_tray_chk: "Сворачивать в трей (фоновая работа) при закрытии окна",
-      set_widget_chk: "Показывать виджет статистики при сворачивании / работе в фоне",
       set_confirm_chk: "Спрашивать подтверждение перед удалением",
       set_sec_visuals: "Визуализация графика и палитра 3 стадий прогресса", set_chart_style: "Стиль визуализации (Слева ↓ · Справа ↑)",
       opt_viz_strings: "Нити эфира (Data Strings)", opt_viz_nodes: "Узлы и страны (ПК / Файл в центре)", opt_viz_aurora: "Спектральное сияние (Aurora)", opt_viz_harmonic: "Гармонические волны", opt_viz_spline: "Временной сплайн",
@@ -189,10 +183,10 @@
       net_trackers: "Автоподключение резервных трекеров",
       net_max_peers: "Макс. пиров на торрент", net_port: "Порт (пусто = авто)",
       set_sec_updates: "Обновления",
-      set_hint: "Язык, темы, значки, виджет, графики и лимиты применяются мгновенно; сетевой порт — после перезапуска.",
+      set_hint: "Язык, темы, значки, графики и лимиты применяются мгновенно; сетевой порт — после перезапуска.",
       save_btn: "Сохранить",
       modal_about_title: "О программе Aether",
-      about_desc: "Нативный BitTorrent-клиент на Rust с аппаратным стеклом Windows, виджетом Dynamic Island, мультиязычным интерфейсом и статистикой трафика.",
+      about_desc: "Нативный BitTorrent-клиент на Rust с аппаратным стеклом Windows, игровым режимом, мультиязычным интерфейсом и статистикой трафика.",
       about_engine_lbl: "Ядро:", about_ui_lbl: "Интерфейс:", about_arch_lbl: "Платформа:", about_lic_lbl: "Лицензия:",
       check_updates_btn: "Проверить обновления", checking: "Проверяем...",
       install_update_btn: "Скачать и установить", open_release_btn: "Открыть релиз",
@@ -253,12 +247,9 @@
       modal_delete_title: "Supprimer le torrent", delete_with_files: "Supprimer aussi les fichiers sur le disque",
       delete_warn: "Attention : les fichiers seront définitivement supprimés.", delete_btn: "Supprimer",
       modal_settings_title: "Paramètres Aether", default_download_folder: "Dossier par défaut",
-      set_sec_appearance: "Langue, Thème et Widget", set_language: "Langue", set_theme: "Thème et Icône",
-      set_widget_style: "Style du Widget réduit",
-      wstyle_island: "Dynamic Island (Haut-Centre)", wstyle_card: "Carte HUD (Bas-Droite)", wstyle_bar: "Barre Vitesse (Bas-Droite)", wstyle_orb: "Orbe Cosmique (Bas-Droite)",
+      set_sec_appearance: "Langue, Thème et Fenêtre", set_language: "Langue", set_theme: "Thème et Icône",
       set_glass_density: "Opacité verre :", set_glass_chk: "Effet verre Windows (DWM Mica / Acrylic)",
       set_tray_chk: "Réduire dans la zone de notification à la fermeture",
-      set_widget_chk: "Afficher le widget flottant lorsque Aether est réduit",
       set_confirm_chk: "Confirmer avant de supprimer un torrent",
       set_sec_visuals: "Visualisation & Palette 3 étapes", set_chart_style: "Style graphique (Gauche ↓ · Droite ↑)",
       opt_viz_strings: "Fils de données (Data Strings)", opt_viz_nodes: "Nœuds pays (PC / Fichier)", opt_viz_aurora: "Aurore spectrale", opt_viz_harmonic: "Ondes harmoniques", opt_viz_spline: "Courbe temporelle",
@@ -278,10 +269,10 @@
       net_trackers: "Ajouter des trackers publics de secours",
       net_max_peers: "Max pairs par torrent", net_port: "Port d'écoute (vide = auto)",
       set_sec_updates: "Mises à jour",
-      set_hint: "Langue, thèmes, icônes, widgets, graphiques et limites s'appliquent instantanément ; le port nécessite un redémarrage.",
+      set_hint: "Langue, thèmes, icônes, graphiques et limites s'appliquent instantanément ; le port nécessite un redémarrage.",
       save_btn: "Enregistrer",
       modal_about_title: "À propos d'Aether",
-      about_desc: "Client BitTorrent natif en Rust avec transparence Windows, widget Dynamic Island, interface multilingue et statistiques de bande passante.",
+      about_desc: "Client BitTorrent natif en Rust avec transparence Windows, mode Jeu, interface multilingue et statistiques de bande passante.",
       about_engine_lbl: "Moteur :", about_ui_lbl: "Interface :", about_arch_lbl: "Plateforme :", about_lic_lbl: "Licence :",
       check_updates_btn: "Vérifier les mises à jour", checking: "Vérification...",
       install_update_btn: "Télécharger et installer", open_release_btn: "Ouvrir la version",
@@ -821,13 +812,11 @@
     document.getElementById("setDownloadDir").value = cfg.download_dir;
     document.getElementById("setLanguage").value = cfg.language || "en";
     settingsThemeSelect.value = cfg.theme || "aether_dark";
-    document.getElementById("setWidgetStyle").value = cfg.widget_style || "island";
     document.getElementById("setGlassEffect").checked = !!cfg.glass_effect;
     const pct = Math.round((cfg.glass_opacity || 0.82) * 100);
     document.getElementById("setOpacity").value = pct;
     document.getElementById("setOpacityVal").textContent = `${pct}%`;
     document.getElementById("setCloseToTray").checked = !!cfg.close_to_tray;
-    document.getElementById("setShowMiniWidget").checked = cfg.show_mini_widget !== false;
     document.getElementById("setConfirmDelete").checked = !!cfg.confirm_delete;
 
     document.getElementById("setChartStyle").value = cfg.chart_style || "strings";
@@ -887,11 +876,9 @@
       download_dir: document.getElementById("setDownloadDir").value,
       language: document.getElementById("setLanguage").value,
       theme: document.getElementById("setTheme").value,
-      widget_style: document.getElementById("setWidgetStyle").value,
       glass_effect: document.getElementById("setGlassEffect").checked,
       glass_opacity: Number(document.getElementById("setOpacity").value) / 100,
       close_to_tray: document.getElementById("setCloseToTray").checked,
-      show_mini_widget: document.getElementById("setShowMiniWidget").checked,
       confirm_delete: document.getElementById("setConfirmDelete").checked,
       chart_style: document.getElementById("setChartStyle").value,
       progress_palette: document.getElementById("setProgressPalette").value,
@@ -2810,7 +2797,6 @@
       const firstLoad = state.config === null;
       const cfgChanged = state.config && data.config && (
         state.config.speed_profile !== data.config.speed_profile ||
-        state.config.widget_style !== data.config.widget_style ||
         state.config.language !== data.config.language ||
         state.config.progress_palette !== data.config.progress_palette ||
         document.documentElement.dataset.theme !== data.config.theme

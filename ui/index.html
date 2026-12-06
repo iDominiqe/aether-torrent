@@ -439,7 +439,7 @@
           <button id="btnSetPickDir" class="ghost-btn" data-i18n="browse_btn">Browse...</button>
         </div>
 
-        <div class="settings-section-title" data-i18n="set_sec_appearance">Language, Theme &amp; Desktop Widget</div>
+        <div class="settings-section-title" data-i18n="set_sec_appearance">Language, Theme &amp; Window</div>
         <div class="grid-2">
           <div>
             <label class="field-label" data-i18n="set_language">Language</label>
@@ -462,25 +462,13 @@
           </div>
         </div>
 
-        <div class="grid-2">
-          <div>
-            <label class="field-label" data-i18n="set_widget_style">Minimized Widget Style</label>
-            <select id="setWidgetStyle" class="field-select">
-              <option value="island" data-i18n="wstyle_island">Dynamic Island (Top-Center)</option>
-              <option value="corner_card" data-i18n="wstyle_card">HUD Card (Bottom-Right)</option>
-              <option value="cyber_bar" data-i18n="wstyle_bar">Slim Speed Bar (Bottom-Right)</option>
-              <option value="orb" data-i18n="wstyle_orb">Cosmic Orb (Bottom-Right)</option>
-            </select>
-          </div>
-          <div>
-            <label class="field-label"><span data-i18n="set_glass_density">Glass Density:</span> <strong id="setOpacityVal">82%</strong></label>
-            <input id="setOpacity" type="range" min="45" max="96" step="2" style="width:100%;margin-top:7px;" />
-          </div>
+        <div>
+          <label class="field-label"><span data-i18n="set_glass_density">Glass Density:</span> <strong id="setOpacityVal">82%</strong></label>
+          <input id="setOpacity" type="range" min="45" max="96" step="2" style="width:100%;margin-top:7px;" />
         </div>
 
         <label class="check-row"><input id="setGlassEffect" type="checkbox" /><span data-i18n="set_glass_chk">Windows Hardware Glass (DWM Mica / Acrylic)</span></label>
         <label class="check-row"><input id="setCloseToTray" type="checkbox" /><span data-i18n="set_tray_chk">Minimize to System Tray (background mode) on close</span></label>
-        <label class="check-row"><input id="setShowMiniWidget" type="checkbox" /><span data-i18n="set_widget_chk">Show floating stats widget when minimized or in tray</span></label>
         <label class="check-row"><input id="setConfirmDelete" type="checkbox" /><span data-i18n="set_confirm_chk">Confirm before removing torrents</span></label>
 
         <div class="settings-section-title" data-i18n="set_sec_visuals">Speed Visualizer &amp; 3-Stage Progress Palette</div>
@@ -585,7 +573,7 @@
           <progress id="settingsUpdateProgress" class="update-progress hidden" max="100" aria-label="Update download"></progress>
         </div>
 
-        <p class="hint-text" data-i18n="set_hint">Language, themes, icons, widgets, visualizers, and speed limits apply instantly; port/protocol changes take effect on restart.</p>
+        <p class="hint-text" data-i18n="set_hint">Language, themes, icons, visualizers, and speed limits apply instantly; port/protocol changes take effect on restart.</p>
       </div>
       <div class="modal-foot">
         <button class="ghost-btn" data-close="modalSettings" data-i18n="cancel_btn">Cancel</button>
@@ -612,12 +600,12 @@
           </div>
           <div>
             <div class="about-title">Aether</div>
-            <div id="aboutVersion" class="about-sub">Version 3.2.0 • Windows</div>
+            <div id="aboutVersion" class="about-sub">Version 3.2.1 • Windows</div>
           </div>
         </div>
 
         <p class="modal-text" data-i18n="about_desc">
-          Cosmic native BitTorrent client built in Rust with hardware Windows glass, Dynamic Island HUD, multi-language interface, and real-time bandwidth analytics.
+          Cosmic native BitTorrent client built in Rust with hardware Windows glass, Gaming Mode, multi-language interface, and real-time bandwidth analytics.
         </p>
 
         <div class="about-meta-box">

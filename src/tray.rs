@@ -46,8 +46,6 @@ mod imp {
     const CMD_GAMING: u32 = 1002;
     const CMD_PAUSE_ALL: u32 = 1003;
     const CMD_RESUME_ALL: u32 = 1004;
-    const CMD_TOGGLE_WIDGET: u32 = 1005;
-    const CMD_CYCLE_STYLE: u32 = 1006;
     const CMD_QUIT: u32 = 1007;
 
     struct TrayState {
@@ -294,14 +292,9 @@ mod imp {
     }
 
     fn show_context_menu(hwnd: HWND, state: &TrayState) {
-        let (gaming_active, widget_enabled, lang, widget_style) = {
+        let (gaming_active, lang) = {
             let guard = state.config.read().unwrap_or_else(|e| e.into_inner());
-            (
-                guard.speed_profile == "gaming",
-                guard.show_mini_widget,
-                guard.language.clone(),
-                guard.widget_style.clone(),
-            )
+            (guard.speed_profile == "gaming", guard.language.clone())
         };
         let snap = state.engine.snapshot();
         let active_count = snap
@@ -320,63 +313,33 @@ mod imp {
         let down_str = fmt_speed_short(snap.total_download_bps, &lang);
         let up_str = fmt_speed_short(snap.total_upload_bps, &lang);
 
-        let style_name = match (lang.as_str(), widget_style.as_str()) {
-            ("ru", "island") => "Dynamic Island",
-            ("ru", "corner_card") => "Карточка справа",
-            ("ru", "cyber_bar") => "Полоса скорости",
-            ("ru", "orb") => "Сфера",
-            ("fr", "island") => "Dynamic Island",
-            ("fr", "corner_card") => "Carte HUD",
-            ("fr", "cyber_bar") => "Barre vitesse",
-            ("fr", "orb") => "Orbe",
-            (_, "island") => "Dynamic Island",
-            (_, "corner_card") => "HUD Card",
-            (_, "cyber_bar") => "Speed Bar",
-            (_, "orb") => "Cosmic Orb",
-            _ => "Dynamic Island",
-        };
-
-        let (
-            stat_line_1,
-            lbl_open,
-            lbl_widget,
-            lbl_style,
-            lbl_gaming,
-            lbl_pause,
-            lbl_resume,
-            lbl_quit,
-        ) = match lang.as_str() {
-            "ru" => (
-                format!("Aether · Активно: {active_count} · Пиров: {peers_count}"),
-                "Открыть Aether",
-                format!("Виджет ({style_name})"),
-                "Сменить стиль виджета",
-                "Игровой режим (низкий пинг)",
-                "Приостановить все загрузки",
-                "Возобновить все загрузки",
-                "Выход из Aether",
-            ),
-            "fr" => (
-                format!("Aether · Actifs : {active_count} · Pairs : {peers_count}"),
-                "Ouvrir Aether",
-                format!("Widget ({style_name})"),
-                "Changer le style du widget",
-                "Mode Jeu (ping réduit)",
-                "Tout mettre en pause",
-                "Tout reprendre",
-                "Quitter Aether",
-            ),
-            _ => (
-                format!("Aether · Active: {active_count} · Peers: {peers_count}"),
-                "Open Aether",
-                format!("Desktop Widget ({style_name})"),
-                "Switch Widget Style",
-                "Gaming Mode (Low Ping)",
-                "Pause All Torrents",
-                "Resume All Torrents",
-                "Quit Aether",
-            ),
-        };
+        let (stat_line_1, lbl_open, lbl_gaming, lbl_pause, lbl_resume, lbl_quit) =
+            match lang.as_str() {
+                "ru" => (
+                    format!("Aether · Активно: {active_count} · Пиров: {peers_count}"),
+                    "Открыть Aether",
+                    "Игровой режим (низкий пинг)",
+                    "Приостановить все загрузки",
+                    "Возобновить все загрузки",
+                    "Выход из Aether",
+                ),
+                "fr" => (
+                    format!("Aether · Actifs : {active_count} · Pairs : {peers_count}"),
+                    "Ouvrir Aether",
+                    "Mode Jeu (ping réduit)",
+                    "Tout mettre en pause",
+                    "Tout reprendre",
+                    "Quitter Aether",
+                ),
+                _ => (
+                    format!("Aether · Active: {active_count} · Peers: {peers_count}"),
+                    "Open Aether",
+                    "Gaming Mode (Low Ping)",
+                    "Pause All Torrents",
+                    "Resume All Torrents",
+                    "Quit Aether",
+                ),
+            };
         let stat_line_2 = format!("↓ {down_str}  ·  ↑ {up_str}");
 
         // SAFETY: Creates and shows a temporary Win32 popup menu anchored at the cursor.
@@ -390,13 +353,6 @@ mod imp {
             append_item(menu, MF_STRING | MF_GRAYED, 0, &stat_line_2);
             AppendMenuW(menu, MF_SEPARATOR, 0, null());
             append_item(menu, MF_STRING, CMD_SHOW as usize, lbl_open);
-            append_item(
-                menu,
-                MF_STRING | if widget_enabled { MF_CHECKED } else { 0 },
-                CMD_TOGGLE_WIDGET as usize,
-                &lbl_widget,
-            );
-            append_item(menu, MF_STRING, CMD_CYCLE_STYLE as usize, lbl_style);
             append_item(
                 menu,
                 MF_STRING | if gaming_active { MF_CHECKED } else { 0 },
@@ -426,12 +382,6 @@ mod imp {
             match cmd as u32 {
                 CMD_SHOW => {
                     let _ = state.proxy.send_event(UserEvent::ShowWindow);
-                }
-                CMD_TOGGLE_WIDGET => {
-                    let _ = state.proxy.send_event(UserEvent::ToggleMiniWidget);
-                }
-                CMD_CYCLE_STYLE => {
-                    let _ = state.proxy.send_event(UserEvent::CycleWidgetStyle);
                 }
                 CMD_GAMING => {
                     let _ = state.proxy.send_event(UserEvent::ToggleGamingMode);

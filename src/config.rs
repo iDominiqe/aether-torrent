@@ -17,8 +17,6 @@ pub struct AppConfig {
     pub glass_effect: bool,
     pub glass_opacity: f32,
     pub close_to_tray: bool,
-    pub show_mini_widget: bool,
-    pub widget_style: String,
     pub speed_profile: String,
     pub custom_download_kbps: u32,
     pub custom_upload_kbps: u32,
@@ -51,8 +49,6 @@ impl Default for AppConfig {
             glass_effect: true,
             glass_opacity: 0.82,
             close_to_tray: true,
-            show_mini_widget: true,
-            widget_style: "island".to_string(),
             speed_profile: "unlimited".to_string(),
             custom_download_kbps: 0,
             custom_upload_kbps: 0,
@@ -135,12 +131,6 @@ impl AppConfig {
                     }
                     if !matches!(cfg.language.as_str(), "en" | "ru" | "fr") {
                         cfg.language = "en".to_string();
-                    }
-                    if !matches!(
-                        cfg.widget_style.as_str(),
-                        "island" | "corner_card" | "cyber_bar" | "orb"
-                    ) {
-                        cfg.widget_style = "island".to_string();
                     }
                     if cfg.theme.trim().is_empty() {
                         cfg.theme = if cfg.dark_mode {
@@ -253,8 +243,6 @@ mod tests {
             glass_effect: true,
             glass_opacity: 0.75,
             close_to_tray: true,
-            show_mini_widget: true,
-            widget_style: "orb".to_string(),
             speed_profile: "gaming".to_string(),
             custom_download_kbps: 4096,
             custom_upload_kbps: 512,
@@ -286,11 +274,9 @@ mod tests {
         let decoded: AppConfig = serde_json::from_str(raw).unwrap();
         assert!(!decoded.is_dark_theme());
         assert_eq!(decoded.language, "en");
-        assert_eq!(decoded.widget_style, "island");
         assert_eq!(decoded.theme, "flat_light");
         assert!(decoded.glass_effect);
         assert!(decoded.close_to_tray);
-        assert!(decoded.show_mini_widget);
         assert_eq!(decoded.speed_profile, "unlimited");
         assert_eq!(decoded.chart_style, "strings");
         assert_eq!(decoded.progress_palette, "cosmic");

@@ -5,8 +5,6 @@ use std::{
 
 #[cfg(target_os = "windows")]
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-#[cfg(target_os = "windows")]
-use tao::platform::windows::WindowBuilderExtWindows;
 use tao::{
     dpi::{LogicalSize, PhysicalPosition},
     event::{Event, WindowEvent},
@@ -14,7 +12,7 @@ use tao::{
     platform::run_return::EventLoopExtRunReturn,
     window::{ResizeDirection, Window, WindowBuilder},
 };
-use wry::{DragDropEvent, WebContext, WebView, WebViewBuilder};
+use wry::{DragDropEvent, WebContext, WebViewBuilder};
 
 use crate::{
     config::AppConfig,
@@ -29,7 +27,6 @@ use crate::{
 #[derive(Debug)]
 pub enum UserEvent {
     DragWindow,
-    DragWidget,
     Minimize,
     ToggleMaximize,
     Close,
@@ -37,10 +34,6 @@ pub enum UserEvent {
     UpdateReady(PreparedInstaller),
     UpdatesChecked(Option<String>),
     ShowWindow,
-    DismissWidget,
-    ToggleMiniWidget,
-    SetIslandExpanded(bool),
-    CycleWidgetStyle,
     SyncTrayTooltip,
     Resize(ResizeDirection),
     ApplyThemeAndGlass,
@@ -84,27 +77,6 @@ pub fn run_gui(
         let _ = std::fs::create_dir_all(dir);
     }
     let mut web_context = WebContext::new(webview_data_dir);
-
-    let (w_init, h_init) = widget_logical_size(&initial_cfg.widget_style, false);
-    let widget_builder = WindowBuilder::new()
-        .with_title("Aether HUD")
-        .with_inner_size(LogicalSize::new(w_init, h_init))
-        .with_resizable(false)
-        .with_maximizable(false)
-        .with_decorations(false)
-        .with_transparent(true)
-        .with_always_on_top(true)
-        .with_visible(false)
-        .with_background_color((0, 0, 0, 0));
-
-    #[cfg(target_os = "windows")]
-    let widget_builder = widget_builder
-        .with_skip_taskbar(true)
-        .with_undecorated_shadow(false);
-
-    let widget_window = widget_builder.build(&event_loop)?;
-    apply_widget_effects(&widget_window, &initial_cfg);
-    position_widget(&widget_window, &initial_cfg.widget_style);
 
     let proxy: EventLoopProxy<UserEvent> = event_loop.create_proxy();
     let ipc_proxy = proxy.clone();
@@ -206,38 +178,6 @@ pub fn run_gui(
         })
         .build(&main_window)?;
 
-    let widget_ipc_proxy = proxy.clone();
-    let widget_url = format!("http://127.0.0.1:{port}/widget");
-    let widget_webview = WebViewBuilder::new_with_web_context(&mut web_context)
-        .with_transparent(true)
-        .with_background_color((0, 0, 0, 0))
-        .with_url(&widget_url)
-        .with_ipc_handler(move |req| match req.body().as_str() {
-            "widget_drag" => {
-                let _ = widget_ipc_proxy.send_event(UserEvent::DragWidget);
-            }
-            "widget_restore" => {
-                let _ = widget_ipc_proxy.send_event(UserEvent::ShowWindow);
-            }
-            "widget_dismiss" => {
-                let _ = widget_ipc_proxy.send_event(UserEvent::DismissWidget);
-            }
-            "widget_gaming" => {
-                let _ = widget_ipc_proxy.send_event(UserEvent::ToggleGamingMode);
-            }
-            "widget_expand" => {
-                let _ = widget_ipc_proxy.send_event(UserEvent::SetIslandExpanded(true));
-            }
-            "widget_collapse" => {
-                let _ = widget_ipc_proxy.send_event(UserEvent::SetIslandExpanded(false));
-            }
-            "widget_cycle_style" => {
-                let _ = widget_ipc_proxy.send_event(UserEvent::CycleWidgetStyle);
-            }
-            _ => {}
-        })
-        .build(&widget_window)?;
-
     let tooltip_proxy = proxy.clone();
     std::thread::spawn(move || {
         loop {
@@ -250,15 +190,9 @@ pub fn run_gui(
 
     let mut tray = Some(SystemTray::new(proxy, Arc::clone(&config), engine.clone()));
     let main_id = main_window.id();
-    let widget_id = widget_window.id();
 
     let mut drop_overlay_shown = false;
     let mut was_maximized = main_window.is_maximized();
-    let mut was_minimized = main_window.is_minimized();
-    let mut widget_shown = false;
-    let mut widget_dismissed = false;
-    let mut island_expanded = false;
-    let mut last_widget_style = initial_cfg.widget_style;
     let mut tray_hint_shown = false;
 
     let mut pending_installer = None;
@@ -271,33 +205,14 @@ pub fn run_gui(
                 window_id,
                 event: WindowEvent::CloseRequested,
                 ..
-            } => {
-                if window_id == widget_id {
-                    widget_dismissed = true;
-                    island_expanded = false;
-                    set_widget_shown(
-                        &widget_window,
-                        &widget_webview,
-                        false,
-                        &mut widget_shown,
-                        &last_widget_style,
-                    );
-                    return;
-                }
-                if window_id == main_id {
-                    handle_main_close(
-                        &main_window,
-                        &widget_window,
-                        &widget_webview,
-                        &config,
-                        &mut tray,
-                        &mut tray_hint_shown,
-                        &mut widget_shown,
-                        &mut widget_dismissed,
-                        &mut island_expanded,
-                        control_flow,
-                    );
-                }
+            } if window_id == main_id => {
+                handle_main_close(
+                    &main_window,
+                    &config,
+                    &mut tray,
+                    &mut tray_hint_shown,
+                    control_flow,
+                );
             }
             Event::WindowEvent {
                 window_id,
@@ -316,61 +231,13 @@ pub fn run_gui(
                     };
                     let _ = main_webview.evaluate_script(js);
                 }
-
-                let is_min = main_window.is_minimized();
-                if is_min && !was_minimized {
-                    was_minimized = true;
-                    island_expanded = false;
-                    let (show_hud, style) = {
-                        let g = config.read().unwrap_or_else(|e| e.into_inner());
-                        (g.show_mini_widget, g.widget_style.clone())
-                    };
-                    if show_hud && !widget_dismissed {
-                        set_widget_shown(
-                            &widget_window,
-                            &widget_webview,
-                            true,
-                            &mut widget_shown,
-                            &style,
-                        );
-                    }
-                } else if !is_min && was_minimized && main_window.is_visible() {
-                    was_minimized = false;
-                    widget_dismissed = false;
-                    island_expanded = false;
-                    set_widget_shown(
-                        &widget_window,
-                        &widget_webview,
-                        false,
-                        &mut widget_shown,
-                        &last_widget_style,
-                    );
-                }
             }
             Event::UserEvent(user_ev) => match user_ev {
                 UserEvent::DragWindow => {
                     let _ = main_window.drag_window();
                 }
-                UserEvent::DragWidget => {
-                    let _ = widget_window.drag_window();
-                }
                 UserEvent::Minimize => {
                     main_window.set_minimized(true);
-                    was_minimized = true;
-                    island_expanded = false;
-                    let (show_hud, style) = {
-                        let g = config.read().unwrap_or_else(|e| e.into_inner());
-                        (g.show_mini_widget, g.widget_style.clone())
-                    };
-                    if show_hud && !widget_dismissed {
-                        set_widget_shown(
-                            &widget_window,
-                            &widget_webview,
-                            true,
-                            &mut widget_shown,
-                            &style,
-                        );
-                    }
                 }
                 UserEvent::ToggleMaximize => {
                     main_window.set_maximized(!main_window.is_maximized());
@@ -378,25 +245,13 @@ pub fn run_gui(
                 UserEvent::Close => {
                     handle_main_close(
                         &main_window,
-                        &widget_window,
-                        &widget_webview,
                         &config,
                         &mut tray,
                         &mut tray_hint_shown,
-                        &mut widget_shown,
-                        &mut widget_dismissed,
-                        &mut island_expanded,
                         control_flow,
                     );
                 }
                 UserEvent::QuitApp => {
-                    set_widget_shown(
-                        &widget_window,
-                        &widget_webview,
-                        false,
-                        &mut widget_shown,
-                        &last_widget_style,
-                    );
                     tray.take();
                     *control_flow = ControlFlow::Exit;
                 }
@@ -427,88 +282,10 @@ pub fn run_gui(
                     }
                 }
                 UserEvent::ShowWindow => {
-                    widget_dismissed = false;
-                    was_minimized = false;
-                    island_expanded = false;
-                    set_widget_shown(
-                        &widget_window,
-                        &widget_webview,
-                        false,
-                        &mut widget_shown,
-                        &last_widget_style,
-                    );
                     main_window.set_visible(true);
                     main_window.set_minimized(false);
                     main_window.set_focus();
                     suppress_native_caption_buttons(&main_window);
-                }
-                UserEvent::DismissWidget => {
-                    widget_dismissed = true;
-                    island_expanded = false;
-                    set_widget_shown(
-                        &widget_window,
-                        &widget_webview,
-                        false,
-                        &mut widget_shown,
-                        &last_widget_style,
-                    );
-                }
-                UserEvent::ToggleMiniWidget => {
-                    let (new_enabled, style) = {
-                        let mut guard = config.write().unwrap_or_else(|e| e.into_inner());
-                        guard.show_mini_widget = !guard.show_mini_widget;
-                        let _ = guard.save();
-                        (guard.show_mini_widget, guard.widget_style.clone())
-                    };
-                    widget_dismissed = !new_enabled;
-                    island_expanded = false;
-                    let is_hidden_or_min = was_minimized || !main_window.is_visible();
-                    if is_hidden_or_min {
-                        set_widget_shown(
-                            &widget_window,
-                            &widget_webview,
-                            new_enabled,
-                            &mut widget_shown,
-                            &style,
-                        );
-                    }
-                }
-                UserEvent::SetIslandExpanded(expanded) => {
-                    let style = config
-                        .read()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .widget_style
-                        .clone();
-                    if style == "island" && island_expanded != expanded {
-                        island_expanded = expanded;
-                        resize_island_preserving_center(&widget_window, expanded);
-                    }
-                }
-                UserEvent::CycleWidgetStyle => {
-                    let (cfg, next_style) = {
-                        let mut guard = config.write().unwrap_or_else(|e| e.into_inner());
-                        let next = match guard.widget_style.as_str() {
-                            "island" => "corner_card",
-                            "corner_card" => "cyber_bar",
-                            "cyber_bar" => "orb",
-                            _ => "island",
-                        };
-                        guard.widget_style = next.to_string();
-                        guard.show_mini_widget = true;
-                        let _ = guard.save();
-                        (guard.clone(), guard.widget_style.clone())
-                    };
-                    last_widget_style = next_style.clone();
-                    island_expanded = false;
-                    widget_dismissed = false;
-                    apply_widget_effects(&widget_window, &cfg);
-                    let (w, h) = widget_logical_size(&next_style, false);
-                    widget_window.set_inner_size(LogicalSize::new(w, h));
-                    position_widget(&widget_window, &next_style);
-                    let js = format!(
-                        "window.__setWidgetStyle && window.__setWidgetStyle(\"{next_style}\");"
-                    );
-                    let _ = widget_webview.evaluate_script(&js);
                 }
                 UserEvent::SyncTrayTooltip => {
                     if let Some(t) = tray.as_ref() {
@@ -557,14 +334,6 @@ pub fn run_gui(
                 UserEvent::ApplyThemeAndGlass => {
                     let cfg = config.read().unwrap_or_else(|e| e.into_inner()).clone();
                     apply_main_window_effects(&main_window, &cfg);
-                    apply_widget_effects(&widget_window, &cfg);
-                    if cfg.widget_style != last_widget_style {
-                        last_widget_style = cfg.widget_style.clone();
-                        island_expanded = false;
-                        let (w, h) = widget_logical_size(&cfg.widget_style, false);
-                        widget_window.set_inner_size(LogicalSize::new(w, h));
-                        position_widget(&widget_window, &cfg.widget_style);
-                    }
                     if let Some(t) = tray.as_mut() {
                         t.update_theme_icon(&cfg.theme);
                     }
@@ -619,35 +388,19 @@ pub fn run_gui(
     Ok(pending_installer)
 }
 
-#[allow(clippy::too_many_arguments)]
 fn handle_main_close(
     main_window: &Window,
-    widget_window: &Window,
-    widget_webview: &WebView,
     config: &Arc<RwLock<AppConfig>>,
     tray: &mut Option<SystemTray>,
     tray_hint_shown: &mut bool,
-    widget_shown: &mut bool,
-    widget_dismissed: &mut bool,
-    island_expanded: &mut bool,
     control_flow: &mut ControlFlow,
 ) {
-    let (close_to_tray, show_mini_widget, style, lang) = {
+    let (close_to_tray, lang) = {
         let guard = config.read().unwrap_or_else(|e| e.into_inner());
-        (
-            guard.close_to_tray,
-            guard.show_mini_widget,
-            guard.widget_style.clone(),
-            guard.language.clone(),
-        )
+        (guard.close_to_tray, guard.language.clone())
     };
     if close_to_tray {
         main_window.set_visible(false);
-        *widget_dismissed = false;
-        *island_expanded = false;
-        if show_mini_widget {
-            set_widget_shown(widget_window, widget_webview, true, widget_shown, &style);
-        }
         if !*tray_hint_shown {
             *tray_hint_shown = true;
             if let Some(t) = tray.as_ref() {
@@ -669,122 +422,8 @@ fn handle_main_close(
             }
         }
     } else {
-        set_widget_shown(widget_window, widget_webview, false, widget_shown, &style);
         tray.take();
         *control_flow = ControlFlow::Exit;
-    }
-}
-
-fn widget_logical_size(style: &str, expanded: bool) -> (f64, f64) {
-    match style {
-        "island" => {
-            if expanded {
-                (368.0, 120.0)
-            } else {
-                (248.0, 42.0)
-            }
-        }
-        "cyber_bar" => (296.0, 44.0),
-        "orb" => (96.0, 96.0),
-        _ => (312.0, 118.0), // "corner_card"
-    }
-}
-
-fn set_widget_shown(
-    widget_window: &Window,
-    widget_webview: &WebView,
-    shown: bool,
-    current_shown: &mut bool,
-    style: &str,
-) {
-    if shown {
-        let (w, h) = widget_logical_size(style, false);
-        widget_window.set_inner_size(LogicalSize::new(w, h));
-        if !*current_shown {
-            position_widget(widget_window, style);
-        }
-        #[cfg(target_os = "windows")]
-        if let Some(hwnd) = win32_hwnd(widget_window) {
-            // SAFETY: Shows widget without stealing foreground focus.
-            unsafe {
-                windows_sys::Win32::UI::WindowsAndMessaging::ShowWindow(
-                    hwnd,
-                    windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNOACTIVATE,
-                );
-            }
-        }
-        #[cfg(not(target_os = "windows"))]
-        widget_window.set_visible(true);
-
-        if !*current_shown {
-            *current_shown = true;
-            let _ = widget_webview.evaluate_script(
-                "window.__setWidgetActive && window.__setWidgetActive(true);",
-            );
-        }
-    } else {
-        widget_window.set_visible(false);
-        if *current_shown {
-            *current_shown = false;
-            let _ = widget_webview.evaluate_script(
-                "window.__setWidgetActive && window.__setWidgetActive(false);",
-            );
-        }
-    }
-}
-
-fn position_widget(widget_window: &Window, style: &str) {
-    #[cfg(target_os = "windows")]
-    {
-        let mut rect = windows_sys::Win32::Foundation::RECT::default();
-        // SAFETY: Queries primary monitor work area (excludes Windows taskbar).
-        let ok = unsafe {
-            windows_sys::Win32::UI::WindowsAndMessaging::SystemParametersInfoW(
-                windows_sys::Win32::UI::WindowsAndMessaging::SPI_GETWORKAREA,
-                0,
-                (&raw mut rect).cast(),
-                0,
-            )
-        };
-        if ok != 0 {
-            let size = widget_window.outer_size();
-            let scale = widget_window.scale_factor();
-            let (x, y) = if style == "island" {
-                let top_margin = (10.0 * scale).round() as i32;
-                let center_x = (rect.left + rect.right) / 2;
-                (
-                    (center_x - size.width as i32 / 2).max(rect.left + 8),
-                    rect.top + top_margin,
-                )
-            } else {
-                let margin = if style == "orb" {
-                    (18.0 * scale).round() as i32
-                } else {
-                    (14.0 * scale).round() as i32
-                };
-                (
-                    (rect.right - size.width as i32 - margin).max(rect.left + margin),
-                    (rect.bottom - size.height as i32 - margin).max(rect.top + margin),
-                )
-            };
-            widget_window.set_outer_position(PhysicalPosition::new(x, y));
-        }
-    }
-    #[cfg(not(target_os = "windows"))]
-    let _ = (PhysicalPosition::new(0, 0), style);
-}
-
-fn resize_island_preserving_center(widget_window: &Window, expanded: bool) {
-    let old_pos = widget_window.outer_position().ok();
-    let old_size = widget_window.outer_size();
-    let (w, h) = widget_logical_size("island", expanded);
-    widget_window.set_inner_size(LogicalSize::new(w, h));
-    let new_size = widget_window.outer_size();
-
-    if let Some(pos) = old_pos {
-        let center_x = pos.x + (old_size.width as i32) / 2;
-        let new_x = center_x - (new_size.width as i32) / 2;
-        widget_window.set_outer_position(PhysicalPosition::new(new_x.max(4), pos.y));
     }
 }
 
@@ -913,7 +552,7 @@ fn clamp_and_center_main_window(window: &Window) {
 }
 
 #[cfg(target_os = "windows")]
-fn apply_glass_or_fallback(window: &Window, config: &AppConfig, is_dark: bool, transparent_widget: bool) {
+fn apply_glass_or_fallback(window: &Window, config: &AppConfig, is_dark: bool) {
     if window_vibrancy::apply_mica(window, Some(is_dark)).is_ok() {
         if let Some(hwnd) = win32_hwnd(window) {
             const DWMWA_SYSTEMBACKDROP_TYPE: u32 = 38;
@@ -926,9 +565,7 @@ fn apply_glass_or_fallback(window: &Window, config: &AppConfig, is_dark: bool, t
     if window_vibrancy::apply_acrylic(window, Some((r, g, b, 224))).is_ok() {
         return;
     }
-    if !transparent_widget {
-        window.set_background_color(Some(config.theme_solid_bg()));
-    }
+    window.set_background_color(Some(config.theme_solid_bg()));
 }
 
 fn apply_main_window_effects(window: &Window, config: &AppConfig) {
@@ -976,60 +613,13 @@ fn apply_main_window_effects(window: &Window, config: &AppConfig) {
         }
 
         if config.glass_effect {
-            apply_glass_or_fallback(window, config, is_dark, false);
+            apply_glass_or_fallback(window, config, is_dark);
         } else {
             if let Some(hwnd) = win32_hwnd(window) {
                 set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_NONE);
             }
             let _ = window_vibrancy::clear_mica(window);
             let _ = window_vibrancy::clear_acrylic(window);
-        }
-    }
-}
-
-fn apply_widget_effects(widget_window: &Window, config: &AppConfig) {
-    suppress_native_caption_buttons(widget_window);
-    let shaped = matches!(config.widget_style.as_str(), "island" | "orb");
-    widget_window.set_background_color(Some((0, 0, 0, 0)));
-
-    #[cfg(target_os = "windows")]
-    if let Some(hwnd) = win32_hwnd(widget_window) {
-        const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
-        const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
-        const DWMWA_SYSTEMBACKDROP_TYPE: u32 = 38;
-        const DWMWCP_DONOTROUND: i32 = 1;
-        const DWMWCP_ROUND: i32 = 2;
-        const DWMSBT_NONE: i32 = 1;
-
-        let is_dark = config.is_dark_theme();
-        set_dwm_attr(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, i32::from(is_dark));
-
-        let margins = windows_sys::Win32::UI::Controls::MARGINS {
-            cxLeftWidth: -1,
-            cxRightWidth: -1,
-            cyTopHeight: -1,
-            cyBottomHeight: -1,
-        };
-        // SAFETY: Keeps widget HWND layered with full alpha transparency for arbitrary pill/circle CSS shapes.
-        unsafe {
-            let _ =
-                windows_sys::Win32::Graphics::Dwm::DwmExtendFrameIntoClientArea(hwnd, &margins);
-        }
-
-        if shaped {
-            set_dwm_attr(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND);
-            set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_NONE);
-            let _ = window_vibrancy::clear_mica(widget_window);
-            let _ = window_vibrancy::clear_acrylic(widget_window);
-        } else {
-            set_dwm_attr(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND);
-            if config.glass_effect {
-                apply_glass_or_fallback(widget_window, config, is_dark, true);
-            } else {
-                set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_NONE);
-                let _ = window_vibrancy::clear_mica(widget_window);
-                let _ = window_vibrancy::clear_acrylic(widget_window);
-            }
         }
     }
 }

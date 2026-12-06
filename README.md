@@ -14,7 +14,7 @@
 
 <h3>Cosmic Glassmorphic BitTorrent Client for Windows (x86 &amp; x64) — Fast, Native &amp; Effortlessly Fluid</h3>
 
-**[Download Aether v3.2.0 Installer](https://github.com/iDominiqe/aether-torrent/releases/latest)** · **[English](#key-features)** · **[Русский](#-краткое-описание-ru)** · **[Français](#-présentation-fr)**
+**[Download Aether v3.2.1 Installer](https://github.com/iDominiqe/aether-torrent/releases/latest)** · **[English](#key-features)** · **[Русский](#-краткое-описание-ru)** · **[Français](#-présentation-fr)**
 
 </div>
 
@@ -25,14 +25,14 @@
 <table>
   <tr>
     <td align="center" width="52%">
-      <img src="docs/assets/app-preview.png" alt="Aether Main Window & Dynamic Island HUD" width="100%" />
+      <img src="docs/assets/app-preview.png" alt="Aether Main Window" width="100%" />
       <br />
-      <sub><b>Main Workspace &amp; Dynamic Island HUD</b> — 60 FPS telemetry, Gaming Mode &amp; Mica Glass</sub>
+      <sub><b>Main Workspace</b> — 60 FPS telemetry, Gaming Mode, System Tray &amp; Mica Glass</sub>
     </td>
     <td align="center" width="48%">
       <img src="docs/assets/installer-preview.png" alt="Aether Cosmic Glass 6-Language Installer" width="100%" />
       <br />
-      <sub><b>Cosmic Glass Setup (v3.2.0)</b> — Universal <code>x86 + x64</code>, <code>EN | RU | FR | DE | ES | UK</code> &amp; runtime auto-check</sub>
+      <sub><b>Cosmic Glass Setup (v3.2.1)</b> — Universal <code>x86 + x64</code>, <code>EN | RU | FR | DE | ES | UK</code> &amp; runtime auto-check</sub>
     </td>
   </tr>
 </table>
@@ -45,12 +45,12 @@
 | :--- | :--- |
 | **Async Rust Engine** | Powered by **`librqbit` v9.1.0** + Tokio: DHT, PEX, LSD, uTP + TCP Dual-Stack, UPnP port forwarding, `.torrent` files & `magnet:` links. |
 | **Cosmic Glass & 20 Themes** | Hardware Windows 11 Mica + Windows 10 Acrylic fallback, small-screen DPI auto-sizing, dynamic icons, and 20 curated palettes. |
-| **Dynamic Island & 4 HUDs** | Top-center **Dynamic Island** pill expanding on hover, plus **Corner Card**, **Cyber Bar**, and **Floating Orb** desktop widgets. |
+| **System Tray & Gaming Mode** | Close-to-tray background operation with live speed tooltip, quick pause/resume menu, and one-click low-ping Gaming bandwidth limits. |
 | **60 FPS Visualizations** | Live **Data Strings**, **Country Nodes Hub** (offline GeoIP), **Spectral Aurora**, **Harmonic Grid**, and **Timeline Spline** charts. |
-| **Zero-CPU Idle Mode** | Adaptive telemetry & polling automatically throttle down when idle or minimized to tray; shared WebView2 profile reduces RAM usage. |
+| **Zero-CPU Idle Mode** | Adaptive telemetry & polling automatically throttle down when idle or minimized to tray; single WebView2 renderer reduces RAM usage. |
 | **Bandwidth Usage Ledger** | Persistent traffic analytics (`Today 24h`, `7 Days`, `30 Days`, `All-Time`) with daily stacked bar charts. |
 | **In-App Auto-Updater** | Check for updates directly in **Settings** or **About**, download with live progress, verify **SHA-256** digest, and install seamlessly. |
-| **Universal x86 + x64 Setup** | Single-file `Aether-Setup-3.2.0-x86-x64.exe` installs native **64-bit** or **32-bit** builds with live **6-language UI** & **WebView2 / VC++** auto-install. |
+| **Universal x86 + x64 Setup** | Single-file `Aether-Setup-3.2.1-x86-x64.exe` installs native **64-bit** or **32-bit** builds with live **6-language UI** & **WebView2 / VC++** auto-install. |
 
 ---
 
@@ -84,7 +84,7 @@ Every theme pairs calibrated progress gradients, custom window/tray icon generat
 
 ## Installer & Multilingual Support
 
-The unified **`Aether-Setup-3.2.0-x86-x64.exe`** runs natively on both **32-bit and 64-bit Windows** and ships a custom **Cosmic Glass** installer (`installer/setup-ui` + `installer/setup-sfx`) wrapped cleanly around Inno Setup 6:
+The unified **`Aether-Setup-3.2.1-x86-x64.exe`** runs natively on both **32-bit and 64-bit Windows** and ships a custom **Cosmic Glass** installer (`installer/setup-ui` + `installer/setup-sfx`) wrapped cleanly around Inno Setup 6:
 
 - **Native 32-bit (`x86`) & 64-bit (`x64`) Payloads**: Automatically installs the matching native binary (`x86_64-pc-windows-gnu` or `i686-pc-windows-gnu`) and architecture-specific runtimes.
 - **6 Built-In Installer Languages**: Switch instantly between **English (`EN`)**, **Русский (`RU`)**, **Français (`FR`)**, **Deutsch (`DE`)**, **Español (`ES`)**, and **Українська (`UK`)** (auto-detected from Windows UI language).
@@ -102,7 +102,7 @@ aether-torrent/
 │   ├── engine.rs          # librqbit v9.1.0 session, telemetry, speed limiter & bandwidth ledger
 │   ├── bandwidth.rs       # Persistent Today / 7d / 30d / All-Time daily byte ledger
 │   ├── server.rs          # Localhost Axum API + static WebView routes
-│   ├── window.rs          # tao + wry multi-window orchestration, Dynamic Island & DWM glass
+│   ├── window.rs          # tao + wry window orchestration, DPI clamping & DWM Mica/Acrylic glass
 │   ├── tray.rs            # Native Win32 system tray icon & EN/RU/FR context menu
 │   ├── themes.rs          # Theme palette & artwork registry
 │   ├── icon.rs            # Procedural theme-aware RGBA / HICON / ICO renderer
@@ -111,7 +111,6 @@ aether-torrent/
 │   └── updater.rs         # GitHub Releases semver + SHA-256 verified auto-updater
 ├── ui/
 │   ├── index.html         # Main UI, Settings (with Check for Updates), About & Bandwidth View
-│   ├── widget.html        # Dynamic Island, Corner Card, Cyber Bar & Floating Orb HUDs
 │   ├── styles.css         # Glassmorphism, layout & animations
 │   ├── themes.css         # 20 theme definitions
 │   └── app.js             # 60 FPS canvas visualizers, EN/RU/FR i18n & live update sync
@@ -145,23 +144,23 @@ powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
 
 ## Краткое описание (RU)
 
-**Aether v3.2.0** — быстрый и стабильный BitTorrent-клиент для **Windows 10 / 11 (32-бит x86 и 64-бит x64)** на Rust (`librqbit` v9.1.0) и WebView2:
+**Aether v3.2.1** — быстрый и стабильный BitTorrent-клиент для **Windows 10 / 11 (32-бит x86 и 64-бит x64)** на Rust (`librqbit` v9.1.0) и WebView2:
 
-- **Универсальный установщик `x86 + x64` (6 языков)**: работает на любых 32- и 64-битных ПК, мгновенно переключает **EN / RU / FR / DE / ES / UK**, проверяет и автоматически доустанавливает **WebView2 Runtime** и **Visual C++ Redistributable**.
-- **Стабильность и оптимизация из коробки**: общий профиль WebView2 (меньше RAM и без ошибок прав доступа в `Program Files`), авто-адаптация окна под небольшие экраны (1366×768 / высокий DPI), фоллбек стекла для Windows 10 (Acrylic) и нулевая нагрузка на CPU в фоне / трее.
+- **Универсальный установщик `x86 + x64` (6 языков)**: работает на любых 32- и 64-битных ПК, мгновенно переключает **EN / RU / FR / DE / ES / UK**, корректно закрывает запущенный клиент перед обновлением, проверяет и автоматически доустанавливает **WebView2 Runtime** и **Visual C++ Redistributable**.
+- **Стабильность и экономия памяти**: единый профиль WebView2 в `%LOCALAPPDATA%` (без ошибок прав доступа в `Program Files`), авто-адаптация окна под небольшие экраны (1366×768 / высокий DPI), фоллбек стекла для Windows 10 (Acrylic) и нулевая нагрузка на CPU в фоне / трее.
 - **Проверка обновлений в Настройках и «О программе»**: проверяйте новые релизы на GitHub, отслеживайте прогресс скачивания и устанавливайте обновления с проверкой SHA-256 прямо из настроек.
-- **Dynamic Island, 4 мини-виджета и 20 тем**: верхняя динамическая «пилюля», карточка в углу, полоса скорости, орбитальная сфера, графики 60 FPS и учёт трафика за 24ч / 7д / 30д / всё время.
+- **Системный трей, Игровой режим и 20 тем**: фоновая работа в трее, быстрый лимит скорости для низкого пинга, графики 60 FPS и учёт трафика за 24ч / 7д / 30д / всё время.
 
 ---
 
 ## Présentation (FR)
 
-**Aether v3.2.0** est un client BitTorrent natif pour **Windows 10 / 11 (x86 & x64)** conçu en Rust (`librqbit` v9.1.0) avec interface WebView2 vitrée :
+**Aether v3.2.1** est un client BitTorrent natif pour **Windows 10 / 11 (x86 & x64)** conçu en Rust (`librqbit` v9.1.0) avec interface WebView2 vitrée :
 
-- **Installateur universel Cosmic Glass (`x86 + x64`)** : 6 langues instantanées (**EN / RU / FR / DE / ES / UK**) et vérification automatique de **WebView2 Runtime** et **Visual C++ Redistributable**.
-- **Optimisé pour tous les PC** : contexte WebView2 partagé (compatible `Program Files` sans droits admin), adaptation automatique aux petits écrans, repli Acrylic sur Windows 10 et consommation CPU quasi nulle en arrière-plan.
+- **Installateur universel Cosmic Glass (`x86 + x64`)** : 6 langues instantanées (**EN / RU / FR / DE / ES / UK**), fermeture automatique avant mise à jour et vérification de **WebView2 Runtime** et **Visual C++ Redistributable**.
+- **Optimisé pour tous les PC** : profil WebView2 dans `%LOCALAPPDATA%`, adaptation automatique aux petits écrans, repli Acrylic sur Windows 10 et consommation CPU quasi nulle en arrière-plan.
 - **Mises à jour intégrées dans les Paramètres** : vérifiez, téléchargez et installez les nouvelles versions vérifiées par SHA-256 en un clic.
-- **Dynamic Island & 20 thèmes** : 4 widgets flottants de débit, mode Jeu à faible latence et statistiques de bande passante persistantes.
+- **Barre système, Mode Jeu & 20 thèmes** : gestion depuis la barre des tâches, limitation faible latence et statistiques de bande passante persistantes.
 
 ---
 
