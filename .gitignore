@@ -1,6 +1,8 @@
 /target/
 /dist/
 /installer/stage/
+/installer/setup-ui/target/
+/installer/setup-sfx/target/
 **/*.rs.bk
 *.pdb
 *.exe

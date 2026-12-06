@@ -574,6 +574,17 @@
             <input id="setPort" type="number" min="1" max="65535" placeholder="4240" />
           </div>
         </div>
+        <div class="settings-section-title" data-i18n="set_sec_updates">Updates</div>
+        <div class="update-box">
+          <div class="update-row">
+            <button id="btnSettingsCheckUpdates" class="primary-btn" type="button" data-i18n="check_updates_btn">Check for Updates</button>
+            <button id="btnSettingsInstallUpdate" class="primary-btn hidden" type="button" data-i18n="install_update_btn">Download and install</button>
+            <a id="settingsUpdateDownloadBtn" class="update-link hidden" href="#" data-i18n="open_release_btn">Open release</a>
+          </div>
+          <div id="settingsUpdateStatus" class="update-status hidden" role="status"></div>
+          <progress id="settingsUpdateProgress" class="update-progress hidden" max="100" aria-label="Update download"></progress>
+        </div>
+
         <p class="hint-text" data-i18n="set_hint">Language, themes, icons, widgets, visualizers, and speed limits apply instantly; port/protocol changes take effect on restart.</p>
       </div>
       <div class="modal-foot">
@@ -601,7 +612,7 @@
           </div>
           <div>
             <div class="about-title">Aether</div>
-            <div id="aboutVersion" class="about-sub">Version 3.0.0 • Windows</div>
+            <div id="aboutVersion" class="about-sub">Version 3.1.0 • Windows</div>
           </div>
         </div>
 

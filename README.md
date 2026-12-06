@@ -1,32 +1,93 @@
-# Aether v3.0.0 — Modern BitTorrent Client for Windows (x86 & x64)
+<div align="center">
 
-**Aether** (*«эфир, через который идут сигналы»*) is a lightweight, high-throughput BitTorrent client for **Windows (32-bit x86 & 64-bit x64)** built with a **Rust + `librqbit`** async engine and a fluid 60 FPS glassmorphic desktop UI rendered via **Edge WebView2 (`tao` + `wry`)**.
+<img src="docs/assets/hero-banner.png" alt="Aether BitTorrent Client for Windows" width="100%" />
 
----
+<br />
+<br />
 
-## Key Features (v3.0.0)
+[![Latest Release](https://img.shields.io/github/v/release/iDominiqe/aether-torrent?style=for-the-badge&color=38bdf8&labelColor=0b1126)](https://github.com/iDominiqe/aether-torrent/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/iDominiqe/aether-torrent/total?style=for-the-badge&color=8b5cf6&labelColor=0b1126)](https://github.com/iDominiqe/aether-torrent/releases)
+[![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white&labelColor=0b1126)](https://github.com/iDominiqe/aether-torrent/releases/latest)
+[![Rust](https://img.shields.io/badge/Rust-librqbit%209.1-f97316?style=for-the-badge&logo=rust&logoColor=white&labelColor=0b1126)](Cargo.toml)
+[![Languages](https://img.shields.io/badge/Languages-EN%20%C2%B7%20RU%20%C2%B7%20FR%20%C2%B7%20DE%20%C2%B7%20ES%20%C2%B7%20UK-10b981?style=for-the-badge&labelColor=0b1126)](#installer--multilingual-support)
+[![License](https://img.shields.io/badge/License-MIT-6366f1?style=for-the-badge&labelColor=0b1126)](LICENSE)
 
-- **Multi-Language Interface (`EN` / `RU` / `FR`)**: English as primary language, with instant live switching between **English**, **Русский**, and **Français** across the main window, desktop HUD widgets, native Windows system tray menu, and installer.
-- **Bandwidth Usage Analytics**: Persistent cumulative traffic ledger (`bandwidth.json`) tracking **Today (24h)**, **This Week (7d)**, **This Month (30d)**, and **All-Time** downloaded & uploaded bytes with an interactive 7D/30D daily bar chart.
-- **Dynamic Island & 4 Switchable HUD Widgets**:
-  - **Dynamic Island** (`island`) — top-center cosmic pill HUD that expands smoothly on hover with live down/up speeds, equalizer indicator, and progress.
-  - **Corner Card** (`corner_card`) — compact floating bottom-right glass card.
-  - **Cyber Bar** (`cyber_bar`) — slim speed telemetry strip.
-  - **Floating Orb** (`orb`) — circular orbital progress medallion.
-- **60 FPS Transfer Visualizations & Node Hub Graph**: Smooth spline speed waveforms with download/upload color gradients, Sankey peer/country flow view, GeoIP country + IP breakdown, and an interactive PC-center Peer Node Hub star graph.
-- **Dual Architecture Support (Windows x86 & x64) + Runtime Pre-check**:
-  - Unified **`Aether-Setup-3.0.0-x86-x64.exe`** automatically installs native `x64` (`x86_64-pc-windows-gnu`) or `x86` (`i686-pc-windows-gnu`) binaries.
-  - Interactive installer prerequisites page checks **Microsoft Edge WebView2 Runtime** and **Microsoft Visual C++ 2015–2022 Redistributable**, explains missing components, and supports one-click automatic download & installation.
-  - Startup safety dialog notifies the user if required Windows runtimes are missing.
-- **Background Tray Mode, Gaming Speed Limiter & Themes**: Close-to-tray background operation, Windows `.torrent` / `magnet:` associations, manual & Gaming bandwidth limits, and 6 Flat/Cosmic/New Year themes with live dynamically generated tray/window icons.
+<h3>Cosmic Glassmorphic BitTorrent Client for Windows — Fast, Native &amp; Effortlessly Fluid</h3>
+
+**[Download Aether v3.1.0 Installer](https://github.com/iDominiqe/aether-torrent/releases/latest)** · **[English](#key-features)** · **[Русский](#-краткое-описание-ru)** · **[Français](#-présentation-fr)**
+
+</div>
 
 ---
 
-## Core Engine Choice (`librqbit` v9.1.0)
+## Visual Showcase
 
-- **High-performance async I/O** (`tokio`) supporting DHT, PEX, LSD, uTP, UPnP port forwarding, HTTP/UDP trackers, magnet links, and `.torrent` metadata files.
-- **Single-binary static reliability** in Rust with strict `#![deny(clippy::unwrap_used, clippy::expect_used)]` error handling across runtime user flows.
-- **Apache-2.0** permissive license.
+<table>
+  <tr>
+    <td align="center" width="52%">
+      <img src="docs/assets/app-preview.png" alt="Aether Main Window & Dynamic Island HUD" width="100%" />
+      <br />
+      <sub><b>Main Workspace &amp; Dynamic Island HUD</b> — 60 FPS telemetry, Gaming Mode &amp; Mica Glass</sub>
+    </td>
+    <td align="center" width="48%">
+      <img src="docs/assets/installer-preview.png" alt="Aether Cosmic Glass 6-Language Installer" width="100%" />
+      <br />
+      <sub><b>Cosmic Glass Setup (v3.1.0)</b> — Instant <code>EN | RU | FR | DE | ES | UK</code> language switch &amp; runtime auto-check</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Key Features
+
+| Area | Highlights |
+| :--- | :--- |
+| **Async Rust Engine** | Powered by **`librqbit` v9.1.0** + Tokio: DHT, PEX, LSD, uTP + TCP Dual-Stack, UPnP port forwarding, `.torrent` files & `magnet:` links. |
+| **Cosmic Glass & 20 Themes** | Hardware Windows 11 DWM Mica/Acrylic glass, dynamic theme-matched tray/window icons, particle overlays, and 20 curated light & dark palettes. |
+| **Dynamic Island & 4 HUDs** | Top-center **Dynamic Island** pill expanding on hover, plus **Corner Card**, **Cyber Bar**, and **Floating Orb** desktop widgets. |
+| **60 FPS Visualizations** | Live **Data Strings**, **Country Nodes Hub** (offline GeoIP), **Spectral Aurora**, **Harmonic Grid**, and **Timeline Spline** charts. |
+| **Bandwidth Usage Ledger** | Persistent traffic analytics (`Today 24h`, `7 Days`, `30 Days`, `All-Time`) with daily stacked bar charts. |
+| **In-App Auto-Updater** | Check for updates directly in **Settings** or **About**, download with live progress, verify **SHA-256** digest, and install seamlessly. |
+| **Cosmic Glass Installer** | Single-file `Aether-Setup-3.1.0-x86-x64.exe` with live **6-language UI**, automatic **WebView2** & **VC++ Runtime** check/install, and classic Inno Setup fallback. |
+
+---
+
+## 20 Curated Themes
+
+Every theme pairs calibrated progress gradients, custom window/tray icon generation, and atmospheric artwork:
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="ui/theme-art/aurora_drift.webp" width="100%" alt="Aurora Drift" /><br /><sub><b>Aurora Drift</b></sub></td>
+    <td align="center" width="25%"><img src="ui/theme-art/orbital_relay.webp" width="100%" alt="Orbital Relay" /><br /><sub><b>Orbital Relay</b></sub></td>
+    <td align="center" width="25%"><img src="ui/theme-art/abyssal_sonar.webp" width="100%" alt="Abyssal Sonar" /><br /><sub><b>Abyssal Sonar</b></sub></td>
+    <td align="center" width="25%"><img src="ui/theme-art/foxfire_grove.webp" width="100%" alt="Foxfire Grove" /><br /><sub><b>Foxfire Grove</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><img src="ui/theme-art/midnight_respawn.webp" width="100%" alt="Midnight Respawn" /><br /><sub><b>Midnight Respawn</b></sub></td>
+    <td align="center" width="25%"><img src="ui/theme-art/phantom_district.webp" width="100%" alt="Phantom District" /><br /><sub><b>Phantom District</b></sub></td>
+    <td align="center" width="25%"><img src="ui/theme-art/night_train.webp" width="100%" alt="Night Train" /><br /><sub><b>Night Train</b></sub></td>
+    <td align="center" width="25%"><img src="ui/theme-art/sakura_ink.webp" width="100%" alt="Sakura Ink" /><br /><sub><b>Sakura Ink</b></sub></td>
+  </tr>
+</table>
+
+<details>
+<summary>View all 20 built-in themes</summary>
+
+`Aether Cosmic` · `Aurora Drift` · `Copper Circuit` · `Glacier Glass` · `Yuki Matsuri` · `Midnight Respawn` · `Phantom District` · `Orbital Relay` · `Emberkeep` · `Foxfire Grove` · `Sakura Ink` · `Graphite Studio` · `Manga Noir` · `Abyssal Sonar` · `Night Train` · `New Year (Festive)` · `Nordic Slate Flat` · `Nebula Mocha Flat` · `Solaris Carbon Flat` · `Daylight Minimal Flat`
+
+</details>
+
+---
+
+## Installer & Multilingual Support
+
+The unified **`Aether-Setup-3.1.0-x86-x64.exe`** ships a custom **Cosmic Glass** native installer (`installer/setup-ui` + `installer/setup-sfx`) wrapped cleanly around Inno Setup 6:
+
+- **6 Built-In Installer Languages**: Switch instantly between **English (`EN`)**, **Русский (`RU`)**, **Français (`FR`)**, **Deutsch (`DE`)**, **Español (`ES`)**, and **Українська (`UK`)** (auto-detected from Windows UI language).
+- **Pre-flight Runtime Verification**: Checks **Microsoft Edge WebView2 Runtime** and **Visual C++ 2015–2022 Redistributable** and downloads/installs missing components automatically.
+- **Zero-Runtime-Dependency SFX**: Automatically launches the classic 6-language Inno Setup wizard on systems where WebView2 is not yet present, and forwards `/SILENT` / `/AETHERUPDATEPID=` flags directly for in-app auto-updates.
 
 ---
 
@@ -35,74 +96,72 @@
 ```text
 aether-torrent/
 ├── src/
-│   ├── main.rs        # Single-instance activation, missing-runtime Win32 dialog, entrypoint
-│   ├── engine.rs      # librqbit v9.1.0 session, telemetry loop, speed limiter, bandwidth tracking
-│   ├── bandwidth.rs   # Persistent Today / 7d / 30d / All-Time daily byte ledger
-│   ├── server.rs      # Localhost Axum API + static UI / widget routes
-│   ├── window.rs      # tao + wry multi-window orchestration, Dynamic Island geometry, Win32 DWM styling
-│   ├── tray.rs        # 32/64-bit native Win32 system tray icon, EN/RU/FR context menu & balloons
-│   ├── icon.rs        # Procedural cosmic & theme-aware RGBA/HICON/ICO/BMP asset renderer
-│   ├── geoip.rs       # Offline IP geolocation & country aggregation
-│   ├── config.rs      # Persistent JSON configuration & safe path defaults
-│   ├── models.rs      # Shared API & telemetry DTOs
-│   └── updater.rs     # GitHub Releases semver update checker
+│   ├── main.rs            # Single-instance lock, runtime safety check, Tokio entrypoint
+│   ├── engine.rs          # librqbit v9.1.0 session, telemetry, speed limiter & bandwidth ledger
+│   ├── bandwidth.rs       # Persistent Today / 7d / 30d / All-Time daily byte ledger
+│   ├── server.rs          # Localhost Axum API + static WebView routes
+│   ├── window.rs          # tao + wry multi-window orchestration, Dynamic Island & DWM glass
+│   ├── tray.rs            # Native Win32 system tray icon & EN/RU/FR context menu
+│   ├── themes.rs          # Theme palette & artwork registry
+│   ├── icon.rs            # Procedural theme-aware RGBA / HICON / ICO renderer
+│   ├── geoip.rs           # Offline IP geolocation & country aggregation
+│   ├── config.rs          # Persistent JSON config & safe Windows paths
+│   └── updater.rs         # GitHub Releases semver + SHA-256 verified auto-updater
 ├── ui/
-│   ├── index.html     # Main desktop UI + Bandwidth Usage view + Settings
-│   ├── widget.html    # Dynamic Island + Corner Card + Cyber Bar + Orb HUD
-│   ├── styles.css     # Themes, glassmorphism & responsive layout
-│   └── app.js         # 60 FPS canvas animations, EN/RU/FR i18n, WebSocket/polling telemetry
-└── installer/
-    └── aether-torrent.iss  # Dual x86/x64 Inno Setup 6 interactive installer
+│   ├── index.html         # Main UI, Settings (with Check for Updates), About & Bandwidth View
+│   ├── widget.html        # Dynamic Island, Corner Card, Cyber Bar & Floating Orb HUDs
+│   ├── styles.css         # Glassmorphism, layout & animations
+│   ├── themes.css         # 20 theme definitions
+│   └── app.js             # 60 FPS canvas visualizers, EN/RU/FR i18n & live update sync
+├── installer/
+│   ├── setup-ui/          # Native Cosmic Glass 6-language installer frontend (tao + wry)
+│   ├── setup-sfx/         # Zero-dependency single-EXE SFX & silent update forwarder
+│   └── aether-torrent.iss # 6-language Inno Setup 6 payload & Windows associations
+├── scripts/
+│   └── build-installer.ps1 # End-to-end release + installer packaging script
+└── docs/assets/           # Repository showcase visuals
 ```
 
 ---
 
-## Build on Windows
+## Build & Package on Windows
 
 ### Prerequisites
-- Rust toolchain (`x86_64-pc-windows-gnu` and `i686-pc-windows-gnu`)
-- MinGW-w64 UCRT (`mingw64` for x64, `mingw32` i686 for x86)
-- Inno Setup 6 (`ISCC.exe`) for building the unified installer
+- Rust toolchain (`x86_64-pc-windows-gnu`) + MinGW-w64 UCRT (`gcc`)
+- [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`ISCC.exe`)
 
 ```powershell
 # Run unit tests & clippy lints
-cargo test
-cargo clippy --all-targets -- -D warnings
+cargo +stable-x86_64-pc-windows-gnu test --target x86_64-pc-windows-gnu
+cargo +stable-x86_64-pc-windows-gnu clippy --all-targets --target x86_64-pc-windows-gnu -- -D warnings
 
-# Build 64-bit release
-cargo build --release --target x86_64-pc-windows-gnu
-
-# Build 32-bit release (with 32-bit MinGW-w64 in PATH)
-cargo build --release --target i686-pc-windows-gnu
-
-# Export .ico and installer wizard BMPs, then build unified setup
-cargo test export_installer_assets -- --ignored
-& "C:\Users\qrin1x\AppData\Local\Programs\Inno Setup 6\ISCC.exe" "installer\aether-torrent.iss"
+# Build Aether + 6-language Cosmic Glass Setup into dist\Aether-Setup-<version>-x86-x64.exe
+powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
 ```
-
-### Publishing an update
-
-Set the release version in `Cargo.toml` and refresh `Cargo.lock`. Stage each
-release executable and its matching `WebView2Loader.dll` under
-`installer/stage/x64` and `installer/stage/x86`. Pass that same version to
-ISCC with `/DMyAppVersion=<version>`, then publish the resulting
-`Aether-Setup-<version>-x86-x64.exe` in the stable GitHub release tagged
-`v<version>`. Aether requires the SHA-256 digest that GitHub generates for
-the uploaded asset. Users on a build with the updater can install from
-**About** while older builds can download the new installer from the release.
 
 ---
 
 ## Краткое описание (RU)
 
-**Aether v3.0.0** — быстрый BitTorrent-клиент для **Windows (32-бит x86 и 64-бит x64)** на базе Rust (`librqbit` v9.1.0) и WebView2:
+**Aether v3.1.0** — быстрый и визуально лёгкий BitTorrent-клиент для **Windows 10 / 11** на Rust (`librqbit` v9.1.0) и WebView2:
 
-- **Три языка интерфейса**: английский (по умолчанию), русский и французский — во всём приложении, виджетах, системном трее и установщике.
-- **Bandwidth Usage**: учёт скачанного и отданного трафика за **День (24ч)**, **Неделю (7д)**, **Месяц (30д)** и **Всё время** с графиком по дням.
-- **Dynamic Island и 4 режима виджета**: верхняя динамическая «пилюля» (Dynamic Island), раскрывающаяся при наведении, карточка в углу, полоса скорости и орбитальная сфера.
-- **Интерактивный установщик `x86 + x64`**: проверяет наличие **Microsoft Edge WebView2 Runtime** и **Visual C++ 2015–2022 Redistributable** до установки и умеет автоматически скачивать и устанавливать недостающие системные компоненты.
+- **Новый установщик Cosmic Glass (6 языков)**: мгновенное переключение между **EN / RU / FR / DE / ES / UK**, проверка и автоустановка **WebView2 Runtime** и **Visual C++ Redistributable**, поддержка установки для текущего пользователя или всех пользователей.
+- **Проверка обновлений в Настройках и «О программе»**: проверяйте новые релизы на GitHub, отслеживайте прогресс скачивания и устанавливайте обновления с проверкой SHA-256 прямо из настроек.
+- **Dynamic Island и 4 мини-виджета**: верхняя динамическая «пилюля», карточка в углу, полоса скорости и орбитальная сфера.
+- **20 тем оформления и статистика трафика**: аппаратное стекло Windows DWM, анимированные графики скорости (60 FPS) и учёт трафика за 24ч / 7д / 30д / всё время.
 
-## Limitations
+---
 
-- Built primarily for **Windows 10 / Windows 11 (x86 & x64)** (relies on Edge WebView2 Runtime and Win32 tray/DWM APIs).
-- Country detection uses compact built-in IPv4/IPv6 prefix heuristics offline rather than a full external GeoLite2 database.
+## Présentation (FR)
+
+**Aether v3.1.0** est un client BitTorrent natif pour **Windows 10 / 11** conçu en Rust (`librqbit` v9.1.0) avec interface WebView2 vitrée :
+
+- **Installateur Cosmic Glass multilingue** : changement instantané entre **EN / RU / FR / DE / ES / UK** et vérification automatique de **WebView2 Runtime** et **Visual C++ Redistributable**.
+- **Mises à jour intégrées dans les Paramètres** : vérifiez, téléchargez et installez les nouvelles versions vérifiées par SHA-256 en un clic.
+- **Dynamic Island & 20 thèmes** : 4 widgets flottants de débit, mode Jeu à faible latence et statistiques de bande passante persistantes.
+
+---
+
+<div align="center">
+  <sub>MIT License · Built with Rust, <code>librqbit</code>, <code>tao</code> &amp; <code>wry</code></sub>
+</div>

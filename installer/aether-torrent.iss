@@ -1,7 +1,14 @@
 #define MyAppName "Aether"
 #ifndef MyAppVersion
-  #define MyAppVersion "3.0.0"
+  #define MyAppVersion "3.1.0"
 #endif
+#ifndef OutputDirPath
+  #define OutputDirPath "..\dist"
+#endif
+#ifndef OutputName
+  #define OutputName "Aether-Setup-" + MyAppVersion + "-x86-x64"
+#endif
+#define HasX86Stage FileExists("stage\x86\aether-torrent.exe")
 #define MyAppPublisher "iDominiqe"
 #define MyAppURL "https://github.com/iDominiqe/aether-torrent"
 #define MyAppExeName "aether-torrent.exe"
@@ -19,10 +26,14 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+#if HasX86Stage
 ArchitecturesAllowed=x86compatible x64compatible
+#else
+ArchitecturesAllowed=x64compatible
+#endif
 ArchitecturesInstallIn64BitMode=x64compatible
-OutputDir=..\dist
-OutputBaseFilename=Aether-Setup-{#MyAppVersion}-x86-x64
+OutputDir={#OutputDirPath}
+OutputBaseFilename={#OutputName}
 SetupIconFile=aether.ico
 UninstallDisplayIcon={app}\aether.ico
 WizardImageFile=wizard-banner.bmp
@@ -37,6 +48,9 @@ ChangesAssociations=yes
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "ukrainian"; MessagesFile: "compiler:Languages\Ukrainian.isl"
 
 [CustomMessages]
 english.UpdateWaitFailed=Aether is still running or could not be checked. Close it and run the installer again.
@@ -111,6 +125,78 @@ french.DownloadingTitle=Installation des composants requis
 french.DownloadingSub=Téléchargement et installation des composants Microsoft en cours...
 french.DownloadFail=Échec de l'installation automatique (%1). Vous pouvez l'installer depuis le site Microsoft puis cliquer sur « Vérifier à nouveau ».
 
+german.UpdateWaitFailed=Aether wird noch ausgeführt oder konnte nicht überprüft werden. Schließen Sie die Anwendung und starten Sie das Setup erneut.
+german.TaskAssocTorrent=Aether erlauben, .torrent-Dateien zu öffnen (Dateizuordnung & „Öffnen mit“)
+german.TaskAssocMagnet=Aether erlauben, magnet:-Links aus Browsern zu öffnen
+german.TaskGroupWindows=Windows-Berechtigungen & Integration:
+german.AppDesc=Aether — Schneller moderner BitTorrent-Client für Windows
+german.PrereqTitle=Prüfung der Systemkomponenten
+german.PrereqSubtitle=Aether prüft wichtige Windows-Komponenten, damit die Anwendung auf jedem PC startet.
+german.PrereqIntro=Auf manchen Systemen starten Apps ohne Microsoft WebView2 Runtime oder Visual C++ Redistributable nicht. Prüfen Sie den Status vor der Installation:
+german.ArchLabel=Zielarchitektur:
+german.Arch64Value=Windows x64 (64-Bit) — native 64-Bit-Version von Aether wird installiert
+german.Arch32Value=Windows x86 (32-Bit) — native 32-Bit-Version von Aether wird installiert
+german.Wv2Label=Microsoft Edge WebView2 Runtime:
+german.VcLabel=Microsoft Visual C++ 2015–2022 Redistributable:
+german.StatusOk=[OK] Installiert
+german.StatusMissing=[FEHLT] Für den Start erforderlich
+german.ChkInstallWv2=Microsoft Edge WebView2 Runtime automatisch herunterladen und installieren
+german.ChkInstallVc=Microsoft Visual C++ 2015–2022 Redistributable automatisch herunterladen und installieren
+german.BtnRecheck=Erneut prüfen
+german.BtnLinks=Microsoft-Downloadseite öffnen
+german.PrereqNote=Hinweis: Fehlende Komponenten können den Start verhindern. Installieren Sie sie direkt hier oder fahren Sie fort.
+german.DownloadingTitle=Systemkomponenten werden installiert
+german.DownloadingSub=Microsoft-Laufzeitkomponenten werden heruntergeladen und installiert...
+german.DownloadFail=Automatische Installation fehlgeschlagen (%1). Sie können sie manuell von Microsoft installieren und auf „Erneut prüfen“ klicken.
+
+spanish.UpdateWaitFailed=Aether sigue ejecutándose o no se pudo comprobar su estado. Ciérralo y ejecuta el instalador de nuevo.
+spanish.TaskAssocTorrent=Permitir que Aether abra archivos .torrent (asociación y «Abrir con»)
+spanish.TaskAssocMagnet=Permitir que Aether abra enlaces magnet: desde navegadores
+spanish.TaskGroupWindows=Permisos e integración con Windows:
+spanish.AppDesc=Aether — Cliente BitTorrent moderno y rápido para Windows
+spanish.PrereqTitle=Comprobación de componentes del sistema
+spanish.PrereqSubtitle=Aether verifica las bibliotecas esenciales de Windows para garantizar que la aplicación se inicie correctamente.
+spanish.PrereqIntro=En algunos equipos las aplicaciones no se abren sin Microsoft WebView2 Runtime o Visual C++ Redistributable. Verifica su estado antes de instalar:
+spanish.ArchLabel=Arquitectura de destino:
+spanish.Arch64Value=Windows x64 (64 bits) — se instalará la versión nativa de 64 bits de Aether
+spanish.Arch32Value=Windows x86 (32 bits) — se instalará la versión nativa de 32 bits de Aether
+spanish.Wv2Label=Microsoft Edge WebView2 Runtime:
+spanish.VcLabel=Microsoft Visual C++ 2015–2022 Redistributable:
+spanish.StatusOk=[OK] Instalado
+spanish.StatusMissing=[FALTA] Requerido para iniciar
+spanish.ChkInstallWv2=Descargar e instalar Microsoft Edge WebView2 Runtime automáticamente
+spanish.ChkInstallVc=Descargar e instalar Microsoft Visual C++ 2015–2022 Redistributable automáticamente
+spanish.BtnRecheck=Volver a comprobar
+spanish.BtnLinks=Abrir página de descarga de Microsoft
+spanish.PrereqNote=Nota: si faltan componentes, la aplicación podría no abrirse. Puedes instalarlos aquí mismo antes de continuar.
+spanish.DownloadingTitle=Instalando componentes del sistema
+spanish.DownloadingSub=Descargando e instalando componentes de Microsoft. Acepta los avisos del sistema si aparecen...
+spanish.DownloadFail=No se pudo completar la instalación automática (%1). Puedes instalarlo manualmente desde Microsoft y pulsar «Volver a comprobar».
+
+ukrainian.UpdateWaitFailed=Aether усе ще працює або не вдалося перевірити його стан. Закрийте програму й запустіть інсталятор знову.
+ukrainian.TaskAssocTorrent=Дозволити Aether відкривати файли .torrent (асоціація та «Відкрити за допомогою»)
+ukrainian.TaskAssocMagnet=Дозволити Aether відкривати посилання magnet: з браузерів
+ukrainian.TaskGroupWindows=Дозволи та інтеграція з Windows:
+ukrainian.AppDesc=Aether — швидкий сучасний BitTorrent-клієнт для Windows
+ukrainian.PrereqTitle=Перевірка системних компонентів
+ukrainian.PrereqSubtitle=Aether перевіряє наявність бібліотек Windows, щоб програма запускалася на будь-якому ПК.
+ukrainian.PrereqIntro=На деяких ПК програми не відкриваються без Microsoft WebView2 Runtime або Visual C++ Redistributable. Перевірте стан перед встановленням:
+ukrainian.ArchLabel=Архітектура системи:
+ukrainian.Arch64Value=Windows x64 (64-біт) — буде встановлено нативну 64-бітну версію Aether
+ukrainian.Arch32Value=Windows x86 (32-біт) — буде встановлено нативну 32-бітну версію Aether
+ukrainian.Wv2Label=Microsoft Edge WebView2 Runtime:
+ukrainian.VcLabel=Microsoft Visual C++ 2015–2022 Redistributable:
+ukrainian.StatusOk=[OK] Встановлено
+ukrainian.StatusMissing=[ВІДСУТНІЙ] Потрібен для запуску
+ukrainian.ChkInstallWv2=Завантажити та автоматично встановити Microsoft Edge WebView2 Runtime
+ukrainian.ChkInstallVc=Завантажити та автоматично встановити Microsoft Visual C++ 2015–2022 Redistributable
+ukrainian.BtnRecheck=Перевірити знову
+ukrainian.BtnLinks=Сторінка завантаження Microsoft
+ukrainian.PrereqNote=Примітка: якщо потрібний компонент відсутній, вікно програми може не відкритися. Рекомендуємо встановити їх тут.
+ukrainian.DownloadingTitle=Встановлення системних компонентів
+ukrainian.DownloadingSub=Завантаження та встановлення компонентів Microsoft. Підтвердіть запит системи за потреби...
+ukrainian.DownloadFail=Не вдалося автоматично встановити компонент (%1). Можна завантажити його з сайту Microsoft і натиснути «Перевірити знову».
+
 [Tasks]
 Name: "assoc_torrent"; Description: "{cm:TaskAssocTorrent}"; GroupDescription: "{cm:TaskGroupWindows}"
 Name: "assoc_magnet"; Description: "{cm:TaskAssocMagnet}"; GroupDescription: "{cm:TaskGroupWindows}"
@@ -121,7 +207,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "stage\x64\*"; DestDir: "{app}"; Flags: ignoreversion; Check: Is64BitInstallMode
 
 ; 32-bit native binaries
+#if HasX86Stage
 Source: "stage\x86\*"; DestDir: "{app}"; Flags: ignoreversion; Check: not Is64BitInstallMode
+#endif
 
 ; Shared resources
 Source: "aether.ico"; DestDir: "{app}"; Flags: ignoreversion

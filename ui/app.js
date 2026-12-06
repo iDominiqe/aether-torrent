@@ -99,6 +99,7 @@
       net_upnp: "UPnP / NAT automatic port forwarding",
       net_trackers: "Auto-append fallback public bootstrap trackers",
       net_max_peers: "Max Peers per Torrent", net_port: "Listen Port (empty = auto)",
+      set_sec_updates: "Updates",
       set_hint: "Language, themes, icons, widgets, visualizers, and speed limits apply instantly; port/protocol changes take effect on restart.",
       save_btn: "Save",
       modal_about_title: "About Aether",
@@ -187,6 +188,7 @@
       net_upnp: "UPnP / NAT-проброс входящего порта",
       net_trackers: "Автоподключение резервных трекеров",
       net_max_peers: "Макс. пиров на торрент", net_port: "Порт (пусто = авто)",
+      set_sec_updates: "Обновления",
       set_hint: "Язык, темы, значки, виджет, графики и лимиты применяются мгновенно; сетевой порт — после перезапуска.",
       save_btn: "Сохранить",
       modal_about_title: "О программе Aether",
@@ -275,6 +277,7 @@
       net_upnp: "UPnP / NAT redirection de port automatique",
       net_trackers: "Ajouter des trackers publics de secours",
       net_max_peers: "Max pairs par torrent", net_port: "Port d'écoute (vide = auto)",
+      set_sec_updates: "Mises à jour",
       set_hint: "Langue, thèmes, icônes, widgets, graphiques et limites s'appliquent instantanément ; le port nécessite un redémarrage.",
       save_btn: "Enregistrer",
       modal_about_title: "À propos d'Aether",
@@ -850,6 +853,7 @@
     document.getElementById("setMaxPeers").value = cfg.max_peers_per_torrent;
     document.getElementById("setPort").value = cfg.listen_port || "";
 
+    renderUpdateControls();
     document.getElementById("modalSettings").classList.remove("hidden");
     if (scrollToSpeed) {
       setTimeout(() => document.getElementById("speedLimitSection").scrollIntoView({ behavior: "smooth" }), 30);
@@ -922,16 +926,26 @@
     }
   });
 
-  // About & Updates Modal
-  const updateElements = {
-    check: document.getElementById("btnCheckUpdates"),
-    install: document.getElementById("btnInstallUpdate"),
-    release: document.getElementById("updateDownloadBtn"),
-    status: document.getElementById("updateStatus"),
-    notes: document.getElementById("updateNotes"),
-    progress: document.getElementById("updateProgress"),
-    badge: document.getElementById("sidebarVersion"),
-  };
+  // About & Settings Updates Controls
+  const updateControlSets = [
+    {
+      check: document.getElementById("btnCheckUpdates"),
+      install: document.getElementById("btnInstallUpdate"),
+      release: document.getElementById("updateDownloadBtn"),
+      status: document.getElementById("updateStatus"),
+      notes: document.getElementById("updateNotes"),
+      progress: document.getElementById("updateProgress"),
+    },
+    {
+      check: document.getElementById("btnSettingsCheckUpdates"),
+      install: document.getElementById("btnSettingsInstallUpdate"),
+      release: document.getElementById("settingsUpdateDownloadBtn"),
+      status: document.getElementById("settingsUpdateStatus"),
+      notes: null,
+      progress: document.getElementById("settingsUpdateProgress"),
+    },
+  ];
+  const updateBadge = document.getElementById("sidebarVersion");
   let updateResult = null;
   let updateRequest = null;
   let updatePhase = null;
@@ -942,25 +956,17 @@
   }
 
   function renderUpdateControls() {
-    const { check, status, install, release, notes, progress, badge } = updateElements;
     const available = !!updateResult?.update_available;
     const phase = updatePhase?.phase;
     const busy = phase === "downloading" || phase === "ready";
-    check.disabled = !!updateRequest || busy;
-    check.textContent = tr(updateRequest ? "checking" : "check_updates_btn");
-    install.disabled = busy;
-    install.classList.toggle("hidden", !available || !updateResult?.can_install || !window.ipc);
-    release.classList.toggle("hidden", !available);
-    release.href = updateResult?.release_url || "#";
-    notes.textContent = available ? updateResult.notes : "";
-    notes.classList.toggle("hidden", !notes.textContent);
-    badge.classList.toggle("update-available", available);
+
+    updateBadge.classList.toggle("update-available", available);
     if (available) {
-      badge.textContent = `v${updateResult.latest_version}`;
-      badge.title = updateNotice(updateResult.latest_version);
+      updateBadge.textContent = `v${updateResult.latest_version}`;
+      updateBadge.title = updateNotice(updateResult.latest_version);
     } else {
-      if (state.appMeta) badge.textContent = `v${state.appMeta.version}`;
-      badge.removeAttribute("title");
+      if (state.appMeta) updateBadge.textContent = `v${state.appMeta.version}`;
+      updateBadge.removeAttribute("title");
     }
 
     let message = "";
@@ -971,13 +977,26 @@
     else if (updateResult?.is_error) { message = tr("update_check_error"); kind = "error"; }
     else if (available) { message = updateNotice(updateResult.latest_version); kind = "available"; }
     else if (updateResult) message = tr("update_current");
-    status.textContent = message;
-    status.dataset.kind = kind;
-    status.classList.toggle("hidden", !message);
-    progress.classList.toggle("hidden", phase !== "downloading");
-    progress.setAttribute("aria-label", tr("update_fetching"));
-    if (updatePhase?.total) progress.value = (100 * updatePhase.bytes) / updatePhase.total;
-    else progress.removeAttribute("value");
+
+    for (const set of updateControlSets) {
+      set.check.disabled = !!updateRequest || busy;
+      set.check.textContent = tr(updateRequest ? "checking" : "check_updates_btn");
+      set.install.disabled = busy;
+      set.install.classList.toggle("hidden", !available || !updateResult?.can_install || !window.ipc);
+      set.release.classList.toggle("hidden", !available);
+      set.release.href = updateResult?.release_url || "#";
+      if (set.notes) {
+        set.notes.textContent = available ? updateResult.notes : "";
+        set.notes.classList.toggle("hidden", !set.notes.textContent);
+      }
+      set.status.textContent = message;
+      set.status.dataset.kind = kind;
+      set.status.classList.toggle("hidden", !message);
+      set.progress.classList.toggle("hidden", phase !== "downloading");
+      set.progress.setAttribute("aria-label", tr("update_fetching"));
+      if (updatePhase?.total) set.progress.value = (100 * updatePhase.bytes) / updatePhase.total;
+      else set.progress.removeAttribute("value");
+    }
   }
 
   document.getElementById("btnOpenAbout").addEventListener("click", () => {
@@ -1022,16 +1041,8 @@
     return updateRequest;
   }
 
-  updateElements.check.addEventListener("click", () => checkForUpdates());
-  updateElements.release.addEventListener("click", (e) => {
-    e.preventDefault();
-    if (updateResult?.release_url) {
-      api("/api/system/open-url", "POST", { url: updateResult.release_url });
-    }
-  });
-
-  updateElements.install.addEventListener("click", async () => {
-    if (!updateResult?.can_install || updateElements.install.disabled) return;
+  async function startUpdateInstall() {
+    if (!updateResult?.can_install || updateControlSets.some((s) => s.install.disabled)) return;
     const attempt = Date.now();
     const acknowledgedBy = attempt + 6_000;
     const giveUpAt = attempt + 340_000;
@@ -1061,7 +1072,18 @@
     }
     updatePhase = { phase: "failed" };
     renderUpdateControls();
-  });
+  }
+
+  for (const set of updateControlSets) {
+    set.check.addEventListener("click", () => checkForUpdates());
+    set.release.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (updateResult?.release_url) {
+        api("/api/system/open-url", "POST", { url: updateResult.release_url });
+      }
+    });
+    set.install.addEventListener("click", startUpdateInstall);
+  }
 
   window.__refreshUpdateNotice = () => checkForUpdates(true);
   setTimeout(window.__refreshUpdateNotice, 2_000);

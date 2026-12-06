@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aether Setup</title>
+<style>
+  :root {
+    --bg-glass: rgba(10, 14, 28, 0.86);
+    --bg-sidebar: rgba(7, 10, 22, 0.62);
+    --bg-card: rgba(255, 255, 255, 0.045);
+    --bg-card-hover: rgba(255, 255, 255, 0.075);
+    --border: rgba(255, 255, 255, 0.10);
+    --border-bright: rgba(56, 189, 248, 0.42);
+    --text: #f1f5f9;
+    --text-dim: #94a3b8;
+    --cyan: #38bdf8;
+    --violet: #8b5cf6;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --danger: #f43f5e;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    color: var(--text);
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+  }
+
+  .shell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(620px 360px at 88% 12%, rgba(56, 189, 248, 0.16), transparent 65%),
+      radial-gradient(520px 340px at 14% 92%, rgba(139, 92, 246, 0.18), transparent 65%),
+      var(--bg-glass);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  /* Titlebar */
+  .topbar {
+    height: 54px;
+    padding: 0 16px 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.02);
+    flex-shrink: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .brand-logo {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(139, 92, 246, 0.22));
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+  }
+
+  .brand-name {
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: 0.2px;
+  }
+
+  .ver-pill {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--cyan);
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lang-pills {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+  }
+
+  .lang-btn {
+    border: 0;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .lang-btn:hover {
+    color: var(--text);
+  }
+
+  .lang-btn.active {
+    color: #06101f;
+    background: linear-gradient(90deg, var(--cyan), #7dd3fc);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+  }
+
+  .win-btns {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 4px;
+  }
+
+  .win-btn {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-dim);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+
+  .win-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+  }
+
+  .win-btn.close:hover {
+    background: rgba(244, 63, 94, 0.85);
+    color: #fff;
+  }
+
+  .win-btn:disabled {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  /* Main Split */
+  .body-split {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  .sidebar {
+    width: 215px;
+    padding: 20px 14px;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .step-item:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+  }
+
+  .step-item.active {
+    background: rgba(56, 189, 248, 0.11);
+    border-color: rgba(56, 189, 248, 0.28);
+    color: var(--text);
+  }
+
+  .step-item.done {
+    color: #cbd5e1;
+  }
+
+  .step-item:disabled {
+    cursor: default;
+  }
+
+  .step-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.04);
+    flex-shrink: 0;
+  }
+
+  .step-item.active .step-dot {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.2);
+    color: var(--cyan);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+  }
+
+  .step-item.done .step-dot {
+    border-color: rgba(16, 185, 129, 0.6);
+    background: rgba(16, 185, 129, 0.18);
+    color: var(--emerald);
+  }
+
+  .sidebar-foot {
+    padding: 10px 10px 2px;
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.45;
+  }
+
+  .classic-link {
+    margin-top: 8px;
+    display: inline-block;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--cyan);
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    opacity: 0.82;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .classic-link:hover {
+    opacity: 1;
+  }
+
+  /* Content */
+  .content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 26px 30px 22px;
+    min-width: 0;
+  }
+
+  .page {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .page.active {
+    display: flex;
+  }
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .subtitle {
+    margin: 0 0 20px;
+    color: var(--text-dim);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .feature-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .feature-card {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .feature-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    color: var(--cyan);
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .feature-title {
+    font-weight: 600;
+    font-size: 12.5px;
+    margin-bottom: 2px;
+  }
+
+  .feature-desc {
+    font-size: 11.5px;
+    color: var(--text-dim);
+    line-height: 1.38;
+  }
+
+  .status-strip {
+    display: flex;
+    gap: 10px;
+    margin-top: auto;
+    margin-bottom: 16px;
+  }
+
+  .pill-status {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .badge {
+    font-size: 11px;
+    font-weight: 650;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .badge.ok {
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+  }
+
+  .badge.warn {
+    color: #fbbf24;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+
+  /* System Check Cards */
+  .check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .check-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .check-title {
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .check-sub {
+    font-size: 11.5px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .check-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .chk-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #cbd5e1;
+    cursor: pointer;
+  }
+
+  .chk-row input[type="checkbox"] {
+    accent-color: var(--cyan);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  .chk-row.disabled {
+    opacity: 0.48;
+    cursor: default;
+  }
+
+  /* Options Page */
+  .field-lbl {
+    font-size: 12px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .seg-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .seg-btn {
+    padding: 9px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+  }
+
+  .seg-btn.active {
+    border-color: var(--border-bright);
+    background: rgba(56, 189, 248, 0.12);
+    color: var(--text);
+  }
+
+  .path-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .path-input {
+    flex: 1;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(5, 8, 18, 0.72);
+    color: var(--text);
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 12px;
+    outline: none;
+  }
+
+  .path-input:focus {
+    border-color: var(--cyan);
+  }
+
+  .toggles-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Install / Progress Page */
+  .install-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .prog-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+
+  .prog-stage {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .prog-pct {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--cyan);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .prog-track {
+    width: 100%;
+    height: 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .prog-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--cyan), var(--violet));
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
+    transition: width 0.28s ease;
+  }
+
+  .prog-detail {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--text-dim);
+    min-height: 18px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .done-box, .err-box {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    padding: 18px;
+  }
+
+  .done-box.show, .err-box.show {
+    display: flex;
+  }
+
+  .hero-orb {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 26px;
+    margin-bottom: 4px;
+  }
+
+  .hero-orb.ok {
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: #34d399;
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.28);
+  }
+
+  .hero-orb.err {
+    background: rgba(244, 63, 94, 0.16);
+    border: 1px solid rgba(244, 63, 94, 0.45);
+    color: #fb7185;
+  }
+
+  .err-msg {
+    font-size: 12px;
+    color: #fda4af;
+    background: rgba(244, 63, 94, 0.10);
+    border: 1px solid rgba(244, 63, 94, 0.25);
+    border-radius: 8px;
+    padding: 8px 12px;
+    max-width: 480px;
+    word-break: break-word;
+  }
+
+  /* Footer Buttons */
+  .footer-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  .btn {
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+  }
+
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.055);
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  .btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.11);
+  }
+
+  .btn-primary {
+    color: #04101d;
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    box-shadow: 0 4px 18px rgba(56, 189, 248, 0.30);
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar" id="dragBar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" width="18" height="18" style="color:#38bdf8">
+          <ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(-28 12 12)" stroke="currentColor" stroke-width="1.7"/>
+          <ellipse cx="12" cy="12" rx="7.2" ry="4.5" transform="rotate(34 12 12)" stroke="#a78bfa" stroke-width="1.4"/>
+          <circle cx="12" cy="12" r="2.4" fill="currentColor"/>
+        </svg>
+      </div>
+      <span class="brand-name">Aether</span>
+      <span class="ver-pill" id="versionPill">v3.1.0</span>
+    </div>
+
+    <div class="topbar-right">
+      <div class="lang-pills" id="langPills" role="group" aria-label="Language">
+        <button class="lang-btn" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="ru">RU</button>
+        <button class="lang-btn" data-lang="fr">FR</button>
+        <button class="lang-btn" data-lang="de">DE</button>
+        <button class="lang-btn" data-lang="es">ES</button>
+        <button class="lang-btn" data-lang="uk">UK</button>
+      </div>
+      <div class="win-btns">
+        <button class="win-btn" id="btnMin" title="Minimize">─</button>
+        <button class="win-btn close" id="btnClose" title="Close">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="body-split">
+    <aside class="sidebar">
+      <div class="steps" id="sidebarSteps">
+        <button class="step-item active" data-step="0">
+          <span class="step-dot">1</span>
+          <span data-i18n="step_welcome">Welcome</span>
+        </button>
+        <button class="step-item" data-step="1">
+          <span class="step-dot">2</span>
+          <span data-i18n="step_check">System Check</span>
+        </button>
+        <button class="step-item" data-step="2">
+          <span class="step-dot">3</span>
+          <span data-i18n="step_options">Options</span>
+        </button>
+        <button class="step-item" data-step="3">
+          <span class="step-dot">4</span>
+          <span data-i18n="step_install">Install</span>
+        </button>
+      </div>
+
+      <div class="sidebar-foot">
+        <div data-i18n="sidebar_note">Native Rust + librqbit BitTorrent engine for Windows.</div>
+        <button class="classic-link" id="btnClassic" data-i18n="classic_wizard">Classic Setup Wizard</button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- Step 0: Welcome -->
+      <section class="page active" data-page="0">
+        <h1 id="welcomeTitle">Install Aether v3.1.0</h1>
+        <p class="subtitle" data-i18n="welcome_sub">
+          Cosmic glassmorphic BitTorrent client for Windows with Dynamic Island HUD, 20 themes, bandwidth analytics, and one-click updates.
+        </p>
+
+        <div class="feature-grid">
+          <div class="card feature-card">
+            <div class="feature-icon">⚡</div>
+            <div>
+              <div class="feature-title" data-i18n="f1_title">Rust + librqbit Core</div>
+              <div class="feature-desc" data-i18n="f1_desc">Async DHT, PEX, LSD, uTP &amp; UPnP with low memory footprint.</div>
+            </div>
+          </div>
+          <div class="card feature-card">
+            <div class="feature-icon">✦</div>
+            <div>
+              <div class="feature-title" data-i18n="f2_title">20 Themes &amp; Mica Glass</div>
+              <div class="feature-desc" data-i18n="f2_desc">Curated dark &amp; light palettes with Windows DWM glassmorphism.</div>
+            </div>
+          </div>
+          <div class="card feature-card">
+            <div class="feature-icon">◎</div>
+            <div>
+              <div class="feature-title" data-i18n="f3_title">Dynamic Island &amp; HUDs</div>
+              <div class="feature-desc" data-i18n="f3_desc">4 floating desktop speed widgets plus live system tray telemetry.</div>
+            </div>
+          </div>
+          <div class="card feature-card">
+            <div class="feature-icon">↻</div>
+            <div>
+              <div class="feature-title" data-i18n="f4_title">Verified Auto-Updates</div>
+              <div class="feature-desc" data-i18n="f4_desc">SHA-256 verified updates directly from Settings or About.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="status-strip">
+          <div class="pill-status">
+            <span>Windows x64</span>
+            <span class="badge ok" data-i18n="ready_badge">Ready</span>
+          </div>
+          <div class="pill-status">
+            <span>WebView2 Runtime</span>
+            <span class="badge ok" id="welcomeWv2Badge">OK</span>
+          </div>
+          <div class="pill-status">
+            <span>VC++ Runtime</span>
+            <span class="badge ok" id="welcomeVcBadge">OK</span>
+          </div>
+        </div>
+
+        <div class="footer-nav">
+          <button class="btn btn-ghost" id="btnCustomize" data-i18n="customize_btn">Customize</button>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnQuickInstall" data-i18n="install_now_btn">Install Now</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 1: System Check -->
+      <section class="page" data-page="1">
+        <h1 data-i18n="sys_title">System Components</h1>
+        <p class="subtitle" data-i18n="sys_sub">
+          Aether checks required Microsoft libraries so the app launches cleanly on every PC.
+        </p>
+
+        <div class="check-list">
+          <div class="card check-card">
+            <div>
+              <div class="check-title" data-i18n="arch_lbl">Target Architecture</div>
+              <div class="check-sub" id="archDetail">Windows x64 (64-bit native binary)</div>
+            </div>
+            <span class="badge ok">x64</span>
+          </div>
+
+          <div class="card">
+            <div class="check-card">
+              <div>
+                <div class="check-title">Microsoft Edge WebView2 Runtime</div>
+                <div class="check-sub" id="wv2Detail">—</div>
+              </div>
+              <span class="badge ok" id="wv2Badge">OK</span>
+            </div>
+            <label class="chk-row" id="rowChkWv2">
+              <input type="checkbox" id="chkWv2" />
+              <span data-i18n="auto_install_wv2">Download &amp; install WebView2 Runtime automatically</span>
+            </label>
+          </div>
+
+          <div class="card">
+            <div class="check-card">
+              <div>
+                <div class="check-title">Microsoft Visual C++ 2015–2022 Redistributable</div>
+                <div class="check-sub" id="vcDetail">—</div>
+              </div>
+              <span class="badge ok" id="vcBadge">OK</span>
+            </div>
+            <label class="chk-row" id="rowChkVc">
+              <input type="checkbox" id="chkVc" />
+              <span data-i18n="auto_install_vc">Download &amp; install Visual C++ Redistributable automatically</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="check-actions">
+          <button class="btn btn-ghost" id="btnRecheck" data-i18n="recheck_btn">Re-check</button>
+          <button class="btn btn-ghost" id="btnMsPage" data-i18n="ms_page_btn">Microsoft Download Page</button>
+        </div>
+
+        <div class="footer-nav">
+          <button class="btn btn-ghost" id="btnStep1Back" data-i18n="back_btn">Back</button>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnStep1Next" data-i18n="next_btn">Next</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 2: Options & Folder -->
+      <section class="page" data-page="2">
+        <h1 data-i18n="opt_title">Installation Options</h1>
+        <p class="subtitle" data-i18n="opt_sub">
+          Choose where to install Aether and configure Windows file &amp; link integration.
+        </p>
+
+        <span class="field-lbl" data-i18n="scope_lbl">Install Scope</span>
+        <div class="seg-group">
+          <button class="seg-btn active" id="scopeUser" data-i18n="scope_user">Current User (No Admin)</button>
+          <button class="seg-btn" id="scopeMachine" data-i18n="scope_all">All Users (Administrator)</button>
+        </div>
+
+        <label class="field-lbl" for="installPath" data-i18n="folder_lbl">Destination Folder</label>
+        <div class="path-row">
+          <input class="path-input" id="installPath" type="text" />
+          <button class="btn btn-ghost" id="btnBrowse" data-i18n="browse_btn">Browse...</button>
+        </div>
+
+        <div class="card toggles-card">
+          <label class="chk-row" style="margin-top:0">
+            <input type="checkbox" id="chkTorrent" checked />
+            <span data-i18n="task_torrent">Associate .torrent files with Aether</span>
+          </label>
+          <label class="chk-row" style="margin-top:0">
+            <input type="checkbox" id="chkMagnet" checked />
+            <span data-i18n="task_magnet">Open magnet: links from browsers</span>
+          </label>
+          <label class="chk-row" style="margin-top:0">
+            <input type="checkbox" id="chkDesktop" checked />
+            <span data-i18n="task_desktop">Create Desktop shortcut</span>
+          </label>
+        </div>
+
+        <div class="footer-nav">
+          <button class="btn btn-ghost" id="btnStep2Back" data-i18n="back_btn">Back</button>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnStartInstall" data-i18n="install_now_btn">Install Now</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 3: Installing / Done -->
+      <section class="page" data-page="3">
+        <div class="install-center" id="progressPanel">
+          <h1 data-i18n="inst_title">Installing Aether</h1>
+          <p class="subtitle" data-i18n="inst_sub">Please wait while Aether is configured on your PC.</p>
+
+          <div class="card" style="padding:18px 20px;">
+            <div class="prog-head">
+              <span class="prog-stage" id="progStage">—</span>
+              <span class="prog-pct" id="progPct">0%</span>
+            </div>
+            <div class="prog-track">
+              <div class="prog-fill" id="progFill"></div>
+            </div>
+            <div class="prog-detail" id="progDetail"></div>
+          </div>
+        </div>
+
+        <div class="install-center done-box" id="donePanel">
+          <div class="hero-orb ok">✓</div>
+          <h1 style="margin:0" data-i18n="done_title">Aether is Installed</h1>
+          <p class="subtitle" style="margin:0 0 8px" data-i18n="done_sub">
+            Setup completed successfully. You are ready to launch Aether.
+          </p>
+          <label class="chk-row">
+            <input type="checkbox" id="chkLaunch" checked />
+            <span data-i18n="launch_chk">Launch Aether immediately</span>
+          </label>
+        </div>
+
+        <div class="install-center err-box" id="errPanel">
+          <div class="hero-orb err">!</div>
+          <h1 style="margin:0" data-i18n="err_title">Installation Interrupted</h1>
+          <div class="err-msg" id="errMsg"></div>
+        </div>
+
+        <div class="footer-nav">
+          <button class="btn btn-ghost hidden" id="btnErrClassic" data-i18n="classic_wizard">Classic Setup Wizard</button>
+          <div class="btn-row">
+            <button class="btn btn-ghost hidden" id="btnRetry" data-i18n="retry_btn">Retry</button>
+            <button class="btn btn-primary hidden" id="btnFinish" data-i18n="finish_btn">Finish</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+(() => {
+  const I18N = {
+    en: {
+      step_welcome: "Welcome", step_check: "System Check", step_options: "Options", step_install: "Install",
+      sidebar_note: "Native Rust + librqbit BitTorrent engine for Windows.",
+      classic_wizard: "Classic Setup Wizard",
+      welcome_title: "Install Aether v{ver}",
+      welcome_sub: "Cosmic glassmorphic BitTorrent client for Windows with Dynamic Island HUD, 20 themes, bandwidth analytics, and one-click updates.",
+      f1_title: "Rust + librqbit Core", f1_desc: "Async DHT, PEX, LSD, uTP & UPnP with low memory footprint.",
+      f2_title: "20 Themes & Mica Glass", f2_desc: "Curated dark & light palettes with Windows DWM glassmorphism.",
+      f3_title: "Dynamic Island & HUDs", f3_desc: "4 floating desktop speed widgets plus live system tray telemetry.",
+      f4_title: "Verified Auto-Updates", f4_desc: "SHA-256 verified updates directly from Settings or About.",
+      ready_badge: "Ready", ok_badge: "Installed", missing_badge: "Missing",
+      customize_btn: "Customize", install_now_btn: "Install Now",
+      sys_title: "System Components",
+      sys_sub: "Aether checks required Microsoft libraries so the app launches cleanly on every PC.",
+      arch_lbl: "Target Architecture", arch_val: "Windows x64 (64-bit native binary)",
+      installed_ver: "Installed ({ver})", missing_desc: "Not detected — recommended for reliable launch",
+      auto_install_wv2: "Download & install WebView2 Runtime automatically",
+      auto_install_vc: "Download & install Visual C++ Redistributable automatically",
+      recheck_btn: "Re-check", ms_page_btn: "Microsoft Download Page",
+      back_btn: "Back", next_btn: "Next",
+      opt_title: "Installation Options",
+      opt_sub: "Choose where to install Aether and configure Windows file & link integration.",
+      scope_lbl: "Install Scope", scope_user: "Current User (No Admin)", scope_all: "All Users (Administrator)",
+      folder_lbl: "Destination Folder", browse_btn: "Browse...",
+      task_torrent: "Associate .torrent files with Aether",
+      task_magnet: "Open magnet: links from browsers",
+      task_desktop: "Create Desktop shortcut",
+      inst_title: "Installing Aether", inst_sub: "Please wait while Aether is configured on your PC.",
+      stage_prep: "Preparing installation...",
+      stage_dl_vc: "Downloading Visual C++ Redistributable...",
+      stage_inst_vc: "Installing Visual C++ Redistributable...",
+      stage_dl_wv2: "Downloading WebView2 Runtime...",
+      stage_inst_wv2: "Installing WebView2 Runtime...",
+      stage_extracting: "Extracting Aether files...",
+      stage_configuring: "Registering shortcuts & file associations...",
+      stage_complete: "Completed!",
+      done_title: "Aether is Installed", done_sub: "Setup completed successfully. You are ready to launch Aether.",
+      launch_chk: "Launch Aether immediately", finish_btn: "Finish",
+      err_title: "Installation Interrupted", retry_btn: "Retry"
+    },
+    ru: {
+      step_welcome: "Приветствие", step_check: "Система", step_options: "Параметры", step_install: "Установка",
+      sidebar_note: "Нативный BitTorrent-движок на Rust + librqbit для Windows.",
+      classic_wizard: "Классический мастер",
+      welcome_title: "Установка Aether v{ver}",
+      welcome_sub: "Современный BitTorrent-клиент с аппаратным стеклом Windows, виджетом Dynamic Island, 20 темами и автообновлением.",
+      f1_title: "Ядро Rust + librqbit", f1_desc: "Быстрый DHT, PEX, LSD, uTP и UPnP с минимальной нагрузкой.",
+      f2_title: "20 тем и Mica Glass", f2_desc: "Тёмные и светлые палитры с эффектом Windows DWM.",
+      f3_title: "Dynamic Island и HUD", f3_desc: "4 плавающих мини-виджета скорости и телеметрия в трее.",
+      f4_title: "Автообновления SHA-256", f4_desc: "Проверка и установка новых версий прямо из Настроек.",
+      ready_badge: "Готово", ok_badge: "Установлено", missing_badge: "Отсутствует",
+      customize_btn: "Настроить", install_now_btn: "Установить",
+      sys_title: "Системные компоненты",
+      sys_sub: "Aether проверяет системные библиотеки Microsoft, чтобы программа запускалась на любом ПК.",
+      arch_lbl: "Архитектура системы", arch_val: "Windows x64 (нативная 64-битная сборка)",
+      installed_ver: "Установлено ({ver})", missing_desc: "Не найдено — рекомендуется для надёжного запуска",
+      auto_install_wv2: "Скачать и установить WebView2 Runtime автоматически",
+      auto_install_vc: "Скачать и установить Visual C++ Redistributable автоматически",
+      recheck_btn: "Проверить снова", ms_page_btn: "Сайт Microsoft",
+      back_btn: "Назад", next_btn: "Далее",
+      opt_title: "Параметры установки",
+      opt_sub: "Выберите папку установки Aether и интеграцию с Windows.",
+      scope_lbl: "Область установки", scope_user: "Текущий пользователь (без прав админа)", scope_all: "Все пользователи (Администратор)",
+      folder_lbl: "Папка назначения", browse_btn: "Обзор...",
+      task_torrent: "Открывать файлы .torrent через Aether",
+      task_magnet: "Открывать ссылки magnet: из браузеров",
+      task_desktop: "Создать ярлык на рабочем столе",
+      inst_title: "Установка Aether", inst_sub: "Подождите, идёт настройка программы на вашем ПК.",
+      stage_prep: "Подготовка к установке...",
+      stage_dl_vc: "Загрузка Visual C++ Redistributable...",
+      stage_inst_vc: "Установка Visual C++ Redistributable...",
+      stage_dl_wv2: "Загрузка WebView2 Runtime...",
+      stage_inst_wv2: "Установка WebView2 Runtime...",
+      stage_extracting: "Распаковка файлов Aether...",
+      stage_configuring: "Настройка ярлыков и ассоциаций...",
+      stage_complete: "Готово!",
+      done_title: "Aether установлен", done_sub: "Установка успешно завершена. Можно запускать программу.",
+      launch_chk: "Запустить Aether сейчас", finish_btn: "Готово",
+      err_title: "Ошибка установки", retry_btn: "Повторить"
+    },
+    fr: {
+      step_welcome: "Bienvenue", step_check: "Système", step_options: "Options", step_install: "Installation",
+      sidebar_note: "Moteur BitTorrent natif Rust + librqbit pour Windows.",
+      classic_wizard: "Assistant classique",
+      welcome_title: "Installer Aether v{ver}",
+      welcome_sub: "Client BitTorrent moderne pour Windows avec verre Mica, Dynamic Island, 20 thèmes, statistiques et mises à jour en un clic.",
+      f1_title: "Moteur Rust + librqbit", f1_desc: "DHT, PEX, LSD, uTP et UPnP asynchrones à faible empreinte.",
+      f2_title: "20 thèmes & Mica Glass", f2_desc: "Palettes sombres et claires avec transparence Windows DWM.",
+      f3_title: "Dynamic Island & HUD", f3_desc: "4 widgets flottants de débit et icône de barre système.",
+      f4_title: "Mises à jour SHA-256", f4_desc: "Vérification et installation depuis les Paramètres.",
+      ready_badge: "Prêt", ok_badge: "Installé", missing_badge: "Manquant",
+      customize_btn: "Personnaliser", install_now_btn: "Installer",
+      sys_title: "Composants système",
+      sys_sub: "Aether vérifie les bibliothèques Microsoft requises pour un démarrage fiable.",
+      arch_lbl: "Architecture cible", arch_val: "Windows x64 (binaire natif 64 bits)",
+      installed_ver: "Installé ({ver})", missing_desc: "Non détecté — recommandé pour un lancement fiable",
+      auto_install_wv2: "Télécharger et installer WebView2 Runtime automatiquement",
+      auto_install_vc: "Télécharger et installer Visual C++ Redistributable automatiquement",
+      recheck_btn: "Vérifier", ms_page_btn: "Site Microsoft",
+      back_btn: "Retour", next_btn: "Suivant",
+      opt_title: "Options d'installation",
+      opt_sub: "Choisissez le dossier cible et l'intégration Windows.",
+      scope_lbl: "Portée", scope_user: "Utilisateur actuel (Sans admin)", scope_all: "Tous les utilisateurs (Admin)",
+      folder_lbl: "Dossier de destination", browse_btn: "Parcourir...",
+      task_torrent: "Associer les fichiers .torrent à Aether",
+      task_magnet: "Ouvrir les liens magnet: depuis le navigateur",
+      task_desktop: "Créer un raccourci sur le Bureau",
+      inst_title: "Installation d'Aether", inst_sub: "Veuillez patienter pendant la configuration sur votre PC.",
+      stage_prep: "Préparation...",
+      stage_dl_vc: "Téléchargement de Visual C++...",
+      stage_inst_vc: "Installation de Visual C++...",
+      stage_dl_wv2: "Téléchargement de WebView2...",
+      stage_inst_wv2: "Installation de WebView2...",
+      stage_extracting: "Extraction des fichiers Aether...",
+      stage_configuring: "Création des raccourcis et associations...",
+      stage_complete: "Terminé !",
+      done_title: "Aether est installé", done_sub: "L'installation est terminée. Vous pouvez lancer Aether.",
+      launch_chk: "Lancer Aether maintenant", finish_btn: "Terminer",
+      err_title: "Installation interrompue", retry_btn: "Réessayer"
+    },
+    de: {
+      step_welcome: "Willkommen", step_check: "Systemcheck", step_options: "Optionen", step_install: "Installation",
+      sidebar_note: "Nativer Rust + librqbit BitTorrent-Client für Windows.",
+      classic_wizard: "Klassischer Assistent",
+      welcome_title: "Aether v{ver} installieren",
+      welcome_sub: "Moderner BitTorrent-Client für Windows mit Mica-Glas, Dynamic Island HUD, 20 Themes und Ein-Klick-Updates.",
+      f1_title: "Rust + librqbit Kern", f1_desc: "Asynchrones DHT, PEX, LSD, uTP & UPnP mit geringem Speicherbedarf.",
+      f2_title: "20 Themes & Mica Glass", f2_desc: "Dunkle & helle Paletten mit Windows DWM Glaseffekt.",
+      f3_title: "Dynamic Island & HUDs", f3_desc: "4 schwebende Speed-Widgets und Live-Tray-Telemetrie.",
+      f4_title: "Geprüfte Auto-Updates", f4_desc: "SHA-256-geprüfte Updates direkt in den Einstellungen.",
+      ready_badge: "Bereit", ok_badge: "Installiert", missing_badge: "Fehlt",
+      customize_btn: "Anpassen", install_now_btn: "Jetzt installieren",
+      sys_title: "Systemkomponenten",
+      sys_sub: "Aether prüft erforderliche Microsoft-Bibliotheken für einen sauberen Start.",
+      arch_lbl: "Zielarchitektur", arch_val: "Windows x64 (natives 64-Bit-Binary)",
+      installed_ver: "Installiert ({ver})", missing_desc: "Nicht gefunden — für zuverlässigen Start empfohlen",
+      auto_install_wv2: "WebView2 Runtime automatisch herunterladen & installieren",
+      auto_install_vc: "Visual C++ Redistributable automatisch herunterladen & installieren",
+      recheck_btn: "Erneut prüfen", ms_page_btn: "Microsoft-Downloads",
+      back_btn: "Zurück", next_btn: "Weiter",
+      opt_title: "Installationsoptionen",
+      opt_sub: "Zielordner wählen und Windows-Integration festlegen.",
+      scope_lbl: "Installationsbereich", scope_user: "Aktueller Benutzer (Kein Admin)", scope_all: "Alle Benutzer (Administrator)",
+      folder_lbl: "Zielordner", browse_btn: "Durchsuchen...",
+      task_torrent: ".torrent-Dateien mit Aether verknüpfen",
+      task_magnet: "magnet:-Links aus Browsern öffnen",
+      task_desktop: "Desktop-Verknüpfung erstellen",
+      inst_title: "Aether wird installiert", inst_sub: "Bitte warten Sie, während Aether eingerichtet wird.",
+      stage_prep: "Vorbereitung...",
+      stage_dl_vc: "Visual C++ wird heruntergeladen...",
+      stage_inst_vc: "Visual C++ wird installiert...",
+      stage_dl_wv2: "WebView2 Runtime wird heruntergeladen...",
+      stage_inst_wv2: "WebView2 Runtime wird installiert...",
+      stage_extracting: "Aether-Dateien werden entpackt...",
+      stage_configuring: "Verknüpfungen & Zuordnungen werden erstellt...",
+      stage_complete: "Abgeschlossen!",
+      done_title: "Aether ist installiert", done_sub: "Installation erfolgreich abgeschlossen.",
+      launch_chk: "Aether jetzt starten", finish_btn: "Fertig",
+      err_title: "Installation unterbrochen", retry_btn: "Erneut versuchen"
+    },
+    es: {
+      step_welcome: "Bienvenida", step_check: "Sistema", step_options: "Opciones", step_install: "Instalar",
+      sidebar_note: "Motor BitTorrent nativo Rust + librqbit para Windows.",
+      classic_wizard: "Asistente clásico",
+      welcome_title: "Instalar Aether v{ver}",
+      welcome_sub: "Cliente BitTorrent moderno para Windows con cristal Mica, Dynamic Island HUD, 20 temas y actualizaciones en un clic.",
+      f1_title: "Núcleo Rust + librqbit", f1_desc: "DHT, PEX, LSD, uTP y UPnP asíncronos con bajo consumo.",
+      f2_title: "20 temas y Mica Glass", f2_desc: "Paletas oscuras y claras con transparencia Windows DWM.",
+      f3_title: "Dynamic Island y HUDs", f3_desc: "4 widgets flotantes de velocidad y telemetría en bandeja.",
+      f4_title: "Actualizaciones SHA-256", f4_desc: "Actualizaciones verificadas desde Ajustes o Acerca de.",
+      ready_badge: "Listo", ok_badge: "Instalado", missing_badge: "Falta",
+      customize_btn: "Personalizar", install_now_btn: "Instalar ahora",
+      sys_title: "Componentes del sistema",
+      sys_sub: "Aether comprueba las bibliotecas de Microsoft necesarias para un inicio limpio.",
+      arch_lbl: "Arquitectura de destino", arch_val: "Windows x64 (binario nativo de 64 bits)",
+      installed_ver: "Instalado ({ver})", missing_desc: "No detectado — recomendado para iniciar sin errores",
+      auto_install_wv2: "Descargar e instalar WebView2 Runtime automáticamente",
+      auto_install_vc: "Descargar e instalar Visual C++ Redistributable automáticamente",
+      recheck_btn: "Comprobar de nuevo", ms_page_btn: "Descargas de Microsoft",
+      back_btn: "Atrás", next_btn: "Siguiente",
+      opt_title: "Opciones de instalación",
+      opt_sub: "Elige la carpeta de destino e integración con Windows.",
+      scope_lbl: "Ámbito", scope_user: "Usuario actual (Sin admin)", scope_all: "Todos los usuarios (Administrador)",
+      folder_lbl: "Carpeta de destino", browse_btn: "Examinar...",
+      task_torrent: "Asociar archivos .torrent con Aether",
+      task_magnet: "Abrir enlaces magnet: desde navegadores",
+      task_desktop: "Crear acceso directo en el Escritorio",
+      inst_title: "Instalando Aether", inst_sub: "Espera mientras Aether se configura en tu equipo.",
+      stage_prep: "Preparando instalación...",
+      stage_dl_vc: "Descargando Visual C++...",
+      stage_inst_vc: "Instalando Visual C++...",
+      stage_dl_wv2: "Descargando WebView2 Runtime...",
+      stage_inst_wv2: "Instalando WebView2 Runtime...",
+      stage_extracting: "Extrayendo archivos de Aether...",
+      stage_configuring: "Configurando accesos y asociaciones...",
+      stage_complete: "¡Completado!",
+      done_title: "Aether está instalado", done_sub: "La instalación finalizó correctamente.",
+      launch_chk: "Iniciar Aether ahora", finish_btn: "Finalizar",
+      err_title: "Instalación interrumpida", retry_btn: "Reintentar"
+    },
+    uk: {
+      step_welcome: "Вітання", step_check: "Система", step_options: "Параметри", step_install: "Встановлення",
+      sidebar_note: "Нативний BitTorrent-рушій на Rust + librqbit для Windows.",
+      classic_wizard: "Класичний майстер",
+      welcome_title: "Встановлення Aether v{ver}",
+      welcome_sub: "Сучасний BitTorrent-клієнт із склом Windows Mica, Dynamic Island HUD, 20 темами та автооновленням.",
+      f1_title: "Ядро Rust + librqbit", f1_desc: "Швидкий DHT, PEX, LSD, uTP та UPnP із мінімальним навантаженням.",
+      f2_title: "20 тем та Mica Glass", f2_desc: "Темні й світлі палітри з прозорістю Windows DWM.",
+      f3_title: "Dynamic Island і HUD", f3_desc: "4 плаваючі віджети швидкості та телеметрія в треї.",
+      f4_title: "Автооновлення SHA-256", f4_desc: "Перевірка й оновлення прямо з Налаштувань.",
+      ready_badge: "Готово", ok_badge: "Встановлено", missing_badge: "Відсутній",
+      customize_btn: "Налаштувати", install_now_btn: "Встановити",
+      sys_title: "Системні компоненти",
+      sys_sub: "Aether перевіряє бібліотеки Microsoft, щоб програма стабільно запускалася на будь-якому ПК.",
+      arch_lbl: "Архітектура системи", arch_val: "Windows x64 (нативна 64-бітна збірка)",
+      installed_ver: "Встановлено ({ver})", missing_desc: "Не знайдено — рекомендовано для надійного запуску",
+      auto_install_wv2: "Завантажити та встановити WebView2 Runtime автоматично",
+      auto_install_vc: "Завантажити та встановити Visual C++ Redistributable автоматично",
+      recheck_btn: "Перевірити знову", ms_page_btn: "Сайт Microsoft",
+      back_btn: "Назад", next_btn: "Далі",
+      opt_title: "Параметри встановлення",
+      opt_sub: "Оберіть папку встановлення Aether та інтеграцію з Windows.",
+      scope_lbl: "Область встановлення", scope_user: "Поточний користувач (Без адміна)", scope_all: "Усі користувачі (Адміністратор)",
+      folder_lbl: "Папка призначення", browse_btn: "Огляд...",
+      task_torrent: "Відкривати файли .torrent через Aether",
+      task_magnet: "Відкривати посилання magnet: з браузерів",
+      task_desktop: "Створити ярлик на робочому столі",
+      inst_title: "Встановлення Aether", inst_sub: "Зачекайте, триває налаштування програми на вашому ПК.",
+      stage_prep: "Підготовка до встановлення...",
+      stage_dl_vc: "Завантаження Visual C++...",
+      stage_inst_vc: "Встановлення Visual C++...",
+      stage_dl_wv2: "Завантаження WebView2 Runtime...",
+      stage_inst_wv2: "Встановлення WebView2 Runtime...",
+      stage_extracting: "Розпакування файлів Aether...",
+      stage_configuring: "Налаштування ярликів та асоціацій...",
+      stage_complete: "Готово!",
+      done_title: "Aether встановлено", done_sub: "Встановлення успішно завершено. Можна запускати програму.",
+      launch_chk: "Запустити Aether зараз", finish_btn: "Готово",
+      err_title: "Помилка встановлення", retry_btn: "Повторити"
+    }
+  };
+
+  let state = {
+    lang: "en",
+    step: 0,
+    installing: false,
+    allUsers: false,
+    userDir: "",
+    machineDir: "",
+    version: "3.1.0",
+    exePath: "",
+    sys: null,
+  };
+
+  function post(obj) {
+    if (window.ipc) window.ipc.postMessage(JSON.stringify(obj));
+  }
+
+  function tr(key) {
+    return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+  }
+
+  function applyLang(lang) {
+    state.lang = I18N[lang] ? lang : "en";
+    document.querySelectorAll(".lang-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.lang === state.lang);
+    });
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = tr(el.dataset.i18n);
+    });
+    document.getElementById("welcomeTitle").textContent =
+      tr("welcome_title").replace("{ver}", state.version);
+    document.getElementById("archDetail").textContent = tr("arch_val");
+    if (state.sys) renderSysBadges(state.sys);
+  }
+
+  function renderSysBadges(sys) {
+    state.sys = sys;
+    const setBadge = (el, ok) => {
+      el.className = "badge " + (ok ? "ok" : "warn");
+      el.textContent = ok ? tr("ok_badge") : tr("missing_badge");
+    };
+    setBadge(document.getElementById("welcomeWv2Badge"), sys.wv2_ok);
+    setBadge(document.getElementById("welcomeVcBadge"), sys.vc_ok);
+    setBadge(document.getElementById("wv2Badge"), sys.wv2_ok);
+    setBadge(document.getElementById("vcBadge"), sys.vc_ok);
+
+    document.getElementById("wv2Detail").textContent = sys.wv2_ok
+      ? tr("installed_ver").replace("{ver}", sys.wv2_version || "OK")
+      : tr("missing_desc");
+    document.getElementById("vcDetail").textContent = sys.vc_ok
+      ? tr("installed_ver").replace("{ver}", sys.vc_version || "OK")
+      : tr("missing_desc");
+
+    const chkWv2 = document.getElementById("chkWv2");
+    const chkVc = document.getElementById("chkVc");
+    chkWv2.disabled = sys.wv2_ok;
+    chkWv2.checked = !sys.wv2_ok;
+    document.getElementById("rowChkWv2").classList.toggle("disabled", sys.wv2_ok);
+
+    chkVc.disabled = sys.vc_ok;
+    chkVc.checked = !sys.vc_ok;
+    document.getElementById("rowChkVc").classList.toggle("disabled", sys.vc_ok);
+  }
+
+  function setStep(idx) {
+    if (state.installing && idx !== 3) return;
+    state.step = idx;
+    document.querySelectorAll(".page").forEach((p) => {
+      p.classList.toggle("active", Number(p.dataset.page) === idx);
+    });
+    document.querySelectorAll(".step-item").forEach((s) => {
+      const sIdx = Number(s.dataset.step);
+      s.classList.toggle("active", sIdx === idx);
+      s.classList.toggle("done", sIdx < idx);
+      const dot = s.querySelector(".step-dot");
+      dot.textContent = sIdx < idx ? "✓" : String(sIdx + 1);
+      s.disabled = state.installing || (sIdx === 3 && !state.installing);
+    });
+  }
+
+  function setScope(allUsers) {
+    const prevDefault = state.allUsers ? state.machineDir : state.userDir;
+    const input = document.getElementById("installPath");
+    const cur = input.value.trim();
+    state.allUsers = allUsers;
+    document.getElementById("scopeUser").classList.toggle("active", !allUsers);
+    document.getElementById("scopeMachine").classList.toggle("active", allUsers);
+    if (!cur || cur === prevDefault) {
+      input.value = allUsers ? state.machineDir : state.userDir;
+    }
+  }
+
+  function beginInstall() {
+    state.installing = true;
+    setStep(3);
+    document.getElementById("btnClose").disabled = true;
+    document.getElementById("langPills").style.pointerEvents = "none";
+    document.getElementById("langPills").style.opacity = "0.55";
+    document.getElementById("progressPanel").classList.remove("hidden");
+    document.getElementById("donePanel").classList.remove("show");
+    document.getElementById("errPanel").classList.remove("show");
+    document.getElementById("btnFinish").classList.add("hidden");
+    document.getElementById("btnRetry").classList.add("hidden");
+    document.getElementById("btnErrClassic").classList.add("hidden");
+
+    document.getElementById("progStage").textContent = tr("stage_prep");
+    document.getElementById("progPct").textContent = "5%";
+    document.getElementById("progFill").style.width = "5%";
+    document.getElementById("progDetail").textContent = document.getElementById("installPath").value.trim();
+
+    post({
+      cmd: "start_install",
+      install_dir: document.getElementById("installPath").value.trim(),
+      all_users: state.allUsers,
+      assoc_torrent: document.getElementById("chkTorrent").checked,
+      assoc_magnet: document.getElementById("chkMagnet").checked,
+      desktop_icon: document.getElementById("chkDesktop").checked,
+      install_vc: !document.getElementById("chkVc").disabled && document.getElementById("chkVc").checked,
+      install_wv2: !document.getElementById("chkWv2").disabled && document.getElementById("chkWv2").checked,
+      language: state.lang
+    });
+  }
+
+  window.__onSetupInit = (info) => {
+    state.version = info.version || "3.1.0";
+    state.userDir = info.user_dir || "";
+    state.machineDir = info.machine_dir || "";
+    document.getElementById("versionPill").textContent = `v${state.version}`;
+    if (info.existing_dir) {
+      state.allUsers = !!info.existing_all_users;
+      document.getElementById("installPath").value = info.existing_dir;
+      document.getElementById("scopeUser").classList.toggle("active", !state.allUsers);
+      document.getElementById("scopeMachine").classList.toggle("active", state.allUsers);
+    } else {
+      document.getElementById("installPath").value = state.userDir;
+    }
+    renderSysBadges(info);
+    applyLang(info.default_lang || "en");
+  };
+
+  window.__onSetupRecheck = (info) => {
+    renderSysBadges(info);
+  };
+
+  window.__onFolderPicked = (path) => {
+    if (path) document.getElementById("installPath").value = path;
+  };
+
+  window.__onSetupProgress = (ev) => {
+    const pct = Math.max(0, Math.min(100, Number(ev.percent) || 0));
+    document.getElementById("progFill").style.width = `${pct}%`;
+    document.getElementById("progPct").textContent = `${pct}%`;
+    const stageKey = "stage_" + (ev.stage || "configuring");
+    document.getElementById("progStage").textContent = tr(stageKey);
+    if (ev.detail) document.getElementById("progDetail").textContent = ev.detail;
+  };
+
+  window.__onSetupDone = (ev) => {
+    state.installing = false;
+    document.getElementById("btnClose").disabled = false;
+    document.getElementById("langPills").style.pointerEvents = "";
+    document.getElementById("langPills").style.opacity = "";
+    document.getElementById("progressPanel").classList.add("hidden");
+
+    if (ev.ok) {
+      state.exePath = ev.exe_path || "";
+      document.getElementById("donePanel").classList.add("show");
+      document.getElementById("btnFinish").classList.remove("hidden");
+      document.querySelectorAll(".step-item").forEach((s) => {
+        s.classList.remove("active");
+        s.classList.add("done");
+        s.querySelector(".step-dot").textContent = "✓";
+        s.disabled = true;
+      });
+    } else {
+      document.getElementById("errMsg").textContent = ev.error || "Unknown error";
+      document.getElementById("errPanel").classList.add("show");
+      document.getElementById("btnRetry").classList.remove("hidden");
+      document.getElementById("btnErrClassic").classList.remove("hidden");
+    }
+  };
+
+  // Dragging
+  document.getElementById("dragBar").addEventListener("mousedown", (e) => {
+    if (e.button === 0 && !e.target.closest("button")) post({ cmd: "drag" });
+  });
+  document.getElementById("btnMin").addEventListener("click", () => post({ cmd: "minimize" }));
+  document.getElementById("btnClose").addEventListener("click", () => post({ cmd: "close" }));
+  document.getElementById("btnClassic").addEventListener("click", () => post({ cmd: "fallback_classic" }));
+  document.getElementById("btnErrClassic").addEventListener("click", () => post({ cmd: "fallback_classic" }));
+
+  // Language switcher
+  document.getElementById("langPills").addEventListener("click", (e) => {
+    const btn = e.target.closest(".lang-btn");
+    if (btn && !state.installing) applyLang(btn.dataset.lang);
+  });
+
+  // Sidebar steps
+  document.getElementById("sidebarSteps").addEventListener("click", (e) => {
+    const item = e.target.closest(".step-item");
+    if (!item || item.disabled) return;
+    const target = Number(item.dataset.step);
+    if (target < 3) setStep(target);
+  });
+
+  // Navigation buttons
+  document.getElementById("btnCustomize").addEventListener("click", () => setStep(1));
+  document.getElementById("btnQuickInstall").addEventListener("click", beginInstall);
+  document.getElementById("btnStep1Back").addEventListener("click", () => setStep(0));
+  document.getElementById("btnStep1Next").addEventListener("click", () => setStep(2));
+  document.getElementById("btnStep2Back").addEventListener("click", () => setStep(1));
+  document.getElementById("btnStartInstall").addEventListener("click", beginInstall);
+
+  document.getElementById("btnRecheck").addEventListener("click", () => post({ cmd: "recheck" }));
+  document.getElementById("btnMsPage").addEventListener("click", () => {
+    const url = state.sys && !state.sys.wv2_ok
+      ? "https://developer.microsoft.com/en-us/microsoft-edge/webview2/"
+      : "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist";
+    post({ cmd: "open_url", url });
+  });
+
+  document.getElementById("scopeUser").addEventListener("click", () => setScope(false));
+  document.getElementById("scopeMachine").addEventListener("click", () => setScope(true));
+  document.getElementById("btnBrowse").addEventListener("click", () => {
+    post({ cmd: "pick_folder", current: document.getElementById("installPath").value.trim() });
+  });
+
+  document.getElementById("btnRetry").addEventListener("click", () => setStep(2));
+  document.getElementById("btnFinish").addEventListener("click", () => {
+    post({
+      cmd: "launch_and_exit",
+      exe_path: state.exePath,
+      launch: document.getElementById("chkLaunch").checked
+    });
+  });
+
+  post({ cmd: "init" });
+})();
+</script>
+</body>
+</html>

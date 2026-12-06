@@ -1,0 +1,25 @@
+[package]
+name = "aether-setup-sfx"
+version = "3.1.0"
+edition = "2024"
+authors = ["iDominiqe"]
+license = "MIT"
+
+[dependencies]
+miniz_oxide = "0.9"
+
+[build-dependencies]
+embed-resource = "3.0"
+miniz_oxide = "0.9"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_System_Registry",
+] }
+
+[profile.release]
+opt-level = "z"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

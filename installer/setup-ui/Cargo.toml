@@ -1,0 +1,37 @@
+[package]
+name = "aether-setup-ui"
+version = "3.1.0"
+edition = "2024"
+authors = ["iDominiqe"]
+license = "MIT"
+
+[dependencies]
+tao = "0.38"
+wry = "0.58"
+window-vibrancy = "0.8"
+raw-window-handle = "0.6"
+rfd = "0.18"
+directories = "6.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[build-dependencies]
+embed-resource = "3.0"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Graphics_Dwm",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_UI_Controls",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = "z"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
