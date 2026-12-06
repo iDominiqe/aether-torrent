@@ -5,6 +5,12 @@ use std::{
     sync::{Arc, RwLock},
 };
 
+#[cfg(target_os = "windows")]
+use std::os::windows::process::CommandExt;
+
+#[cfg(target_os = "windows")]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
 use axum::{
     Json, Router,
     extract::{Path as AxumPath, State},
@@ -133,7 +139,7 @@ async fn get_state(State(state): State<ServerState>) -> Json<StateResponse> {
             version: env!("CARGO_PKG_VERSION"),
             repo_url: "https://github.com/iDominiqe/ferrite-torrent",
             engine: "librqbit 9.1.0 (Rust / Tokio)",
-            ui_stack: "WebView2 + Acrylic Glass",
+            ui_stack: "WebView2 + Windows DWM Mica / Acrylic",
             protocols: [
                 "uTP (BEP-29)",
                 "TCP Dual-Stack",
@@ -209,20 +215,24 @@ async fn add_magnet(
 async fn pick_torrent_file(State(state): State<ServerState>) -> Json<ActionResp> {
     let picked = tokio::task::spawn_blocking(|| {
         rfd::FileDialog::new()
-            .set_title("Выберите .torrent файл")
+            .set_title("Выберите .torrent файлы")
             .add_filter("Торрент-файлы", &["torrent"])
-            .pick_file()
+            .pick_files()
     })
     .await
     .ok()
     .flatten();
 
-    if let Some(path) = picked {
-        state.engine.send(EngineCommand::AddTorrentFile {
-            path,
-            output_folder: None,
-            start_paused: false,
-        });
+    if let Some(paths) = picked
+        && !paths.is_empty()
+    {
+        for path in paths {
+            state.engine.send(EngineCommand::AddTorrentFile {
+                path,
+                output_folder: None,
+                start_paused: false,
+            });
+        }
         return Json(ActionResp {
             ok: true,
             message: None,
@@ -374,8 +384,9 @@ async fn open_url(Json(req): Json<UrlReq>) -> (StatusCode, Json<ActionResp>) {
     }
     #[cfg(target_os = "windows")]
     {
-        if let Err(err) = std::process::Command::new("cmd")
-            .args(["/C", "start", "", trimmed])
+        if let Err(err) = std::process::Command::new("rundll32.exe")
+            .args(["url.dll,FileProtocolHandler", trimmed])
+            .creation_flags(CREATE_NO_WINDOW)
             .spawn()
         {
             return ActionResp::err(
@@ -557,9 +568,10 @@ fn open_file_default(path: &Path) -> Result<(), String> {
     }
     #[cfg(target_os = "windows")]
     {
-        std::process::Command::new("cmd")
-            .args(["/C", "start", ""])
+        std::process::Command::new("rundll32.exe")
+            .arg("url.dll,FileProtocolHandler")
             .arg(path)
+            .creation_flags(CREATE_NO_WINDOW)
             .spawn()
             .map_err(|e| format!("Не удалось открыть файл: {e}"))?;
     }
@@ -577,8 +589,9 @@ fn reveal_in_explorer(path: &Path) -> Result<(), String> {
     }
     #[cfg(target_os = "windows")]
     {
-        std::process::Command::new("explorer")
-            .arg(format!("/select,{}", path.display()))
+        let sanitized = path.display().to_string().replace('"', "");
+        std::process::Command::new("explorer.exe")
+            .raw_arg(format!("/select,\"{sanitized}\""))
             .spawn()
             .map_err(|e| format!("Не удалось открыть Проводник: {e}"))?;
     }

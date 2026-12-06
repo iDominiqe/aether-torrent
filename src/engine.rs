@@ -25,7 +25,7 @@ use crate::{
     },
 };
 
-const HISTORY_LEN: usize = 96;
+const HISTORY_LEN: usize = 180;
 
 const DEFAULT_BOOTSTRAP_TRACKERS: [&str; 5] = [
     "udp://tracker.opentrackr.org:1337/announce",
@@ -126,8 +126,11 @@ impl EngineHandle {
 }
 
 struct TelemetryState {
+    started_at: Instant,
     prev_peers: HashMap<(usize, String), (u64, u64, Instant)>,
     peer_ema_speeds: HashMap<(usize, String), (f64, f64)>,
+    prev_torrent_bytes: HashMap<usize, (u64, u64, Instant)>,
+    torrent_ema_speeds: HashMap<usize, (f64, f64)>,
     global_history: VecDeque<SpeedPoint>,
     torrent_histories: HashMap<usize, VecDeque<SpeedPoint>>,
 }
@@ -135,8 +138,11 @@ struct TelemetryState {
 impl TelemetryState {
     fn new() -> Self {
         Self {
+            started_at: Instant::now(),
             prev_peers: HashMap::new(),
             peer_ema_speeds: HashMap::new(),
+            prev_torrent_bytes: HashMap::new(),
+            torrent_ema_speeds: HashMap::new(),
             global_history: VecDeque::from(vec![SpeedPoint::default(); HISTORY_LEN]),
             torrent_histories: HashMap::new(),
         }
@@ -183,7 +189,7 @@ async fn run_session_loop(
     let initial = build_snapshot(&session, &config, &geoip, &mut telemetry, false);
     let _ = snapshot_tx.send(initial);
 
-    let mut ticker = tokio::time::interval(Duration::from_millis(250));
+    let mut ticker = tokio::time::interval(Duration::from_millis(100));
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 
     loop {
@@ -601,15 +607,20 @@ fn build_snapshot(
     for (mut item, raw_peers) in raw_torrents {
         active_torrent_ids.insert(item.id);
 
+        let rqbit_down_bps = item.download_speed_bps;
+        let rqbit_up_bps = item.upload_speed_bps;
+
+        let mut peer_sum_inst_down = 0.0f64;
+        let mut peer_sum_inst_up = 0.0f64;
         let mut peers = Vec::with_capacity(raw_peers.len());
-        for raw in raw_peers {
+        for raw in &raw_peers {
             let key = (item.id, raw.addr.clone());
             active_peer_keys.insert(key.clone());
 
             let (inst_down, inst_up) =
                 if let Some((prev_down, prev_up, prev_time)) = telemetry.prev_peers.get(&key) {
                     let dt = now.duration_since(*prev_time).as_secs_f64();
-                    if dt > 0.05 {
+                    if dt > 0.02 {
                         (
                             raw.fetched_bytes.saturating_sub(*prev_down) as f64 / dt,
                             raw.uploaded_bytes.saturating_sub(*prev_up) as f64 / dt,
@@ -621,6 +632,9 @@ fn build_snapshot(
                     (0.0, 0.0)
                 };
 
+            peer_sum_inst_down += inst_down;
+            peer_sum_inst_up += inst_up;
+
             telemetry
                 .prev_peers
                 .insert(key.clone(), (raw.fetched_bytes, raw.uploaded_bytes, now));
@@ -629,8 +643,16 @@ fn build_snapshot(
                 .peer_ema_speeds
                 .entry(key)
                 .and_modify(|(d, u)| {
-                    *d = *d * 0.55 + inst_down * 0.45;
-                    *u = *u * 0.55 + inst_up * 0.45;
+                    *d = if inst_down == 0.0 && *d < 32.0 {
+                        0.0
+                    } else {
+                        *d * 0.65 + inst_down * 0.35
+                    };
+                    *u = if inst_up == 0.0 && *u < 32.0 {
+                        0.0
+                    } else {
+                        *u * 0.65 + inst_up * 0.35
+                    };
                 })
                 .or_insert((inst_down, inst_up));
 
@@ -640,20 +662,92 @@ fn build_snapshot(
             };
 
             peers.push(PeerItemView {
-                addr: raw.addr,
+                addr: raw.addr.clone(),
                 ip: ip_str,
                 country_code: geo.country_code,
                 country_name: geo.country_name,
                 city: geo.city,
                 isp: geo.isp,
-                client_name: raw.client_name,
+                client_name: raw.client_name.clone(),
                 protocol: raw.protocol,
                 fetched_bytes: raw.fetched_bytes,
                 uploaded_bytes: raw.uploaded_bytes,
-                download_speed_bps: ema_down.max(0.0) as u64,
-                upload_speed_bps: ema_up.max(0.0) as u64,
+                download_speed_bps: ema_down.max(0.0).round() as u64,
+                upload_speed_bps: ema_up.max(0.0).round() as u64,
             });
         }
+
+        let (torr_inst_down, torr_inst_up) =
+            if let Some((prev_prog, prev_up, prev_time)) = telemetry.prev_torrent_bytes.get(&item.id)
+            {
+                let dt = now.duration_since(*prev_time).as_secs_f64();
+                if dt > 0.02 {
+                    (
+                        item.progress_bytes.saturating_sub(*prev_prog) as f64 / dt,
+                        item.uploaded_bytes.saturating_sub(*prev_up) as f64 / dt,
+                    )
+                } else {
+                    (0.0, 0.0)
+                }
+            } else {
+                (rqbit_down_bps as f64, rqbit_up_bps as f64)
+            };
+        telemetry
+            .prev_torrent_bytes
+            .insert(item.id, (item.progress_bytes, item.uploaded_bytes, now));
+
+        let (smooth_down, smooth_up) = match item.status {
+            TorrentStatusKind::Paused | TorrentStatusKind::Error => {
+                telemetry.torrent_ema_speeds.insert(item.id, (0.0, 0.0));
+                (0.0, 0.0)
+            }
+            _ => {
+                let block_down = peer_sum_inst_down.max(torr_inst_down);
+                let block_up = peer_sum_inst_up.max(torr_inst_up);
+                let raw_down = if item.status == TorrentStatusKind::Seeding {
+                    0.0
+                } else if !raw_peers.is_empty() {
+                    block_down * 0.72 + (rqbit_down_bps as f64) * 0.28
+                } else {
+                    rqbit_down_bps as f64
+                };
+                let raw_up = if !raw_peers.is_empty() {
+                    block_up * 0.72 + (rqbit_up_bps as f64) * 0.28
+                } else {
+                    rqbit_up_bps as f64
+                };
+
+                let entry = telemetry
+                    .torrent_ema_speeds
+                    .entry(item.id)
+                    .and_modify(|(d, u)| {
+                        *d = if raw_down == 0.0 && *d < 32.0 {
+                            0.0
+                        } else {
+                            *d * 0.68 + raw_down * 0.32
+                        };
+                        *u = if raw_up == 0.0 && *u < 32.0 {
+                            0.0
+                        } else {
+                            *u * 0.68 + raw_up * 0.32
+                        };
+                    })
+                    .or_insert((raw_down, raw_up));
+                *entry
+            }
+        };
+
+        item.download_speed_bps = if item.status == TorrentStatusKind::Seeding {
+            0
+        } else {
+            smooth_down.max(0.0).round() as u64
+        };
+        item.upload_speed_bps = smooth_up.max(0.0).round() as u64;
+        item.eta_seconds = compute_eta_seconds(
+            item.total_bytes.saturating_sub(item.progress_bytes),
+            item.download_speed_bps,
+        );
+        item.eta_label = format_eta(item.eta_seconds, item.status, item.finished);
 
         peers.sort_by(|a, b| {
             b.download_speed_bps
@@ -689,6 +783,12 @@ fn build_snapshot(
         .peer_ema_speeds
         .retain(|k, _| active_peer_keys.contains(k));
     telemetry
+        .prev_torrent_bytes
+        .retain(|id, _| active_torrent_ids.contains(id));
+    telemetry
+        .torrent_ema_speeds
+        .retain(|id, _| active_torrent_ids.contains(id));
+    telemetry
         .torrent_histories
         .retain(|id, _| active_torrent_ids.contains(id));
 
@@ -719,6 +819,7 @@ fn build_snapshot(
     EngineSnapshot {
         ready: true,
         init_error: None,
+        timestamp_ms: telemetry.started_at.elapsed().as_millis() as u64,
         torrents,
         total_download_bps,
         total_upload_bps,

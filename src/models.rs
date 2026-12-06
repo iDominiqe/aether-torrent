@@ -145,6 +145,7 @@ pub struct TorrentItemView {
 pub struct EngineSnapshot {
     pub ready: bool,
     pub init_error: Option<String>,
+    pub timestamp_ms: u64,
     pub torrents: Vec<TorrentItemView>,
     pub total_download_bps: u64,
     pub total_upload_bps: u64,

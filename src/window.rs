@@ -1,19 +1,20 @@
 use std::sync::{Arc, RwLock};
 
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use tao::{
     dpi::LogicalSize,
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoop, EventLoopProxy},
     window::{Icon, ResizeDirection, Window, WindowBuilder},
 };
-use tracing::debug;
 use wry::{DragDropEvent, WebViewBuilder};
 
 use crate::{
     config::AppConfig,
     engine::{EngineCommand, EngineHandle},
 };
+
+#[cfg(target_os = "windows")]
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 /// Custom events routed from the WebView IPC / HTTP server to the native `tao` window loop.
 #[derive(Debug, Clone)]
@@ -83,7 +84,7 @@ pub fn run_gui(
         })
         .with_drag_drop_handler(move |event| {
             match event {
-                DragDropEvent::Enter { .. } | DragDropEvent::Over { .. } => {
+                DragDropEvent::Enter { .. } => {
                     let _ = dnd_proxy.send_event(UserEvent::SetDropOverlay(true));
                 }
                 DragDropEvent::Leave => {
@@ -121,6 +122,9 @@ pub fn run_gui(
         })
         .build(&window)?;
 
+    let mut drop_overlay_shown = false;
+    let mut was_maximized = window.is_maximized();
+
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
 
@@ -131,6 +135,22 @@ pub fn run_gui(
             } => {
                 engine.shutdown();
                 *control_flow = ControlFlow::Exit;
+            }
+            Event::WindowEvent {
+                event: WindowEvent::Resized(_),
+                ..
+            } => {
+                let is_max = window.is_maximized();
+                if is_max != was_maximized {
+                    was_maximized = is_max;
+                    set_window_corner_preference(&window, is_max);
+                    let js = if is_max {
+                        "window.__setMaximized && window.__setMaximized(true);"
+                    } else {
+                        "window.__setMaximized && window.__setMaximized(false);"
+                    };
+                    let _ = webview.evaluate_script(js);
+                }
             }
             Event::UserEvent(user_ev) => match user_ev {
                 UserEvent::DragWindow => {
@@ -156,12 +176,15 @@ pub fn run_gui(
                     apply_window_effects(&window, &cfg);
                 }
                 UserEvent::SetDropOverlay(visible) => {
-                    let js = if visible {
-                        "window.__setDropOverlay && window.__setDropOverlay(true);"
-                    } else {
-                        "window.__setDropOverlay && window.__setDropOverlay(false);"
-                    };
-                    let _ = webview.evaluate_script(js);
+                    if visible != drop_overlay_shown {
+                        drop_overlay_shown = visible;
+                        let js = if visible {
+                            "window.__setDropOverlay && window.__setDropOverlay(true);"
+                        } else {
+                            "window.__setDropOverlay && window.__setDropOverlay(false);"
+                        };
+                        let _ = webview.evaluate_script(js);
+                    }
                 }
             },
             _ => {}
@@ -183,40 +206,81 @@ fn parse_resize_direction(s: &str) -> Option<ResizeDirection> {
     }
 }
 
+#[cfg(target_os = "windows")]
+fn win32_hwnd(window: &Window) -> Option<windows_sys::Win32::Foundation::HWND> {
+    let handle = window.window_handle().ok()?;
+    match handle.as_raw() {
+        RawWindowHandle::Win32(win32) => {
+            Some(win32.hwnd.get() as windows_sys::Win32::Foundation::HWND)
+        }
+        _ => None,
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn set_dwm_attr(hwnd: windows_sys::Win32::Foundation::HWND, attr: u32, value: i32) {
+    // SAFETY: `hwnd` is a valid top-level Win32 window handle from `tao::window::Window`
+    // and `value` is a 4-byte integer attribute value.
+    unsafe {
+        let _ = windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(
+            hwnd,
+            attr,
+            (&raw const value).cast(),
+            std::mem::size_of::<i32>() as u32,
+        );
+    }
+}
+
+fn set_window_corner_preference(window: &Window, maximized: bool) {
+    #[cfg(target_os = "windows")]
+    if let Some(hwnd) = win32_hwnd(window) {
+        const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
+        const DWMWCP_DONOTROUND: i32 = 1;
+        const DWMWCP_ROUND: i32 = 2;
+        set_dwm_attr(
+            hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE,
+            if maximized {
+                DWMWCP_DONOTROUND
+            } else {
+                DWMWCP_ROUND
+            },
+        );
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = (window, maximized);
+}
+
 fn apply_window_effects(window: &Window, config: &AppConfig) {
     #[cfg(target_os = "windows")]
     {
-        if let Ok(handle) = window.window_handle()
-            && let RawWindowHandle::Win32(win32) = handle.as_raw()
-        {
-            const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
-            let corner_pref: i32 = 2; // DWMWCP_ROUND
-            let hwnd = win32.hwnd.get() as windows_sys::Win32::Foundation::HWND;
-            // SAFETY: `hwnd` is a valid top-level Win32 window handle from `tao::window::Window`.
-            unsafe {
-                windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(
-                    hwnd,
-                    DWMWA_WINDOW_CORNER_PREFERENCE,
-                    (&raw const corner_pref).cast(),
-                    std::mem::size_of::<i32>() as u32,
-                );
-            }
+        const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
+        const DWMWA_SYSTEMBACKDROP_TYPE: u32 = 38;
+        const DWMSBT_NONE: i32 = 1;
+        const DWMSBT_TRANSIENTWINDOW: i32 = 3;
+
+        // Clear legacy SetWindowCompositionAttribute Acrylic so dragging never stutters on Win10/11.
+        let _ = window_vibrancy::clear_acrylic(window);
+        set_window_corner_preference(window, window.is_maximized());
+
+        if let Some(hwnd) = win32_hwnd(window) {
+            set_dwm_attr(
+                hwnd,
+                DWMWA_USE_IMMERSIVE_DARK_MODE,
+                i32::from(config.dark_mode),
+            );
         }
 
         if config.glass_effect {
-            let tint = if config.dark_mode {
-                let a = (config.glass_opacity.clamp(0.50, 0.98) * 195.0) as u8;
-                (6, 7, 10, a)
-            } else {
-                let a = (config.glass_opacity.clamp(0.50, 0.98) * 215.0) as u8;
-                (243, 245, 249, a)
-            };
-            if let Err(err) = window_vibrancy::apply_acrylic(window, Some(tint)) {
-                debug!(error = %err, "Acrylic unavailable, trying Mica");
-                let _ = window_vibrancy::apply_mica(window, Some(config.dark_mode));
+            let _ = window_vibrancy::apply_mica(window, Some(config.dark_mode));
+            if let Some(hwnd) = win32_hwnd(window) {
+                // Upgrade to Windows 11 22H2+ hardware Desktop Acrylic (lag-free DWM backdrop).
+                set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_TRANSIENTWINDOW);
             }
         } else {
-            let _ = window_vibrancy::clear_acrylic(window);
+            if let Some(hwnd) = win32_hwnd(window) {
+                set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_NONE);
+            }
             let _ = window_vibrancy::clear_mica(window);
         }
     }
