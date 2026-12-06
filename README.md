@@ -80,6 +80,17 @@ cargo test export_installer_assets -- --ignored
 & "C:\Users\qrin1x\AppData\Local\Programs\Inno Setup 6\ISCC.exe" "installer\aether-torrent.iss"
 ```
 
+### Publishing an update
+
+Set the release version in `Cargo.toml` and refresh `Cargo.lock`. Stage each
+release executable and its matching `WebView2Loader.dll` under
+`installer/stage/x64` and `installer/stage/x86`. Pass that same version to
+ISCC with `/DMyAppVersion=<version>`, then publish the resulting
+`Aether-Setup-<version>-x86-x64.exe` in the stable GitHub release tagged
+`v<version>`. Aether requires the SHA-256 digest that GitHub generates for
+the uploaded asset. Users on a build with the updater can install from
+**About** while older builds can download the new installer from the release.
+
 ---
 
 ## Краткое описание (RU)

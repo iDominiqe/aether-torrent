@@ -5,6 +5,7 @@
   ];
   const SPEED_WINDOW_MS = 18000;
   const ENGINE_SAMPLE_MS = 100;
+  const SONAR_PULSE_MS = 1100;
 
   const PALETTE_PRESETS = {
     cosmic: { dl: ["#a855f7", "#3b82f6", "#22d3ee"], seed: ["#10b981", "#34d399"] },
@@ -12,6 +13,21 @@
     cool:   { dl: ["#3b82f6", "#22d3ee", "#34d399"], seed: ["#2dd4bf", "#38bdf8"] },
     festive:{ dl: ["#ef4444", "#f59e0b", "#10b981"], seed: ["#fbbf24", "#34d399"] },
   };
+
+  const sidebarThemeSelect = document.getElementById("sidebarThemeSelect");
+  const settingsThemeSelect = document.getElementById("setTheme");
+  for (const [id, { name }] of Object.entries(AetherThemes)) {
+    sidebarThemeSelect.add(new Option(name, id));
+    settingsThemeSelect.add(new Option(name, id));
+  }
+
+  const ambientCanvas = document.getElementById("ambientCanvas");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const festiveSnow = { shape: "snow", color: "#fffaeb", count: 42, speed: 0.048, drift: 0.02 };
+  let ambientTheme = null;
+  let ambientParticles = [];
+  let ambientElapsed = 0;
+  const sonar = { scope: null, source: null, addresses: new Set(), points: [], pulse: null };
 
   const BRAND_SVGS = {
     new_year: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5V21.5M3.8 7.2L20.2 16.8M20.2 7.2L3.8 16.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>`,
@@ -69,7 +85,7 @@
       set_sec_visuals: "Speed Visualizer & 3-Stage Progress Palette", set_chart_style: "Chart Style (Left ↓ · Right ↑)",
       opt_viz_strings: "Data Strings (Aether Fibers)", opt_viz_nodes: "Country Nodes (PC / File Hub)", opt_viz_aurora: "Spectral Aurora Plumes", opt_viz_harmonic: "Harmonic Multi-Wave Grid", opt_viz_spline: "Timeline Spline",
       set_palette: "Progress Stages Palette (0→50→100% / Seed)",
-      pal_cosmic: "Aether Cosmic (Violet → Blue → Cyan)", pal_warm: "Supernova (Coral → Purple → Sky)", pal_cool: "Cryo Stream (Blue → Cyan → Emerald)", pal_festive: "Festive (Ruby → Gold → Emerald)", pal_custom: "Custom Palette...",
+      pal_cosmic: "Theme defaults", pal_warm: "Supernova (Coral → Purple → Sky)", pal_cool: "Cryo Stream (Blue → Cyan → Emerald)", pal_festive: "Festive (Ruby → Gold → Emerald)", pal_custom: "Custom Palette...",
       pal_c1: "Start 0%", pal_c2: "Mid 50%", pal_c3: "End 100%", pal_s1: "Seed 1", pal_s2: "Seed 2",
       preview_dl: "Downloading:", preview_seed: "Seeding:",
       set_sec_limits: "Bandwidth Limits & Gaming Mode (Applied Instantly)", set_speed_profile: "Traffic Profile",
@@ -89,6 +105,11 @@
       about_desc: "Cosmic native BitTorrent client built in Rust with hardware Windows glass, Dynamic Island HUD, multi-language interface, and real-time bandwidth analytics.",
       about_engine_lbl: "Engine:", about_ui_lbl: "UI Stack:", about_arch_lbl: "Platform:", about_lic_lbl: "License:",
       check_updates_btn: "Check for Updates", checking: "Checking...",
+      install_update_btn: "Download and install", open_release_btn: "Open release",
+      update_available: "Aether v{version} is available.", update_current: "You have the latest version.",
+      update_check_error: "Could not check for updates. Try again later.",
+      update_fetching: "Downloading the installer…", update_restarting: "Aether will restart to install the update.",
+      update_install_error: "The update could not start. Try again or open the release.",
       st_initializing: "Metadata...", st_downloading: "Downloading", st_seeding: "Seeding", st_paused: "Paused", st_error: "Error",
       eta_done: "Done", eta_paused: "Paused", eta_error: "Error",
       status_engine_err: "Engine Error", status_starting: "Starting session...", status_active: "active", status_trackers: "Trackers active",
@@ -152,7 +173,7 @@
       set_sec_visuals: "Визуализация графика и палитра 3 стадий прогресса", set_chart_style: "Стиль визуализации (Слева ↓ · Справа ↑)",
       opt_viz_strings: "Нити эфира (Data Strings)", opt_viz_nodes: "Узлы и страны (ПК / Файл в центре)", opt_viz_aurora: "Спектральное сияние (Aurora)", opt_viz_harmonic: "Гармонические волны", opt_viz_spline: "Временной сплайн",
       set_palette: "Палитра прогресса (0→50→100% / Раздача)",
-      pal_cosmic: "Aether Cosmic (Фиолет → Синий → Циан)", pal_warm: "Сверхновая (Коралл → Пурпур → Голубой)", pal_cool: "Крио-поток (Синий → Циан → Изумруд)", pal_festive: "Новогодний (Рубин → Золото → Изумруд)", pal_custom: "Своя палитра...",
+      pal_cosmic: "Цвета выбранной темы", pal_warm: "Сверхновая (Коралл → Пурпур → Голубой)", pal_cool: "Крио-поток (Синий → Циан → Изумруд)", pal_festive: "Новогодний (Рубин → Золото → Изумруд)", pal_custom: "Своя палитра...",
       pal_c1: "Начало 0%", pal_c2: "Середина 50%", pal_c3: "Финал 100%", pal_s1: "Раздача 1", pal_s2: "Раздача 2",
       preview_dl: "Скачивание:", preview_seed: "Раздача:",
       set_sec_limits: "Ограничение скорости и Игровой режим (применяется сразу)", set_speed_profile: "Профиль трафика",
@@ -172,6 +193,11 @@
       about_desc: "Нативный BitTorrent-клиент на Rust с аппаратным стеклом Windows, виджетом Dynamic Island, мультиязычным интерфейсом и статистикой трафика.",
       about_engine_lbl: "Ядро:", about_ui_lbl: "Интерфейс:", about_arch_lbl: "Платформа:", about_lic_lbl: "Лицензия:",
       check_updates_btn: "Проверить обновления", checking: "Проверяем...",
+      install_update_btn: "Скачать и установить", open_release_btn: "Открыть релиз",
+      update_available: "Доступна Aether v{version}.", update_current: "Установлена актуальная версия.",
+      update_check_error: "Не удалось проверить обновления. Попробуйте ещё раз позже.",
+      update_fetching: "Скачиваем установщик…", update_restarting: "Aether перезапустится для установки.",
+      update_install_error: "Не удалось начать обновление. Повторите попытку или откройте релиз.",
       st_initializing: "Метаданные...", st_downloading: "Скачивание", st_seeding: "Раздача", st_paused: "Пауза", st_error: "Ошибка",
       eta_done: "Готово", eta_paused: "Пауза", eta_error: "Ошибка",
       status_engine_err: "Ошибка движка", status_starting: "Запуск сессии...", status_active: "активны", status_trackers: "Трекеры активны",
@@ -235,7 +261,7 @@
       set_sec_visuals: "Visualisation & Palette 3 étapes", set_chart_style: "Style graphique (Gauche ↓ · Droite ↑)",
       opt_viz_strings: "Fils de données (Data Strings)", opt_viz_nodes: "Nœuds pays (PC / Fichier)", opt_viz_aurora: "Aurore spectrale", opt_viz_harmonic: "Ondes harmoniques", opt_viz_spline: "Courbe temporelle",
       set_palette: "Palette de progression (0→50→100% / Envoi)",
-      pal_cosmic: "Aether Cosmic (Violet → Bleu → Cyan)", pal_warm: "Supernova (Corail → Pourpre → Ciel)", pal_cool: "Cryo (Bleu → Cyan → Émeraude)", pal_festive: "Festif (Rubis → Or → Émeraude)", pal_custom: "Palette personnalisée...",
+      pal_cosmic: "Couleurs du thème", pal_warm: "Supernova (Corail → Pourpre → Ciel)", pal_cool: "Cryo (Bleu → Cyan → Émeraude)", pal_festive: "Festif (Rubis → Or → Émeraude)", pal_custom: "Palette personnalisée...",
       pal_c1: "Début 0%", pal_c2: "Milieu 50%", pal_c3: "Fin 100%", pal_s1: "Envoi 1", pal_s2: "Envoi 2",
       preview_dl: "Téléchargement :", preview_seed: "Partage :",
       set_sec_limits: "Limites de débit & Mode Jeu (Instantané)", set_speed_profile: "Profil réseau",
@@ -255,6 +281,11 @@
       about_desc: "Client BitTorrent natif en Rust avec transparence Windows, widget Dynamic Island, interface multilingue et statistiques de bande passante.",
       about_engine_lbl: "Moteur :", about_ui_lbl: "Interface :", about_arch_lbl: "Plateforme :", about_lic_lbl: "Licence :",
       check_updates_btn: "Vérifier les mises à jour", checking: "Vérification...",
+      install_update_btn: "Télécharger et installer", open_release_btn: "Ouvrir la version",
+      update_available: "Aether v{version} est disponible.", update_current: "Vous utilisez la dernière version.",
+      update_check_error: "Impossible de vérifier les mises à jour. Réessayez plus tard.",
+      update_fetching: "Téléchargement du programme d’installation…", update_restarting: "Aether va redémarrer pour installer la mise à jour.",
+      update_install_error: "La mise à jour n’a pas démarré. Réessayez ou ouvrez la version.",
       st_initializing: "Métadonnées...", st_downloading: "Téléchargement", st_seeding: "Partage", st_paused: "Pause", st_error: "Erreur",
       eta_done: "Terminé", eta_paused: "Pause", eta_error: "Erreur",
       status_engine_err: "Erreur moteur", status_starting: "Démarrage...", status_active: "actifs", status_trackers: "Trackers actifs",
@@ -290,8 +321,6 @@
     deleteTarget: null,
     sankeyHitboxes: [],
     sankeyHoverIdx: -1,
-    latestUpdateUrl: null,
-    snowParticles: [],
   };
 
   const smooth = {
@@ -427,6 +456,7 @@
         seed: [cfg.custom_seed_start || "#10b981", cfg.custom_seed_end || "#34d399"],
       };
     }
+    if (key === "cosmic" && Object.hasOwn(AetherThemes, cfg?.theme)) return AetherThemes[cfg.theme];
     return PALETTE_PRESETS[key] || PALETTE_PRESETS.cosmic;
   }
 
@@ -664,24 +694,24 @@
     const sideAlpha = cfg.glass_effect ? Math.max(0.42, (cfg.glass_opacity || 0.82) - 0.05) : 1.0;
     document.documentElement.style.setProperty("--glass-alpha", alpha.toFixed(2));
     document.documentElement.style.setProperty("--glass-side", sideAlpha.toFixed(2));
+    if (Object.hasOwn(AetherThemes, theme)) {
+      const palette = getActivePalette(cfg);
+      document.documentElement.style.setProperty("--curve-download", palette.dl[2]);
+      document.documentElement.style.setProperty("--curve-upload", palette.seed[1]);
+    } else {
+      document.documentElement.style.removeProperty("--curve-download");
+      document.documentElement.style.removeProperty("--curve-upload");
+    }
 
     document.getElementById("toggleGlass").checked = !!cfg.glass_effect;
     document.getElementById("sliderOpacity").value = Math.round((cfg.glass_opacity || 0.82) * 100);
     document.getElementById("opacityRow").classList.toggle("hidden", !cfg.glass_effect);
-    document.getElementById("sidebarThemeSelect").value = theme;
+    sidebarThemeSelect.value = theme;
     document.getElementById("sidebarLangSelect").value = lang;
 
     document.getElementById("brandEmblem").innerHTML = BRAND_SVGS[theme] || BRAND_SVGS.default;
 
-    const amb = document.getElementById("ambientCanvas");
-    amb.classList.toggle("hidden", theme !== "new_year");
-    if (theme === "new_year" && state.snowParticles.length === 0) {
-      state.snowParticles = Array.from({ length: 42 }, () => ({
-        x: Math.random(), y: Math.random(),
-        r: 1.0 + Math.random() * 2.0, v: 0.025 + Math.random() * 0.045,
-        drift: (Math.random() - 0.5) * 0.02, a: 0.25 + Math.random() * 0.5,
-      }));
-    }
+    setAmbientTheme(theme);
 
     document.getElementById("btnGamingMode").classList.toggle("active", cfg.speed_profile === "gaming");
     const viz = cfg.chart_style || "strings";
@@ -697,9 +727,19 @@
     if (res.ok) state.config = res.config;
   });
 
-  document.getElementById("sidebarThemeSelect").addEventListener("change", async (e) => {
-    const res = await api("/api/config", "POST", { theme: e.target.value });
-    if (res.ok) { state.config = res.config; applyCssTheme(state.config); }
+  let themeWrite = Promise.resolve();
+  sidebarThemeSelect.addEventListener("change", (e) => {
+    const theme = e.target.value;
+    themeWrite = themeWrite.then(async () => {
+      try {
+        const res = await api("/api/config", "POST", { theme });
+        if (!res.ok) throw new Error("Theme save failed");
+        state.config = res.config;
+      } catch {
+        showToast(tr("toast_save_err"), true);
+      }
+      applyCssTheme(state.config);
+    });
   });
 
   document.getElementById("toggleGlass").addEventListener("change", async (e) => {
@@ -767,7 +807,7 @@
           dl: [document.getElementById("setColDlStart").value, document.getElementById("setColDlMid").value, document.getElementById("setColDlEnd").value],
           seed: [document.getElementById("setColSeedStart").value, document.getElementById("setColSeedEnd").value],
         }
-      : (PALETTE_PRESETS[key] || PALETTE_PRESETS.cosmic);
+      : getActivePalette({ progress_palette: key, theme: settingsThemeSelect.value });
     document.getElementById("previewDlBar").style.background = `linear-gradient(90deg, ${pal.dl[0]}, ${pal.dl[1]}, ${pal.dl[2]})`;
     document.getElementById("previewSeedBar").style.background = `linear-gradient(90deg, ${pal.seed[0]}, ${pal.seed[1]})`;
   }
@@ -777,7 +817,7 @@
     if (!cfg) return;
     document.getElementById("setDownloadDir").value = cfg.download_dir;
     document.getElementById("setLanguage").value = cfg.language || "en";
-    document.getElementById("setTheme").value = cfg.theme || "aether_dark";
+    settingsThemeSelect.value = cfg.theme || "aether_dark";
     document.getElementById("setWidgetStyle").value = cfg.widget_style || "island";
     document.getElementById("setGlassEffect").checked = !!cfg.glass_effect;
     const pct = Math.round((cfg.glass_opacity || 0.82) * 100);
@@ -883,6 +923,63 @@
   });
 
   // About & Updates Modal
+  const updateElements = {
+    check: document.getElementById("btnCheckUpdates"),
+    install: document.getElementById("btnInstallUpdate"),
+    release: document.getElementById("updateDownloadBtn"),
+    status: document.getElementById("updateStatus"),
+    notes: document.getElementById("updateNotes"),
+    progress: document.getElementById("updateProgress"),
+    badge: document.getElementById("sidebarVersion"),
+  };
+  let updateResult = null;
+  let updateRequest = null;
+  let updatePhase = null;
+  let notifiedVersion = null;
+
+  function updateNotice(version) {
+    return tr("update_available").replace("{version}", version);
+  }
+
+  function renderUpdateControls() {
+    const { check, status, install, release, notes, progress, badge } = updateElements;
+    const available = !!updateResult?.update_available;
+    const phase = updatePhase?.phase;
+    const busy = phase === "downloading" || phase === "ready";
+    check.disabled = !!updateRequest || busy;
+    check.textContent = tr(updateRequest ? "checking" : "check_updates_btn");
+    install.disabled = busy;
+    install.classList.toggle("hidden", !available || !updateResult?.can_install || !window.ipc);
+    release.classList.toggle("hidden", !available);
+    release.href = updateResult?.release_url || "#";
+    notes.textContent = available ? updateResult.notes : "";
+    notes.classList.toggle("hidden", !notes.textContent);
+    badge.classList.toggle("update-available", available);
+    if (available) {
+      badge.textContent = `v${updateResult.latest_version}`;
+      badge.title = updateNotice(updateResult.latest_version);
+    } else {
+      if (state.appMeta) badge.textContent = `v${state.appMeta.version}`;
+      badge.removeAttribute("title");
+    }
+
+    let message = "";
+    let kind = "";
+    if (phase === "downloading") message = tr("update_fetching");
+    else if (phase === "ready") message = tr("update_restarting");
+    else if (phase === "failed") { message = tr("update_install_error"); kind = "error"; }
+    else if (updateResult?.is_error) { message = tr("update_check_error"); kind = "error"; }
+    else if (available) { message = updateNotice(updateResult.latest_version); kind = "available"; }
+    else if (updateResult) message = tr("update_current");
+    status.textContent = message;
+    status.dataset.kind = kind;
+    status.classList.toggle("hidden", !message);
+    progress.classList.toggle("hidden", phase !== "downloading");
+    progress.setAttribute("aria-label", tr("update_fetching"));
+    if (updatePhase?.total) progress.value = (100 * updatePhase.bytes) / updatePhase.total;
+    else progress.removeAttribute("value");
+  }
+
   document.getElementById("btnOpenAbout").addEventListener("click", () => {
     const meta = state.appMeta;
     if (meta) {
@@ -894,8 +991,7 @@
         .map((p) => `<span class="proto-chip">${escHtml(p)}</span>`)
         .join("");
     }
-    document.getElementById("updateStatus").classList.add("hidden");
-    document.getElementById("updateDownloadBtn").classList.add("hidden");
+    renderUpdateControls();
     document.getElementById("modalAbout").classList.remove("hidden");
   });
 
@@ -905,40 +1001,70 @@
     });
   });
 
-  document.getElementById("btnCheckUpdates").addEventListener("click", async () => {
-    const btn = document.getElementById("btnCheckUpdates");
-    const statusEl = document.getElementById("updateStatus");
-    const linkEl = document.getElementById("updateDownloadBtn");
-    btn.disabled = true;
-    btn.textContent = tr("checking");
-    statusEl.classList.add("hidden");
-    linkEl.classList.add("hidden");
-
-    try {
-      const res = await api("/api/updates/check");
-      statusEl.textContent = res.message;
-      statusEl.style.color = res.is_error ? "var(--danger)" : (res.update_available ? "var(--accent)" : "var(--success)");
-      statusEl.classList.remove("hidden");
-
-      if (res.update_available) {
-        state.latestUpdateUrl = res.installer_url || res.release_url;
-        linkEl.textContent = `Download v${res.latest_version}`;
-        linkEl.classList.remove("hidden");
+  function checkForUpdates(automatic = false) {
+    if (updateRequest) return updateRequest;
+    if (updatePhase?.phase === "downloading" || updatePhase?.phase === "ready") return;
+    if (!automatic) updatePhase = null;
+    updateRequest = api("/api/updates/check").then((result) => {
+      if (result.is_error && automatic) return;
+      updateResult = result;
+      if (automatic && result.update_available && notifiedVersion !== result.latest_version) {
+        notifiedVersion = result.latest_version;
+        if (document.visibilityState === "visible") showToast(updateNotice(result.latest_version));
       }
-    } catch {
-      statusEl.textContent = "Update check failed";
-      statusEl.style.color = "var(--danger)";
-      statusEl.classList.remove("hidden");
-    } finally {
-      btn.disabled = false;
-      btn.textContent = tr("check_updates_btn");
+    }).catch(() => {
+      if (!automatic) updateResult = { is_error: true };
+    }).finally(() => {
+      updateRequest = null;
+      renderUpdateControls();
+    });
+    renderUpdateControls();
+    return updateRequest;
+  }
+
+  updateElements.check.addEventListener("click", () => checkForUpdates());
+  updateElements.release.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (updateResult?.release_url) {
+      api("/api/system/open-url", "POST", { url: updateResult.release_url });
     }
   });
 
-  document.getElementById("updateDownloadBtn").addEventListener("click", (e) => {
-    e.preventDefault();
-    if (state.latestUpdateUrl) api("/api/system/open-url", "POST", { url: state.latestUpdateUrl });
+  updateElements.install.addEventListener("click", async () => {
+    if (!updateResult?.can_install || updateElements.install.disabled) return;
+    const attempt = Date.now();
+    const acknowledgedBy = attempt + 6_000;
+    const giveUpAt = attempt + 340_000;
+    updatePhase = { phase: "downloading" };
+    renderUpdateControls();
+    try {
+      postIpc(`install_update:${attempt}:${updateResult.latest_version}`);
+    } catch {
+      updatePhase = { phase: "failed" };
+      renderUpdateControls();
+      return;
+    }
+    let acknowledged = false;
+    while (Date.now() < (acknowledged ? giveUpAt : acknowledgedBy)) {
+      try {
+        const next = await api("/api/updates/install-status");
+        if (next.attempt === attempt) {
+          acknowledged = true;
+          updatePhase = next;
+          renderUpdateControls();
+          if (next.phase === "ready" || next.phase === "failed") return;
+        }
+      } catch {
+        // The app may be shutting down after handing the update to Setup.
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+    updatePhase = { phase: "failed" };
+    renderUpdateControls();
   });
+
+  window.__refreshUpdateNotice = () => checkForUpdates(true);
+  setTimeout(window.__refreshUpdateNotice, 2_000);
 
   // Delete modal
   document.getElementById("deleteWithFiles").addEventListener("change", (e) => {
@@ -1352,6 +1478,7 @@
       const isStopped = t.status === "paused" || t.status === "error";
       const targetClass = `torrent-row${isSelected ? " selected" : ""}${isPaused ? " paused" : ""}`;
       if (refs.row.className !== targetClass) refs.row.className = targetClass;
+      if (refs.row.dataset.status !== t.status) refs.row.dataset.status = t.status;
 
       const vis = getStatusGlyph(t);
       setText(refs.glyph, vis.glyph);
@@ -1671,9 +1798,11 @@
     const dpr = window.devicePixelRatio || 1;
     const w = Math.max(1, Math.floor(rect.width));
     const h = Math.max(1, Math.floor(rect.height));
-    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
+    const width = Math.round(w * dpr);
+    const height = Math.round(h * dpr);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
     }
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1778,19 +1907,56 @@
     drawBandwidthChart();
   });
 
-  function updateSnowCanvas(dt) {
-    if (state.config?.theme !== "new_year" || !state.snowParticles.length) return;
-    const canvas = document.getElementById("ambientCanvas");
-    const { ctx, w, h } = fitCanvas(canvas);
+  settingsThemeSelect.addEventListener("change", updateSettingsPalettePreview);
+
+  function setAmbientTheme(theme) {
+    const effect = theme === "new_year"
+      ? festiveSnow
+      : (Object.hasOwn(AetherThemes, theme) ? AetherThemes[theme].particles : null);
+    if (effect === ambientTheme) return;
+    ambientTheme = effect;
+    ambientCanvas.classList.toggle("hidden", !effect);
+    ambientElapsed = 0;
+    ambientParticles = effect ? Array.from({ length: effect.count }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.7 + Math.random() * 1.8,
+      v: effect.speed * (0.55 + Math.random() * 0.9),
+      drift: (Math.random() - 0.5) * effect.drift,
+      phase: Math.random() * Math.PI * 2,
+      opacity: 0.18 + Math.random() * 0.42,
+    })) : [];
+  }
+
+  function drawAmbientParticles(dt, now) {
+    if (!ambientTheme || reducedMotion.matches) return;
+    ambientElapsed += dt;
+    if (ambientElapsed < 1 / 30) return;
+    const step = ambientElapsed;
+    ambientElapsed = 0;
+    const { ctx, w, h } = fitCanvas(ambientCanvas);
     ctx.clearRect(0, 0, w, h);
-    state.snowParticles.forEach((p) => {
-      p.y += p.v * dt; p.x += p.drift * dt;
-      if (p.y > 1.02) { p.y = -0.02; p.x = Math.random(); }
+    const { shape, color } = ambientTheme;
+    ambientParticles.forEach((p) => {
+      p.y += p.v * step;
+      p.x += p.drift * step;
+      if (p.y > 1.02 || p.y < -0.02) {
+        p.y = p.v > 0 ? -0.02 : 1.02;
+        p.x = Math.random();
+      }
       if (p.x < 0) p.x += 1;
       if (p.x > 1) p.x -= 1;
+      const x = p.x * w;
+      const y = p.y * h;
+      const phase = now * 0.001 + p.phase;
+      ctx.fillStyle = colorWithAlpha(color, shape === "glow" ? p.opacity * (0.55 + 0.4 * Math.sin(phase)) : p.opacity);
+      if (shape === "pixel") {
+        ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(p.r), Math.ceil(p.r));
+        return;
+      }
       ctx.beginPath();
-      ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 250, 235, ${p.a})`;
+      if (shape === "petal") ctx.ellipse(x, y, p.r * 1.9, p.r, phase, 0, Math.PI * 2);
+      else ctx.arc(x, y, p.r, 0, Math.PI * 2);
       ctx.fill();
     });
   }
@@ -1963,7 +2129,7 @@
     ctx.restore();
   }
 
-  function drawSplineViz(ctx, w, h, now, scaleMax, rawPeak, pal, colGrid, colText) {
+  function drawSplineViz(ctx, w, h, now, scaleMax, rawPeak, pal, colGrid, colText, stepped = false) {
     const cutoff = now - SPEED_WINDOW_MS;
     const visiblePts = smooth.timeline.filter((pt) => pt.t >= cutoff - 600);
     if (visiblePts.length < 2) return;
@@ -1998,7 +2164,13 @@
 
       ctx.save(); ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
       for (let i = 0; i < pts.length - 1; i++) {
-        ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) * 0.5, (pts[i].y + pts[i + 1].y) * 0.5);
+        const next = pts[i + 1];
+        if (stepped) {
+          ctx.lineTo(next.x, pts[i].y);
+          ctx.lineTo(next.x, next.y);
+        } else {
+          ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + next.x) * 0.5, (pts[i].y + next.y) * 0.5);
+        }
       }
       const last = pts[pts.length - 1];
       ctx.lineTo(last.x, last.y);
@@ -2215,7 +2387,10 @@
   }
 
   function drawSpeedChart(now, dt) {
-    if (state.activeTab !== "speed" || !state.snapshot || deck.classList.contains("collapsed")) return;
+    if (state.activeTab !== "speed" || !state.snapshot || deck.classList.contains("collapsed")) {
+      sonar.scope = null;
+      return;
+    }
     const canvas = document.getElementById("speedCanvas");
     const { ctx, w, h } = fitCanvas(canvas);
     ctx.clearRect(0, 0, w, h);
@@ -2233,11 +2408,124 @@
     const pal = getActivePalette();
 
     const mode = state.config?.chart_style || "strings";
+    const theme = Object.hasOwn(AetherThemes, state.config?.theme) ? AetherThemes[state.config.theme] : null;
+    const trace = mode === "strings" ? theme?.trace : null;
+    if (trace !== "sonar") sonar.scope = null;
     if (mode === "nodes") drawNodeHubGraph(ctx, w, h, now, dt, false);
     else if (mode === "aurora") drawAuroraViz(ctx, w, h, now, dlNorm, ulNorm, pal, colText);
     else if (mode === "harmonic") drawHarmonicViz(ctx, w, h, now, dlNorm, ulNorm, pal, colGrid, colText);
-    else if (mode === "spline") drawSplineViz(ctx, w, h, now, scaleMax, rawPeak, pal, colGrid, colText);
+    else if (trace === "sonar") drawSonarViz(ctx, w, h, now, scaleMax, visiblePts, pal, colText);
+    else if (mode === "spline" || trace) {
+      drawSplineViz(ctx, w, h, now, scaleMax, rawPeak, pal, colGrid, colText, trace === "stepped");
+    }
     else drawStringsViz(ctx, w, h, now, dlNorm, ulNorm, pal, colText);
+  }
+
+  function sonarPosition(address) {
+    let hash = 2166136261;
+    for (const char of address) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    const angle = ((hash >>> 0) / 4294967296) * Math.PI * 2;
+    const distance = 0.23 + ((hash >>> 3) % 97) / 150;
+    return { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance };
+  }
+
+  function updateSonarPeers(peers, scope, now) {
+    if (sonar.scope === scope && sonar.source === peers) return;
+    const addresses = new Set(peers.map((peer) => peer.addr));
+    if (sonar.scope !== scope) {
+      sonar.pulse = null;
+    } else if (!sonar.pulse || now - sonar.pulse.started >= SONAR_PULSE_MS) {
+      for (const address of addresses) {
+        if (!sonar.addresses.has(address)) {
+          sonar.pulse = { address, point: sonarPosition(address), started: now };
+          break;
+        }
+      }
+    }
+    sonar.scope = scope;
+    sonar.source = peers;
+    sonar.addresses = addresses;
+    sonar.points = Array.from(addresses).slice(0, 18).map(sonarPosition);
+    if (sonar.pulse && !addresses.has(sonar.pulse.address)) sonar.pulse = null;
+  }
+
+  function drawSonarViz(ctx, w, h, now, scaleMax, samples, palette, textColor) {
+    const selected = getSelectedTorrent();
+    updateSonarPeers(selected?.peers ?? state.snapshot.all_peers, selected?.id ?? "global", now);
+
+    const x = w / 2;
+    const y = h * 0.45;
+    const radius = Math.min(w / 3, h * 0.34);
+    const accent = palette.dl[2];
+    const upload = palette.seed[1];
+
+    function circle(px, py, size) {
+      ctx.beginPath();
+      ctx.arc(px, py, size, 0, Math.PI * 2);
+    }
+
+    ctx.save();
+    ctx.lineWidth = 1;
+    for (const fraction of [0.25, 0.5, 0.75, 1, 1.27]) {
+      circle(x, y, radius * fraction);
+      ctx.strokeStyle = colorWithAlpha(accent, fraction === 1 ? 0.46 : 0.18);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = colorWithAlpha(accent, 0.18);
+    ctx.beginPath();
+    ctx.moveTo(x - radius * 1.27, y);
+    ctx.lineTo(x + radius * 1.27, y);
+    ctx.moveTo(x, y - radius * 1.27);
+    ctx.lineTo(x, y + radius * 1.27);
+    ctx.stroke();
+    ctx.fillStyle = colorWithAlpha(accent, 0.72);
+    for (const point of sonar.points) {
+      circle(x + point.x * radius, y + point.y * radius, 2.2);
+      ctx.fill();
+    }
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 9;
+    circle(x, y, 2.6);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    const pulse = sonar.pulse;
+    const age = pulse ? (now - pulse.started) / SONAR_PULSE_MS : 1;
+    if (age < 1) {
+      const px = x + pulse.point.x * radius;
+      const py = y + pulse.point.y * radius;
+      const motionAge = reducedMotion.matches ? 0 : age;
+      circle(px, py, 5 + motionAge * radius * 0.55);
+      ctx.strokeStyle = colorWithAlpha(accent, (1 - age) * 0.82);
+      ctx.stroke();
+      circle(px, py, 3);
+      ctx.fillStyle = accent;
+      ctx.fill();
+    }
+
+    function drawTrace(key, color, baseline) {
+      ctx.strokeStyle = colorWithAlpha(color, 0.8);
+      ctx.beginPath();
+      ctx.moveTo(8, baseline);
+      for (const sample of samples) {
+        const progress = Math.max(0, Math.min(1, (sample.t - now + SPEED_WINDOW_MS) / SPEED_WINDOW_MS));
+        const level = Math.min(1, sample[key] / scaleMax);
+        ctx.lineTo(8 + progress * (w - 16), baseline - level * h * 0.12);
+      }
+      const speed = key === "down" ? smooth.downBps : smooth.upBps;
+      ctx.lineTo(w - 8, baseline - Math.min(1, speed / scaleMax) * h * 0.12);
+      ctx.stroke();
+    }
+    if (state.showDown) drawTrace("down", accent, h - 15);
+    if (state.showUp) drawTrace("up", upload, h - 6);
+
+    ctx.font = "600 10.5px Segoe UI, sans-serif";
+    ctx.fillStyle = textColor;
+    ctx.textAlign = "left";
+    ctx.fillText(`${tr("lbl_download_short")} · ${fmtSpeed(smooth.downBps)}`, 10, 15);
+    ctx.textAlign = "right";
+    ctx.fillText(`${fmtSpeed(smooth.upBps)} · ${tr("lbl_upload_short")}`, w - 10, 15);
+    ctx.restore();
   }
 
   function buildSankeyNodes(selected, dt) {
@@ -2404,7 +2692,7 @@
   function animLoop(now) {
     const dt = Math.min(0.1, Math.max(0.001, (now - smooth.lastFrameMs) / 1000));
     smooth.lastFrameMs = now;
-    updateSnowCanvas(dt);
+    drawAmbientParticles(dt, now);
 
     const snap = state.snapshot;
     if (snap) {
@@ -2495,7 +2783,9 @@
       const cfgChanged = state.config && data.config && (
         state.config.speed_profile !== data.config.speed_profile ||
         state.config.widget_style !== data.config.widget_style ||
-        state.config.language !== data.config.language
+        state.config.language !== data.config.language ||
+        state.config.progress_palette !== data.config.progress_palette ||
+        document.documentElement.dataset.theme !== data.config.theme
       );
       state.snapshot = data.snapshot;
       state.config = data.config;
@@ -2506,7 +2796,7 @@
       }
       if (firstLoad) {
         applyTranslations(state.config?.language || "en");
-        document.getElementById("sidebarVersion").textContent = `v${data.app.version}`;
+        renderUpdateControls();
       }
       if (data.toasts && data.toasts.length) {
         data.toasts.forEach((t) => showToast(t.message, t.is_error));

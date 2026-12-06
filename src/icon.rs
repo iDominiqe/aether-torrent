@@ -7,6 +7,14 @@ pub fn render_theme_rgba(theme: &str, size: u32) -> Vec<u8> {
     let s = size.max(8) as usize;
     let mut rgba = vec![0u8; s * s * 4];
     let inv = 1.0f32 / (s - 1) as f32;
+    let themed_colors = crate::themes::theme(theme).map(|theme| {
+        let as_float = |(r, g, b): crate::themes::Rgb| (f32::from(r), f32::from(g), f32::from(b));
+        (
+            as_float(theme.background),
+            as_float(theme.accent),
+            as_float(theme.secondary),
+        )
+    });
 
     for y in 0..s {
         for x in 0..s {
@@ -55,8 +63,12 @@ pub fn render_theme_rgba(theme: &str, size: u32) -> Vec<u8> {
                     lerp_rgb(base, (255.0, 255.0, 255.0), border_mix * 0.35)
                 }
                 _ => {
-                    let base = lerp_rgb((11.0, 16.0, 38.0), (36.0, 20.0, 68.0), t);
-                    lerp_rgb(base, (56.0, 189.0, 248.0), border_mix * 0.55)
+                    let (base, edge) = if let Some((background, accent, _)) = themed_colors {
+                        (lerp_rgb(background, accent, t * 0.14), accent)
+                    } else {
+                        (lerp_rgb((11.0, 16.0, 38.0), (36.0, 20.0, 68.0), t), (56.0, 189.0, 248.0))
+                    };
+                    lerp_rgb(base, edge, border_mix * 0.55)
                 }
             };
 
@@ -70,7 +82,16 @@ pub fn render_theme_rgba(theme: &str, size: u32) -> Vec<u8> {
                 "flat_light" => {
                     draw_orbital_emblem(px, py, inv, (255.0, 255.0, 255.0), (224.0, 242.0, 254.0))
                 }
-                _ => draw_orbital_emblem(px, py, inv, (56.0, 189.0, 248.0), (167.0, 139.0, 250.0)),
+                _ => match themed_colors {
+                    Some((_, accent, secondary)) => draw_orbital_emblem(px, py, inv, accent, secondary),
+                    None => draw_orbital_emblem(
+                        px * 0.84,
+                        py * 0.84,
+                        inv * 0.84,
+                        (83.0, 225.0, 255.0),
+                        (180.0, 151.0, 255.0),
+                    ),
+                },
             };
 
             if fg_alpha > 0.0 {
@@ -95,10 +116,10 @@ pub fn build_tao_icon(theme: &str) -> anyhow::Result<Icon> {
     Ok(Icon::from_rgba(rgba, size, size)?)
 }
 
-/// Packs 16, 32, 48, and 64 px 32-bpp DIB images into a standard Windows `.ico` binary.
+/// Packs 32-bpp DIB images for Windows tray, shortcut, and large Explorer views.
 #[allow(dead_code)]
 pub fn build_multi_size_ico(theme: &str) -> Vec<u8> {
-    let sizes = [16u32, 32, 48, 64];
+    let sizes = [16u32, 24, 32, 48, 64, 256];
     let dibs: Vec<(u32, Vec<u8>)> = sizes
         .iter()
         .map(|&sz| (sz, build_ico_dib_bytes(theme, sz)))
@@ -316,28 +337,54 @@ mod tests {
             "flat_mocha",
             "flat_solaris",
             "flat_light",
+            "aurora_drift",
+            "copper_circuit",
+            "glacier_glass",
+            "yuki_matsuri",
+            "midnight_respawn",
+            "phantom_district",
+            "orbital_relay",
+            "emberkeep",
+            "foxfire_grove",
+            "sakura_ink",
+            "graphite_studio",
+            "manga_noir",
+            "abyssal_sonar",
+            "night_train",
         ];
+        let mut distinct = std::collections::HashSet::new();
         for t in themes {
             let rgba = render_theme_rgba(t, 32);
             assert_eq!(rgba.len(), 32 * 32 * 4);
             assert!(rgba.iter().skip(3).step_by(4).any(|&a| a > 200));
+            assert!(distinct.insert(rgba), "Duplicate icon for {t}");
 
             let ico = build_multi_size_ico(t);
             assert!(ico.len() > 256);
-            assert_eq!(&ico[0..6], &[0, 0, 1, 0, 4, 0]);
+            assert_eq!(&ico[0..6], &[0, 0, 1, 0, 6, 0]);
         }
+    }
 
-        let cosmic = render_theme_rgba("aether_dark", 32);
-        let xmas = render_theme_rgba("new_year", 32);
-        assert_ne!(cosmic, xmas);
+    #[test]
+    fn shipped_icon_matches_the_default_orbital_icon() {
+        assert_eq!(
+            include_bytes!("../installer/aether.ico").as_slice(),
+            build_multi_size_ico("aether_dark"),
+        );
+    }
+
+    #[test]
+    #[ignore]
+    fn export_app_icon() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("installer/aether.ico");
+        std::fs::write(path, build_multi_size_ico("aether_dark")).unwrap();
     }
 
     #[test]
     #[ignore]
     fn export_installer_assets() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("installer");
-        let ico_bytes = build_multi_size_ico("aether_dark");
-        std::fs::write(dir.join("aether.ico"), ico_bytes).unwrap();
+        export_app_icon();
 
         let banner = build_wizard_banner_bmp(240, 459);
         std::fs::write(dir.join("wizard-banner.bmp"), banner).unwrap();

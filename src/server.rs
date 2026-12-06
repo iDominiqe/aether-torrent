@@ -15,7 +15,7 @@ use axum::{
     Json, Router,
     extract::{Path as AxumPath, State},
     http::{StatusCode, header},
-    response::{Html, IntoResponse},
+    response::{Html, IntoResponse, Response},
     routing::{get, post},
 };
 use serde::{Deserialize, Serialize};
@@ -60,7 +60,10 @@ pub fn start_server(
         .route("/", get(serve_index))
         .route("/widget", get(serve_widget))
         .route("/styles.css", get(serve_css))
+        .route("/themes.css", get(serve_themes_css))
         .route("/app.js", get(serve_js))
+        .route("/themes.js", get(serve_themes_js))
+        .route("/theme-art/{file}", get(serve_theme_art))
         .route("/api/state", get(get_state))
         .route("/api/torrent/add-magnet", post(add_magnet))
         .route("/api/torrent/pick-file", post(pick_torrent_file))
@@ -82,6 +85,7 @@ pub fn start_server(
         .route("/api/system/pick-folder", post(pick_folder))
         .route("/api/config", post(update_config))
         .route("/api/updates/check", get(check_updates))
+        .route("/api/updates/install-status", get(update_install_status))
         .with_state(state);
 
     runtime.spawn(async move {
@@ -113,6 +117,35 @@ async fn serve_js() -> impl IntoResponse {
         [(header::CONTENT_TYPE, "application/javascript; charset=utf-8")],
         include_str!("../ui/app.js"),
     )
+}
+
+async fn serve_themes_css() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
+        include_str!("../ui/themes.css"),
+    )
+}
+
+async fn serve_themes_js() -> impl IntoResponse {
+    (
+        [(
+            header::CONTENT_TYPE,
+            "application/javascript; charset=utf-8",
+        )],
+        include_str!("../ui/themes.js"),
+    )
+}
+
+async fn serve_theme_art(AxumPath(file): AxumPath<String>) -> Response {
+    let artwork = file
+        .strip_suffix(".webp")
+        .and_then(crate::themes::theme)
+        .and_then(|theme| theme.artwork);
+
+    match artwork {
+        Some(bytes) => ([(header::CONTENT_TYPE, "image/webp")], bytes).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 #[derive(Serialize)]
@@ -569,7 +602,8 @@ async fn update_config(
         || patch.gaming_upload_kbps.is_some();
 
     let updated = {
-        let mut guard = state.config.write().unwrap_or_else(|e| e.into_inner());
+        let mut current = state.config.write().unwrap_or_else(|e| e.into_inner());
+        let mut guard = current.clone();
         if let Some(dir) = patch.download_dir
             && !dir.as_os_str().is_empty()
         {
@@ -668,19 +702,19 @@ async fn update_config(
         if let Some(v) = patch.confirm_delete {
             guard.confirm_delete = v;
         }
-        guard.clone()
+        if let Err(err) = guard.save() {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(ConfigUpdateResp {
+                    ok: false,
+                    config: current.clone(),
+                    message: Some(err.user_message()),
+                }),
+            );
+        }
+        *current = guard.clone();
+        guard
     };
-
-    if let Err(err) = updated.save() {
-        return (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(ConfigUpdateResp {
-                ok: false,
-                config: updated,
-                message: Some(err.user_message()),
-            }),
-        );
-    }
 
     if speed_changed {
         let (download_bps, upload_bps) = updated.effective_limits_bps();
@@ -703,6 +737,10 @@ async fn update_config(
 
 async fn check_updates() -> Json<UpdateCheckResult> {
     Json(updater::check_for_updates().await)
+}
+
+async fn update_install_status() -> Json<updater::InstallStatus> {
+    Json(updater::install_status())
 }
 
 fn open_dir_in_explorer(path: &Path) -> Result<(), String> {

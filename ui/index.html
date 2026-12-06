@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Aether</title>
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/themes.css" />
 </head>
 <body>
   <!-- 8 invisible window resize borders for frameless window -->
@@ -18,7 +19,7 @@
   <div class="resize-corner resize-se" data-dir="SouthEast"></div>
 
   <div id="appShell" class="app-shell">
-    <canvas id="ambientCanvas" class="ambient-canvas hidden"></canvas>
+    <canvas id="ambientCanvas" class="ambient-canvas hidden" aria-hidden="true"></canvas>
 
     <!-- Top Titlebar -->
     <header id="titlebar" class="titlebar">
@@ -449,7 +450,7 @@
             </select>
           </div>
           <div>
-            <label class="field-label" data-i18n="set_theme">Theme &amp; App Icon</label>
+            <label for="setTheme" class="field-label" data-i18n="set_theme">Theme &amp; App Icon</label>
             <select id="setTheme" class="field-select">
               <option value="aether_dark" data-i18n="thm_cosmic">✦ Aether Cosmic</option>
               <option value="new_year" data-i18n="thm_newyear">❄ New Year (Festive)</option>
@@ -497,7 +498,7 @@
           <div>
             <label class="field-label" data-i18n="set_palette">Progress Stages Palette (0→50→100% / Seed)</label>
             <select id="setProgressPalette" class="field-select">
-              <option value="cosmic" data-i18n="pal_cosmic">Aether Cosmic (Violet → Blue → Cyan)</option>
+              <option value="cosmic" data-i18n="pal_cosmic">Theme defaults</option>
               <option value="warm" data-i18n="pal_warm">Supernova (Coral → Purple → Sky)</option>
               <option value="cool" data-i18n="pal_cool">Cryo Stream (Blue → Cyan → Emerald)</option>
               <option value="festive" data-i18n="pal_festive">Festive (Ruby → Gold → Emerald)</option>
@@ -622,8 +623,13 @@
             <button id="btnCheckUpdates" class="primary-btn" data-i18n="check_updates_btn">Check for Updates</button>
             <button id="btnOpenGitHub" class="ghost-btn">GitHub</button>
           </div>
-          <div id="updateStatus" class="update-status hidden"></div>
-          <a id="updateDownloadBtn" class="update-link hidden" href="#">Download Release</a>
+          <div id="updateStatus" class="update-status hidden" role="status"></div>
+          <pre id="updateNotes" class="update-notes hidden"></pre>
+          <progress id="updateProgress" class="update-progress hidden" max="100" aria-label="Update download"></progress>
+          <div class="update-row">
+            <button id="btnInstallUpdate" class="primary-btn hidden" data-i18n="install_update_btn">Download and install</button>
+            <a id="updateDownloadBtn" class="update-link hidden" href="#" data-i18n="open_release_btn">Open release</a>
+          </div>
         </div>
       </div>
     </div>
@@ -632,6 +638,7 @@
   <!-- Toast Stack -->
   <div id="toastStack" class="toast-stack"></div>
 
+  <script src="/themes.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

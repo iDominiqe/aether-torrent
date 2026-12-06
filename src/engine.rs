@@ -129,8 +129,9 @@ impl EngineHandle {
         guard.drain(..).collect()
     }
 
-    pub fn shutdown(&self) {
+    pub async fn shutdown(&self) {
         let _ = self.cmd_tx.send(EngineCommand::Shutdown);
+        self.cmd_tx.closed().await;
     }
 }
 
@@ -215,7 +216,7 @@ async fn run_session_loop(
                 if matches!(cmd, EngineCommand::Shutdown) {
                     info!("Shutting down librqbit session");
                     telemetry.bandwidth.flush();
-                    session.cancellation_token().cancel();
+                    session.stop().await;
                     break;
                 }
                 if matches!(cmd, EngineCommand::ResetBandwidthStats) {

@@ -9,6 +9,7 @@ mod geoip;
 mod icon;
 mod models;
 mod server;
+mod themes;
 mod tray;
 mod updater;
 mod window;
@@ -54,6 +55,7 @@ fn main() {
         return;
     }
 
+    updater::cleanup_update_cache();
     let config = AppConfig::load();
     let config_arc = Arc::new(RwLock::new(config.clone()));
 
@@ -63,7 +65,7 @@ fn main() {
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
-    let port = match server::start_server(&runtime, engine.clone(), Arc::clone(&config_arc), proxy) {
+    let port = match server::start_server(&runtime, engine.clone(), Arc::clone(&config_arc), proxy.clone()) {
         Ok(p) => p,
         Err(err) => {
             eprintln!("Failed to start embedded Aether server: {err}");
@@ -71,17 +73,56 @@ fn main() {
         }
     };
 
+    runtime.spawn(updater::run_automatic_checks(move |result| {
+        let version = result.latest_version.filter(|_| result.update_available);
+        proxy.send_event(UserEvent::UpdatesChecked(version)).is_ok()
+    }));
     write_instance_port(port);
 
-    if let Err(err) = window::run_gui(event_loop, port, engine.clone(), config_arc) {
-        eprintln!("Failed to launch Aether GUI: {err}");
-        show_runtime_prereq_dialog(&err.to_string());
-    }
+    let language = config_arc.read().unwrap_or_else(|e| e.into_inner()).language.clone();
+    let installer = match window::run_gui(
+        event_loop, port, engine.clone(), config_arc, runtime.handle().clone(),
+    ) {
+        Ok(installer) => installer,
+        Err(err) => {
+            eprintln!("Failed to launch Aether GUI: {err}");
+            show_runtime_prereq_dialog(&err.to_string());
+            None
+        }
+    };
 
+    let stopped = runtime.block_on(async {
+        tokio::time::timeout(Duration::from_secs(20), engine.shutdown()).await
+    });
     remove_instance_port();
-    engine.shutdown();
     runtime.shutdown_timeout(Duration::from_secs(2));
+    if let Some(installer) = installer {
+        let result = stopped
+            .map_err(|_| anyhow::anyhow!("BitTorrent session did not stop in time"))
+            .and_then(|()| installer.launch());
+        if let Err(err) = result {
+            tracing::error!(error = %err, "Could not apply Aether update");
+            show_update_launch_error(&language);
+        }
+    }
 }
+
+#[cfg(target_os = "windows")]
+fn show_update_launch_error(language: &str) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+    let message = match language {
+        "ru" => "Не удалось начать обновление. Откройте Aether и повторите попытку.",
+        "fr" => "La mise à jour n’a pas démarré. Ouvrez Aether et réessayez.",
+        _ => "The update could not start. Open Aether and try again.",
+    };
+    let message: Vec<u16> = message.encode_utf16().chain([0]).collect();
+    let title: Vec<u16> = "Aether".encode_utf16().chain([0]).collect();
+    // SAFETY: Both strings are alive and NUL-terminated for the duration of the call.
+    unsafe { MessageBoxW(std::ptr::null_mut(), message.as_ptr(), title.as_ptr(), MB_OK | MB_ICONERROR) };
+}
+
+#[cfg(not(target_os = "windows"))]
+fn show_update_launch_error(_language: &str) {}
 
 #[cfg(target_os = "windows")]
 fn show_runtime_prereq_dialog(error_detail: &str) {

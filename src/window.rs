@@ -11,6 +11,7 @@ use tao::{
     dpi::{LogicalSize, PhysicalPosition},
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoop, EventLoopProxy},
+    platform::run_return::EventLoopExtRunReturn,
     window::{ResizeDirection, Window, WindowBuilder},
 };
 use wry::{DragDropEvent, WebView, WebViewBuilder};
@@ -21,10 +22,11 @@ use crate::{
     icon,
     models::TorrentStatusKind,
     tray::{SystemTray, fmt_speed_short},
+    updater::{self, InstallPhase, PreparedInstaller},
 };
 
 /// Custom events routed from the WebView IPC / HTTP server / Tray to the native `tao` window loop.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub enum UserEvent {
     DragWindow,
     DragWidget,
@@ -32,6 +34,8 @@ pub enum UserEvent {
     ToggleMaximize,
     Close,
     QuitApp,
+    UpdateReady(PreparedInstaller),
+    UpdatesChecked(Option<String>),
     ShowWindow,
     DismissWidget,
     ToggleMiniWidget,
@@ -47,11 +51,12 @@ pub enum UserEvent {
 }
 
 pub fn run_gui(
-    event_loop: EventLoop<UserEvent>,
+    mut event_loop: EventLoop<UserEvent>,
     port: u16,
     engine: EngineHandle,
     config: Arc<RwLock<AppConfig>>,
-) -> anyhow::Result<()> {
+    runtime: tokio::runtime::Handle,
+) -> anyhow::Result<Option<PreparedInstaller>> {
     let initial_cfg = config.read().unwrap_or_else(|e| e.into_inner()).clone();
     let initial_icon = icon::build_tao_icon(&initial_cfg.theme).ok();
     let initial_bg = if initial_cfg.glass_effect {
@@ -100,6 +105,7 @@ pub fn run_gui(
     let dnd_engine = engine.clone();
 
     let url = format!("http://127.0.0.1:{port}/");
+    let ipc_url = url.clone();
     let main_webview = WebViewBuilder::new()
         .with_transparent(true)
         .with_background_color((0, 0, 0, 0))
@@ -127,6 +133,28 @@ pub fn run_gui(
                         && let Some(dir) = parse_resize_direction(dir_str)
                     {
                         let _ = ipc_proxy.send_event(UserEvent::Resize(dir));
+                    }
+                    if let Some(request) = msg.strip_prefix("install_update:")
+                        && req.uri().to_string() == ipc_url
+                        && let Some((attempt, version)) = request.split_once(':')
+                        && let Ok(attempt) = attempt.parse()
+                        && version.len() <= 64
+                        && updater::begin_install(attempt)
+                    {
+                        let proxy = ipc_proxy.clone();
+                        let version = version.to_owned();
+                        runtime.spawn(async move {
+                            match updater::prepare_update(&version).await {
+                                Ok(installer) => {
+                                    updater::set_install_status(InstallPhase::Ready);
+                                    let _ = proxy.send_event(UserEvent::UpdateReady(installer));
+                                }
+                                Err(err) => {
+                                    tracing::warn!(error = %err, "Aether update was not staged");
+                                    updater::set_install_status(InstallPhase::Failed);
+                                }
+                            }
+                        });
                     }
                 }
             }
@@ -226,7 +254,9 @@ pub fn run_gui(
     let mut last_widget_style = initial_cfg.widget_style;
     let mut tray_hint_shown = false;
 
-    event_loop.run(move |event, _, control_flow| {
+    let mut pending_installer = None;
+    let mut notified_update = None;
+    event_loop.run_return(|event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
 
         match event {
@@ -252,7 +282,6 @@ pub fn run_gui(
                         &main_window,
                         &widget_window,
                         &widget_webview,
-                        &engine,
                         &config,
                         &mut tray,
                         &mut tray_hint_shown,
@@ -344,7 +373,6 @@ pub fn run_gui(
                         &main_window,
                         &widget_window,
                         &widget_webview,
-                        &engine,
                         &config,
                         &mut tray,
                         &mut tray_hint_shown,
@@ -362,9 +390,34 @@ pub fn run_gui(
                         &mut widget_shown,
                         &last_widget_style,
                     );
-                    engine.shutdown();
                     tray.take();
                     *control_flow = ControlFlow::Exit;
+                }
+                UserEvent::UpdateReady(installer) => {
+                    pending_installer = Some(installer);
+                    tray.take();
+                    *control_flow = ControlFlow::Exit;
+                }
+                UserEvent::UpdatesChecked(version) => {
+                    let _ = main_webview.evaluate_script(
+                        "window.__refreshUpdateNotice && window.__refreshUpdateNotice();",
+                    );
+                    if let Some(version) = version
+                        && notified_update.as_ref() != Some(&version)
+                    {
+                        notified_update = Some(version.clone());
+                        if let Some(tray) = tray.as_ref()
+                            && (!main_window.is_visible() || main_window.is_minimized())
+                        {
+                            let config = config.read().unwrap_or_else(|e| e.into_inner());
+                            let message = match config.language.as_str() {
+                                "ru" => format!("Доступна Aether v{version}"),
+                                "fr" => format!("Aether v{version} est disponible"),
+                                _ => format!("Aether v{version} is available"),
+                            };
+                            tray.show_balloon("Aether", &message);
+                        }
+                    }
                 }
                 UserEvent::ShowWindow => {
                     widget_dismissed = false;
@@ -556,6 +609,7 @@ pub fn run_gui(
             _ => {}
         }
     });
+    Ok(pending_installer)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -563,7 +617,6 @@ fn handle_main_close(
     main_window: &Window,
     widget_window: &Window,
     widget_webview: &WebView,
-    engine: &EngineHandle,
     config: &Arc<RwLock<AppConfig>>,
     tray: &mut Option<SystemTray>,
     tray_hint_shown: &mut bool,
@@ -610,7 +663,6 @@ fn handle_main_close(
         }
     } else {
         set_widget_shown(widget_window, widget_webview, false, widget_shown, &style);
-        engine.shutdown();
         tray.take();
         *control_flow = ControlFlow::Exit;
     }

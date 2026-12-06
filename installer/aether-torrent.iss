@@ -1,5 +1,7 @@
 #define MyAppName "Aether"
-#define MyAppVersion "3.0.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "3.0.0"
+#endif
 #define MyAppPublisher "iDominiqe"
 #define MyAppURL "https://github.com/iDominiqe/aether-torrent"
 #define MyAppExeName "aether-torrent.exe"
@@ -37,6 +39,9 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 
 [CustomMessages]
+english.UpdateWaitFailed=Aether is still running or could not be checked. Close it and run the installer again.
+russian.UpdateWaitFailed=Aether ещё работает или его состояние не удалось проверить. Закройте приложение и запустите установщик снова.
+french.UpdateWaitFailed=Aether est toujours ouvert ou son état ne peut pas être vérifié. Fermez l’application puis relancez le programme d’installation.
 english.TaskAssocTorrent=Allow Aether to open .torrent files (Windows file association & "Open with")
 english.TaskAssocMagnet=Allow Aether to open magnet: links from browsers
 english.TaskGroupWindows=Windows permissions & integration:
@@ -152,8 +157,16 @@ Root: HKA; Subkey: "Software\Classes\AetherTorrent.Magnet\shell\open\command"; V
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait runasoriginaluser; Check: IsAetherUpdate
 
 [Code]
+function OpenProcess(Access: LongWord; InheritHandle: Boolean; ProcessId: LongWord): LongWord;
+  external 'OpenProcess@kernel32.dll stdcall';
+function WaitForSingleObject(Handle: LongWord; Milliseconds: LongWord): LongWord;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Handle: LongWord): Boolean;
+  external 'CloseHandle@kernel32.dll stdcall';
+
 var
   PrereqPage: TWizardPage;
   DownloadPage: TDownloadWizardPage;
@@ -162,6 +175,37 @@ var
   BtnRecheck, BtnMsLinks: TNewButton;
   Wv2Installed, VcInstalled: Boolean;
   Wv2Version, VcVersion: String;
+
+function UpdateProcessId: Integer;
+begin
+  Result := StrToIntDef(ExpandConstant('{param:AETHERUPDATEPID|0}'), 0);
+end;
+
+function IsAetherUpdate: Boolean;
+begin
+  Result := UpdateProcessId > 0;
+end;
+
+function InitializeSetup: Boolean;
+var
+  Parent: LongWord;
+begin
+  Result := True;
+  if not IsAetherUpdate then
+    Exit;
+
+  Parent := OpenProcess($00100000, False, UpdateProcessId);
+  if Parent = 0 then
+    Result := DLLGetLastError = 87
+  else
+  begin
+    Result := WaitForSingleObject(Parent, 60000) = 0;
+    CloseHandle(Parent);
+  end;
+
+  if not Result then
+    MsgBox(CustomMessage('UpdateWaitFailed'), mbError, MB_OK);
+end;
 
 function DetectWebView2(var VerOut: String): Boolean;
 var
@@ -431,7 +475,7 @@ var
   Wv2Exe, VcExe, VcUrl, VcName: String;
 begin
   Result := True;
-  if CurPageID = PrereqPage.ID then
+  if (CurPageID = PrereqPage.ID) and not IsAetherUpdate then
   begin
     WantWv2 := ChkWv2.Enabled and ChkWv2.Checked;
     WantVc := ChkVc.Enabled and ChkVc.Checked;

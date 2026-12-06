@@ -80,11 +80,15 @@ impl Default for AppConfig {
 impl AppConfig {
     /// Returns true if the currently selected theme has a dark palette.
     pub fn is_dark_theme(&self) -> bool {
-        self.theme != "flat_light"
+        crate::themes::theme(&self.theme).map_or(self.theme != "flat_light", |theme| theme.dark)
     }
 
     /// Solid fallback background RGBA matching the selected theme (prevents white resize flicker).
     pub fn theme_solid_bg(&self) -> (u8, u8, u8, u8) {
+        if let Some(theme) = crate::themes::theme(&self.theme) {
+            let (r, g, b) = theme.background;
+            return (r, g, b, 255);
+        }
         match self.theme.as_str() {
             "new_year" => (8, 20, 24, 255),
             "flat_nord" => (30, 34, 42, 255),
@@ -210,6 +214,11 @@ pub fn geoip_cache_path() -> Option<PathBuf> {
 pub fn bandwidth_stats_path() -> Option<PathBuf> {
     ProjectDirs::from("io", "aether", "AetherTorrent")
         .map(|dirs| dirs.data_local_dir().join("bandwidth_stats.json"))
+}
+
+pub fn update_cache_dir() -> Option<PathBuf> {
+    ProjectDirs::from("io", "aether", "AetherTorrent")
+        .map(|dirs| dirs.cache_dir().join("updates"))
 }
 
 /// Resolves the single-instance lock/port file path so `.torrent` / `magnet:` launches activate the running tray instance.
