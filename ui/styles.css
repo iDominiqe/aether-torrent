@@ -635,7 +635,10 @@ body.is-maximized .resize-corner {
   gap: 5px;
 }
 
-.theme-select-wrap {
+.lang-theme-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   padding: 0 4px 4px;
 }
 
@@ -1464,6 +1467,64 @@ body.is-maximized .resize-corner {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* Bandwidth Usage Tab */
+.bw-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: 14px;
+}
+
+.bw-cards {
+  flex: 0 0 38%;
+  min-width: 248px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bw-card {
+  border-radius: 10px;
+  background: var(--bg-row);
+  border: 1px solid var(--border-subtle);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.bw-card-accent {
+  border-color: var(--border-bright);
+  background: var(--bg-row-selected);
+}
+
+.bw-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.bw-total {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bw-split {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bw-chart-box {
+  flex: 1 1 62%;
+  min-width: 0;
 }
 
 .files-list {

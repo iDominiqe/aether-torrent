@@ -35,6 +35,8 @@ pub enum UserEvent {
     ShowWindow,
     DismissWidget,
     ToggleMiniWidget,
+    SetIslandExpanded(bool),
+    CycleWidgetStyle,
     SyncTrayTooltip,
     Resize(ResizeDirection),
     ApplyThemeAndGlass,
@@ -69,26 +71,28 @@ pub fn run_gui(
         .build(&event_loop)?;
 
     suppress_native_caption_buttons(&main_window);
-    apply_window_effects(&main_window, &initial_cfg, true);
+    apply_main_window_effects(&main_window, &initial_cfg);
 
+    let (w_init, h_init) = widget_logical_size(&initial_cfg.widget_style, false);
     let widget_builder = WindowBuilder::new()
-        .with_title("Aether Статистика")
-        .with_inner_size(LogicalSize::new(308.0, 114.0))
+        .with_title("Aether HUD")
+        .with_inner_size(LogicalSize::new(w_init, h_init))
         .with_resizable(false)
         .with_maximizable(false)
         .with_decorations(false)
         .with_transparent(true)
         .with_always_on_top(true)
         .with_visible(false)
-        .with_background_color(initial_bg);
+        .with_background_color((0, 0, 0, 0));
 
     #[cfg(target_os = "windows")]
-    let widget_builder = widget_builder.with_skip_taskbar(true);
+    let widget_builder = widget_builder
+        .with_skip_taskbar(true)
+        .with_undecorated_shadow(false);
 
     let widget_window = widget_builder.build(&event_loop)?;
-    suppress_native_caption_buttons(&widget_window);
-    apply_window_effects(&widget_window, &initial_cfg, false);
-    position_widget_bottom_right(&widget_window);
+    apply_widget_effects(&widget_window, &initial_cfg);
+    position_widget(&widget_window, &initial_cfg.widget_style);
 
     let proxy: EventLoopProxy<UserEvent> = event_loop.create_proxy();
     let ipc_proxy = proxy.clone();
@@ -153,9 +157,9 @@ pub fn run_gui(
                             let fname = path
                                 .file_name()
                                 .and_then(|n| n.to_str())
-                                .unwrap_or("файл");
+                                .unwrap_or("file");
                             dnd_engine.push_toast(
-                                format!("«{fname}» не является .torrent файлом"),
+                                format!("«{fname}» is not a .torrent file"),
                                 true,
                             );
                         }
@@ -186,6 +190,15 @@ pub fn run_gui(
             "widget_gaming" => {
                 let _ = widget_ipc_proxy.send_event(UserEvent::ToggleGamingMode);
             }
+            "widget_expand" => {
+                let _ = widget_ipc_proxy.send_event(UserEvent::SetIslandExpanded(true));
+            }
+            "widget_collapse" => {
+                let _ = widget_ipc_proxy.send_event(UserEvent::SetIslandExpanded(false));
+            }
+            "widget_cycle_style" => {
+                let _ = widget_ipc_proxy.send_event(UserEvent::CycleWidgetStyle);
+            }
             _ => {}
         })
         .build(&widget_window)?;
@@ -209,6 +222,8 @@ pub fn run_gui(
     let mut was_minimized = main_window.is_minimized();
     let mut widget_shown = false;
     let mut widget_dismissed = false;
+    let mut island_expanded = false;
+    let mut last_widget_style = initial_cfg.widget_style;
     let mut tray_hint_shown = false;
 
     event_loop.run(move |event, _, control_flow| {
@@ -222,7 +237,14 @@ pub fn run_gui(
             } => {
                 if window_id == widget_id {
                     widget_dismissed = true;
-                    set_widget_shown(&widget_window, &widget_webview, false, &mut widget_shown);
+                    island_expanded = false;
+                    set_widget_shown(
+                        &widget_window,
+                        &widget_webview,
+                        false,
+                        &mut widget_shown,
+                        &last_widget_style,
+                    );
                     return;
                 }
                 if window_id == main_id {
@@ -236,6 +258,7 @@ pub fn run_gui(
                         &mut tray_hint_shown,
                         &mut widget_shown,
                         &mut widget_dismissed,
+                        &mut island_expanded,
                         control_flow,
                     );
                 }
@@ -261,17 +284,31 @@ pub fn run_gui(
                 let is_min = main_window.is_minimized();
                 if is_min && !was_minimized {
                     was_minimized = true;
-                    let show_hud = config
-                        .read()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .show_mini_widget;
+                    island_expanded = false;
+                    let (show_hud, style) = {
+                        let g = config.read().unwrap_or_else(|e| e.into_inner());
+                        (g.show_mini_widget, g.widget_style.clone())
+                    };
                     if show_hud && !widget_dismissed {
-                        set_widget_shown(&widget_window, &widget_webview, true, &mut widget_shown);
+                        set_widget_shown(
+                            &widget_window,
+                            &widget_webview,
+                            true,
+                            &mut widget_shown,
+                            &style,
+                        );
                     }
                 } else if !is_min && was_minimized && main_window.is_visible() {
                     was_minimized = false;
                     widget_dismissed = false;
-                    set_widget_shown(&widget_window, &widget_webview, false, &mut widget_shown);
+                    island_expanded = false;
+                    set_widget_shown(
+                        &widget_window,
+                        &widget_webview,
+                        false,
+                        &mut widget_shown,
+                        &last_widget_style,
+                    );
                 }
             }
             Event::UserEvent(user_ev) => match user_ev {
@@ -284,12 +321,19 @@ pub fn run_gui(
                 UserEvent::Minimize => {
                     main_window.set_minimized(true);
                     was_minimized = true;
-                    let show_hud = config
-                        .read()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .show_mini_widget;
+                    island_expanded = false;
+                    let (show_hud, style) = {
+                        let g = config.read().unwrap_or_else(|e| e.into_inner());
+                        (g.show_mini_widget, g.widget_style.clone())
+                    };
                     if show_hud && !widget_dismissed {
-                        set_widget_shown(&widget_window, &widget_webview, true, &mut widget_shown);
+                        set_widget_shown(
+                            &widget_window,
+                            &widget_webview,
+                            true,
+                            &mut widget_shown,
+                            &style,
+                        );
                     }
                 }
                 UserEvent::ToggleMaximize => {
@@ -306,11 +350,18 @@ pub fn run_gui(
                         &mut tray_hint_shown,
                         &mut widget_shown,
                         &mut widget_dismissed,
+                        &mut island_expanded,
                         control_flow,
                     );
                 }
                 UserEvent::QuitApp => {
-                    set_widget_shown(&widget_window, &widget_webview, false, &mut widget_shown);
+                    set_widget_shown(
+                        &widget_window,
+                        &widget_webview,
+                        false,
+                        &mut widget_shown,
+                        &last_widget_style,
+                    );
                     engine.shutdown();
                     tray.take();
                     *control_flow = ControlFlow::Exit;
@@ -318,7 +369,14 @@ pub fn run_gui(
                 UserEvent::ShowWindow => {
                     widget_dismissed = false;
                     was_minimized = false;
-                    set_widget_shown(&widget_window, &widget_webview, false, &mut widget_shown);
+                    island_expanded = false;
+                    set_widget_shown(
+                        &widget_window,
+                        &widget_webview,
+                        false,
+                        &mut widget_shown,
+                        &last_widget_style,
+                    );
                     main_window.set_visible(true);
                     main_window.set_minimized(false);
                     main_window.set_focus();
@@ -326,16 +384,24 @@ pub fn run_gui(
                 }
                 UserEvent::DismissWidget => {
                     widget_dismissed = true;
-                    set_widget_shown(&widget_window, &widget_webview, false, &mut widget_shown);
+                    island_expanded = false;
+                    set_widget_shown(
+                        &widget_window,
+                        &widget_webview,
+                        false,
+                        &mut widget_shown,
+                        &last_widget_style,
+                    );
                 }
                 UserEvent::ToggleMiniWidget => {
-                    let new_enabled = {
+                    let (new_enabled, style) = {
                         let mut guard = config.write().unwrap_or_else(|e| e.into_inner());
                         guard.show_mini_widget = !guard.show_mini_widget;
                         let _ = guard.save();
-                        guard.show_mini_widget
+                        (guard.show_mini_widget, guard.widget_style.clone())
                     };
                     widget_dismissed = !new_enabled;
+                    island_expanded = false;
                     let is_hidden_or_min = was_minimized || !main_window.is_visible();
                     if is_hidden_or_min {
                         set_widget_shown(
@@ -343,19 +409,54 @@ pub fn run_gui(
                             &widget_webview,
                             new_enabled,
                             &mut widget_shown,
+                            &style,
                         );
                     }
-                    engine.push_toast(
-                        if new_enabled {
-                            "Мини-виджет статистики справа внизу включён"
-                        } else {
-                            "Мини-виджет статистики отключён"
-                        },
-                        false,
+                }
+                UserEvent::SetIslandExpanded(expanded) => {
+                    let style = config
+                        .read()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .widget_style
+                        .clone();
+                    if style == "island" && island_expanded != expanded {
+                        island_expanded = expanded;
+                        resize_island_preserving_center(&widget_window, expanded);
+                    }
+                }
+                UserEvent::CycleWidgetStyle => {
+                    let (cfg, next_style) = {
+                        let mut guard = config.write().unwrap_or_else(|e| e.into_inner());
+                        let next = match guard.widget_style.as_str() {
+                            "island" => "corner_card",
+                            "corner_card" => "cyber_bar",
+                            "cyber_bar" => "orb",
+                            _ => "island",
+                        };
+                        guard.widget_style = next.to_string();
+                        guard.show_mini_widget = true;
+                        let _ = guard.save();
+                        (guard.clone(), guard.widget_style.clone())
+                    };
+                    last_widget_style = next_style.clone();
+                    island_expanded = false;
+                    widget_dismissed = false;
+                    apply_widget_effects(&widget_window, &cfg);
+                    let (w, h) = widget_logical_size(&next_style, false);
+                    widget_window.set_inner_size(LogicalSize::new(w, h));
+                    position_widget(&widget_window, &next_style);
+                    let js = format!(
+                        "window.__setWidgetStyle && window.__setWidgetStyle(\"{next_style}\");"
                     );
+                    let _ = widget_webview.evaluate_script(&js);
                 }
                 UserEvent::SyncTrayTooltip => {
                     if let Some(t) = tray.as_ref() {
+                        let lang = config
+                            .read()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .language
+                            .clone();
                         let snap = engine.snapshot();
                         let active_count = snap
                             .torrents
@@ -369,12 +470,21 @@ pub fn run_gui(
                                 )
                             })
                             .count();
-                        let down = fmt_speed_short(snap.total_download_bps);
-                        let up = fmt_speed_short(snap.total_upload_bps);
-                        let tip = if active_count > 0 {
-                            format!("Aether — ↓ {down} · ↑ {up} (Активно: {active_count})")
-                        } else {
-                            "Aether — Эфир свободен (0 Б/с)".to_string()
+                        let down = fmt_speed_short(snap.total_download_bps, &lang);
+                        let up = fmt_speed_short(snap.total_upload_bps, &lang);
+                        let tip = match (lang.as_str(), active_count > 0) {
+                            ("ru", true) => {
+                                format!("Aether — ↓ {down} · ↑ {up} (Активно: {active_count})")
+                            }
+                            ("ru", false) => "Aether — Эфир свободен (0 Б/с)".to_string(),
+                            ("fr", true) => {
+                                format!("Aether — ↓ {down} · ↑ {up} (Actifs : {active_count})")
+                            }
+                            ("fr", false) => "Aether — En attente (0 o/s)".to_string(),
+                            (_, true) => {
+                                format!("Aether — ↓ {down} · ↑ {up} (Active: {active_count})")
+                            }
+                            (_, false) => "Aether — Idle (0 B/s)".to_string(),
                         };
                         t.update_tooltip(&tip);
                     }
@@ -386,14 +496,21 @@ pub fn run_gui(
                 }
                 UserEvent::ApplyThemeAndGlass => {
                     let cfg = config.read().unwrap_or_else(|e| e.into_inner()).clone();
-                    apply_window_effects(&main_window, &cfg, true);
-                    apply_window_effects(&widget_window, &cfg, false);
+                    apply_main_window_effects(&main_window, &cfg);
+                    apply_widget_effects(&widget_window, &cfg);
+                    if cfg.widget_style != last_widget_style {
+                        last_widget_style = cfg.widget_style.clone();
+                        island_expanded = false;
+                        let (w, h) = widget_logical_size(&cfg.widget_style, false);
+                        widget_window.set_inner_size(LogicalSize::new(w, h));
+                        position_widget(&widget_window, &cfg.widget_style);
+                    }
                     if let Some(t) = tray.as_mut() {
                         t.update_theme_icon(&cfg.theme);
                     }
                 }
                 UserEvent::ToggleGamingMode => {
-                    let (new_profile, dl, ul) = {
+                    let (new_profile, lang, dl, ul) = {
                         let mut guard = config.write().unwrap_or_else(|e| e.into_inner());
                         guard.speed_profile = if guard.speed_profile == "gaming" {
                             "unlimited".to_string()
@@ -402,20 +519,21 @@ pub fn run_gui(
                         };
                         let _ = guard.save();
                         let (dl, ul) = guard.effective_limits_bps();
-                        (guard.speed_profile.clone(), dl, ul)
+                        (guard.speed_profile.clone(), guard.language.clone(), dl, ul)
                     };
                     engine.send(EngineCommand::SetSpeedLimits {
                         download_bps: dl,
                         upload_bps: ul,
                     });
-                    if new_profile == "gaming" {
-                        engine.push_toast(
-                            "Игровой режим включён (лимит скорости для стабильного пинга)",
-                            false,
-                        );
-                    } else {
-                        engine.push_toast("Игровой режим выключен — ограничения сняты", false);
-                    }
+                    let msg = match (lang.as_str(), new_profile == "gaming") {
+                        ("ru", true) => "Игровой режим включён (лимит скорости для стабильного пинга)",
+                        ("ru", false) => "Игровой режим выключен — ограничения сняты",
+                        ("fr", true) => "Mode Jeu activé (limitation de bande passante pour ping stable)",
+                        ("fr", false) => "Mode Jeu désactivé — limites supprimées",
+                        (_, true) => "Gaming Mode enabled (low-ping bandwidth cap active)",
+                        (_, false) => "Gaming Mode disabled — speed limits cleared",
+                    };
+                    engine.push_toast(msg, false);
                 }
                 UserEvent::PauseAll => {
                     engine.send(EngineCommand::PauseAll);
@@ -451,32 +569,65 @@ fn handle_main_close(
     tray_hint_shown: &mut bool,
     widget_shown: &mut bool,
     widget_dismissed: &mut bool,
+    island_expanded: &mut bool,
     control_flow: &mut ControlFlow,
 ) {
-    let (close_to_tray, show_mini_widget) = {
+    let (close_to_tray, show_mini_widget, style, lang) = {
         let guard = config.read().unwrap_or_else(|e| e.into_inner());
-        (guard.close_to_tray, guard.show_mini_widget)
+        (
+            guard.close_to_tray,
+            guard.show_mini_widget,
+            guard.widget_style.clone(),
+            guard.language.clone(),
+        )
     };
     if close_to_tray {
         main_window.set_visible(false);
         *widget_dismissed = false;
+        *island_expanded = false;
         if show_mini_widget {
-            set_widget_shown(widget_window, widget_webview, true, widget_shown);
+            set_widget_shown(widget_window, widget_webview, true, widget_shown, &style);
         }
         if !*tray_hint_shown {
             *tray_hint_shown = true;
             if let Some(t) = tray.as_ref() {
-                t.show_balloon(
-                    "Aether работает в фоне",
-                    "Загрузки продолжаются. Нажмите на значок в трее, чтобы открыть окно.",
-                );
+                let (title, body) = match lang.as_str() {
+                    "ru" => (
+                        "Aether работает в фоне",
+                        "Загрузки продолжаются. Нажмите на значок в трее, чтобы открыть окно.",
+                    ),
+                    "fr" => (
+                        "Aether fonctionne en arrière-plan",
+                        "Les téléchargements continuent. Cliquez sur l'icône pour rouvrir.",
+                    ),
+                    _ => (
+                        "Aether is running in background",
+                        "Transfers continue smoothly. Click the tray icon to restore.",
+                    ),
+                };
+                t.show_balloon(title, body);
             }
         }
     } else {
-        set_widget_shown(widget_window, widget_webview, false, widget_shown);
+        set_widget_shown(widget_window, widget_webview, false, widget_shown, &style);
         engine.shutdown();
         tray.take();
         *control_flow = ControlFlow::Exit;
+    }
+}
+
+fn widget_logical_size(style: &str, expanded: bool) -> (f64, f64) {
+    match style {
+        "island" => {
+            if expanded {
+                (368.0, 120.0)
+            } else {
+                (248.0, 42.0)
+            }
+        }
+        "cyber_bar" => (296.0, 44.0),
+        "orb" => (96.0, 96.0),
+        _ => (312.0, 118.0), // "corner_card"
     }
 }
 
@@ -485,14 +636,17 @@ fn set_widget_shown(
     widget_webview: &WebView,
     shown: bool,
     current_shown: &mut bool,
+    style: &str,
 ) {
     if shown {
+        let (w, h) = widget_logical_size(style, false);
+        widget_window.set_inner_size(LogicalSize::new(w, h));
         if !*current_shown {
-            position_widget_bottom_right(widget_window);
+            position_widget(widget_window, style);
         }
         #[cfg(target_os = "windows")]
         if let Some(hwnd) = win32_hwnd(widget_window) {
-            // SAFETY: Shows the corner HUD window without stealing focus from the foreground app.
+            // SAFETY: Shows widget without stealing foreground focus.
             unsafe {
                 windows_sys::Win32::UI::WindowsAndMessaging::ShowWindow(
                     hwnd,
@@ -520,7 +674,7 @@ fn set_widget_shown(
     }
 }
 
-fn position_widget_bottom_right(widget_window: &Window) {
+fn position_widget(widget_window: &Window, style: &str) {
     #[cfg(target_os = "windows")]
     {
         let mut rect = windows_sys::Win32::Foundation::RECT::default();
@@ -535,14 +689,44 @@ fn position_widget_bottom_right(widget_window: &Window) {
         };
         if ok != 0 {
             let size = widget_window.outer_size();
-            let margin = (14.0 * widget_window.scale_factor()).round() as i32;
-            let x = (rect.right - size.width as i32 - margin).max(rect.left + margin);
-            let y = (rect.bottom - size.height as i32 - margin).max(rect.top + margin);
+            let scale = widget_window.scale_factor();
+            let (x, y) = if style == "island" {
+                let top_margin = (10.0 * scale).round() as i32;
+                let center_x = (rect.left + rect.right) / 2;
+                (
+                    (center_x - size.width as i32 / 2).max(rect.left + 8),
+                    rect.top + top_margin,
+                )
+            } else {
+                let margin = if style == "orb" {
+                    (18.0 * scale).round() as i32
+                } else {
+                    (14.0 * scale).round() as i32
+                };
+                (
+                    (rect.right - size.width as i32 - margin).max(rect.left + margin),
+                    (rect.bottom - size.height as i32 - margin).max(rect.top + margin),
+                )
+            };
             widget_window.set_outer_position(PhysicalPosition::new(x, y));
         }
     }
     #[cfg(not(target_os = "windows"))]
-    let _ = PhysicalPosition::new(0, 0);
+    let _ = (PhysicalPosition::new(0, 0), style);
+}
+
+fn resize_island_preserving_center(widget_window: &Window, expanded: bool) {
+    let old_pos = widget_window.outer_position().ok();
+    let old_size = widget_window.outer_size();
+    let (w, h) = widget_logical_size("island", expanded);
+    widget_window.set_inner_size(LogicalSize::new(w, h));
+    let new_size = widget_window.outer_size();
+
+    if let Some(pos) = old_pos {
+        let center_x = pos.x + (old_size.width as i32) / 2;
+        let new_x = center_x - (new_size.width as i32) / 2;
+        widget_window.set_outer_position(PhysicalPosition::new(new_x.max(4), pos.y));
+    }
 }
 
 fn parse_resize_direction(s: &str) -> Option<ResizeDirection> {
@@ -570,8 +754,7 @@ fn win32_hwnd(window: &Window) -> Option<windows_sys::Win32::Foundation::HWND> {
     }
 }
 
-/// Suppresses native Win32 caption glyphs (`— □ ✕`) that Windows DWM otherwise paints
-/// underneath WebView2 custom titlebar buttons on undecorated `tao` windows.
+/// Suppresses native Win32 caption glyphs (`— □ ✕`) underneath WebView2 custom titlebar buttons.
 fn suppress_native_caption_buttons(window: &Window) {
     #[cfg(target_os = "windows")]
     if let Some(hwnd) = win32_hwnd(window) {
@@ -651,16 +834,14 @@ fn set_window_corner_preference(window: &Window, maximized: bool) {
     let _ = (window, maximized);
 }
 
-fn apply_window_effects(window: &Window, config: &AppConfig, set_taskbar_icon: bool) {
+fn apply_main_window_effects(window: &Window, config: &AppConfig) {
     suppress_native_caption_buttons(window);
     window.set_background_color(Some(if config.glass_effect {
         (0, 0, 0, 0)
     } else {
         config.theme_solid_bg()
     }));
-    if set_taskbar_icon {
-        window.set_window_icon(icon::build_tao_icon(&config.theme).ok());
-    }
+    window.set_window_icon(icon::build_tao_icon(&config.theme).ok());
 
     #[cfg(target_os = "windows")]
     {
@@ -690,7 +871,7 @@ fn apply_window_effects(window: &Window, config: &AppConfig, set_taskbar_icon: b
                     cyBottomHeight: 0,
                 }
             };
-            // SAFETY: Extends or clears DWM client frame across whole HWND so resize never reveals white GDI tiles.
+            // SAFETY: Extends DWM frame into client area across full HWND so resizing shows zero white tiles.
             unsafe {
                 let _ = windows_sys::Win32::Graphics::Dwm::DwmExtendFrameIntoClientArea(
                     hwnd, &margins,
@@ -708,6 +889,53 @@ fn apply_window_effects(window: &Window, config: &AppConfig, set_taskbar_icon: b
                 set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_NONE);
             }
             let _ = window_vibrancy::clear_mica(window);
+        }
+    }
+}
+
+fn apply_widget_effects(widget_window: &Window, config: &AppConfig) {
+    suppress_native_caption_buttons(widget_window);
+    let shaped = matches!(config.widget_style.as_str(), "island" | "orb");
+    widget_window.set_background_color(Some((0, 0, 0, 0)));
+
+    #[cfg(target_os = "windows")]
+    if let Some(hwnd) = win32_hwnd(widget_window) {
+        const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
+        const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
+        const DWMWA_SYSTEMBACKDROP_TYPE: u32 = 38;
+        const DWMWCP_DONOTROUND: i32 = 1;
+        const DWMWCP_ROUND: i32 = 2;
+        const DWMSBT_NONE: i32 = 1;
+        const DWMSBT_TRANSIENTWINDOW: i32 = 3;
+
+        let is_dark = config.is_dark_theme();
+        set_dwm_attr(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, i32::from(is_dark));
+
+        let margins = windows_sys::Win32::UI::Controls::MARGINS {
+            cxLeftWidth: -1,
+            cxRightWidth: -1,
+            cyTopHeight: -1,
+            cyBottomHeight: -1,
+        };
+        // SAFETY: Keeps widget HWND layered with full alpha transparency for arbitrary pill/circle CSS shapes.
+        unsafe {
+            let _ =
+                windows_sys::Win32::Graphics::Dwm::DwmExtendFrameIntoClientArea(hwnd, &margins);
+        }
+
+        if shaped {
+            set_dwm_attr(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND);
+            set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_NONE);
+            let _ = window_vibrancy::clear_mica(widget_window);
+        } else {
+            set_dwm_attr(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND);
+            if config.glass_effect {
+                let _ = window_vibrancy::apply_mica(widget_window, Some(is_dark));
+                set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_TRANSIENTWINDOW);
+            } else {
+                set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_NONE);
+                let _ = window_vibrancy::clear_mica(widget_window);
+            }
         }
     }
 }

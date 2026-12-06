@@ -142,6 +142,28 @@ pub struct TorrentItemView {
     pub speed_history: Vec<SpeedPoint>,
 }
 
+/// Single daily bandwidth entry for the 30-day usage chart.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct DailyBandwidthPoint {
+    pub date: String,
+    pub down_bytes: u64,
+    pub up_bytes: u64,
+}
+
+/// Aggregated traffic metrics across Today, Week (7d), Month (30d), and All-Time.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct BandwidthSummaryView {
+    pub today_down_bytes: u64,
+    pub today_up_bytes: u64,
+    pub week_down_bytes: u64,
+    pub week_up_bytes: u64,
+    pub month_down_bytes: u64,
+    pub month_up_bytes: u64,
+    pub all_time_down_bytes: u64,
+    pub all_time_up_bytes: u64,
+    pub daily_series: Vec<DailyBandwidthPoint>,
+}
+
 /// Snapshot of the whole BitTorrent session.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct EngineSnapshot {
@@ -159,6 +181,7 @@ pub struct EngineSnapshot {
     pub speed_history: Vec<SpeedPoint>,
     pub all_peers: Vec<PeerItemView>,
     pub all_countries: Vec<CountryTrafficView>,
+    pub bandwidth: BandwidthSummaryView,
 }
 
 /// Transient toast notification queued for the frontend.

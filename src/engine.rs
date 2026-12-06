@@ -17,6 +17,7 @@ use tokio::sync::{mpsc, watch};
 use tracing::{error, info, warn};
 
 use crate::{
+    bandwidth::BandwidthTracker,
     config::{AppConfig, session_persistence_dir},
     error::AppError,
     geoip::GeoIpResolver,
@@ -65,6 +66,7 @@ pub enum EngineCommand {
     },
     PauseAll,
     ResumeAll,
+    ResetBandwidthStats,
     Shutdown,
 }
 
@@ -134,6 +136,8 @@ impl EngineHandle {
 
 struct TelemetryState {
     started_at: Instant,
+    last_bw_flush: Instant,
+    bandwidth: BandwidthTracker,
     prev_peers: HashMap<(usize, String), (u64, u64, Instant)>,
     peer_ema_speeds: HashMap<(usize, String), (f64, f64)>,
     prev_torrent_bytes: HashMap<usize, (u64, u64, Instant)>,
@@ -144,8 +148,11 @@ struct TelemetryState {
 
 impl TelemetryState {
     fn new() -> Self {
+        let now = Instant::now();
         Self {
-            started_at: Instant::now(),
+            started_at: now,
+            last_bw_flush: now,
+            bandwidth: BandwidthTracker::load(),
             prev_peers: HashMap::new(),
             peer_ema_speeds: HashMap::new(),
             prev_torrent_bytes: HashMap::new(),
@@ -207,8 +214,15 @@ async fn run_session_loop(
                 };
                 if matches!(cmd, EngineCommand::Shutdown) {
                     info!("Shutting down librqbit session");
+                    telemetry.bandwidth.flush();
                     session.cancellation_token().cancel();
                     break;
+                }
+                if matches!(cmd, EngineCommand::ResetBandwidthStats) {
+                    telemetry.bandwidth.reset();
+                    let snap = build_snapshot(&session, &config, &geoip, &mut telemetry, false);
+                    let _ = snapshot_tx.send(snap);
+                    continue;
                 }
                 handle_command(&session, cmd, &toasts).await;
                 let snap = build_snapshot(&session, &config, &geoip, &mut telemetry, false);
@@ -437,7 +451,7 @@ async fn handle_command(
             }
             queue_toast(toasts, "Все загрузки возобновлены".to_string(), false);
         }
-        EngineCommand::Shutdown => {}
+        EngineCommand::ResetBandwidthStats | EngineCommand::Shutdown => {}
     }
 }
 
@@ -636,6 +650,8 @@ fn build_snapshot(
 
     let mut all_peers = Vec::new();
     let mut torrents = Vec::with_capacity(raw_torrents.len());
+    let mut tick_down_delta = 0u64;
+    let mut tick_up_delta = 0u64;
 
     for (mut item, raw_peers) in raw_torrents {
         active_torrent_ids.insert(item.id);
@@ -652,12 +668,13 @@ fn build_snapshot(
 
             let (inst_down, inst_up) =
                 if let Some((prev_down, prev_up, prev_time)) = telemetry.prev_peers.get(&key) {
+                    let dd = raw.fetched_bytes.saturating_sub(*prev_down);
+                    let ud = raw.uploaded_bytes.saturating_sub(*prev_up);
+                    tick_down_delta = tick_down_delta.saturating_add(dd);
+                    tick_up_delta = tick_up_delta.saturating_add(ud);
                     let dt = now.duration_since(*prev_time).as_secs_f64();
                     if dt > 0.02 {
-                        (
-                            raw.fetched_bytes.saturating_sub(*prev_down) as f64 / dt,
-                            raw.uploaded_bytes.saturating_sub(*prev_up) as f64 / dt,
-                        )
+                        (dd as f64 / dt, ud as f64 / dt)
                     } else {
                         (0.0, 0.0)
                     }
@@ -848,6 +865,11 @@ fn build_snapshot(
             .then_with(|| b.fetched_bytes.cmp(&a.fetched_bytes))
     });
     let all_countries = aggregate_countries(&all_peers);
+    telemetry.bandwidth.record_delta(tick_down_delta, tick_up_delta);
+    if now.duration_since(telemetry.last_bw_flush) >= Duration::from_secs(12) {
+        telemetry.bandwidth.flush();
+        telemetry.last_bw_flush = now;
+    }
 
     EngineSnapshot {
         ready: true,
@@ -872,6 +894,7 @@ fn build_snapshot(
         speed_history: telemetry.global_history.iter().copied().collect(),
         all_peers,
         all_countries,
+        bandwidth: telemetry.bandwidth.summary(),
     }
 }
 

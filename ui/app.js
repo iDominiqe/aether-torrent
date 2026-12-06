@@ -20,15 +20,271 @@
     default: `<svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(-28 12 12)" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="7.2" ry="4.5" transform="rotate(34 12 12)" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.3"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>`,
   };
 
+  const I18N = {
+    en: {
+      units: ["B", "KB", "MB", "GB", "TB"],
+      per_sec: "/s",
+      add_file: "+ File", add_file_tip: "Open .torrent files",
+      add_magnet: "+ Magnet", add_magnet_tip: "Add magnet link or URL",
+      paste_btn: "Paste", paste_btn_tip: "Paste magnet from clipboard (Ctrl+V)",
+      search_placeholder: "Search torrents...",
+      gaming_btn: "Gaming", gaming_tip: "Gaming Mode — prioritize low ping and cap speed",
+      speed_badge_tip: "Configure speed limits",
+      win_min: "Minimize", win_max: "Maximize", win_restore: "Restore", win_close: "Minimize to tray / Exit",
+      sec_overview: "OVERVIEW", flt_all: "All", flt_active: "Active", flt_completed: "Completed", flt_paused: "Paused", flt_error: "Errors",
+      sec_explorer: "EXPLORER", downloads_dir: "Downloads", open_downloads_tip: "Open downloads folder", change_short: "Edit",
+      sec_system: "STYLE & SYSTEM", theme_select_tip: "Theme & App Icon",
+      thm_cosmic: "✦ Aether Cosmic", thm_newyear: "❄ New Year", thm_nord: "▪ Nordic Flat", thm_mocha: "▪ Mocha Flat", thm_solaris: "▪ Solaris Flat", thm_light: "▪ Daylight Flat",
+      transparency: "Transparency", opacity_label: "Density",
+      nav_settings: "Settings", nav_about: "About", nav_quit: "Quit", quit_tip: "Completely exit Aether",
+      col_name: "NAME", col_progress: "PROGRESS", col_speed: "SPEED", col_size: "SIZE", col_eta: "ETA", col_seeds_peers: "SEEDS / PEERS",
+      empty_title: "Aether is idle — no transfers", empty_starting: "Starting BitTorrent session...",
+      empty_desc: "Drop a .torrent file directly into this window, add via top bar, or paste a magnet link (Ctrl+V).",
+      empty_open_file: "Open .torrent", empty_add_magnet: "Add Magnet",
+      tab_speed: "Speed & Visuals", tab_peers: "Countries & IP", tab_bandwidth: "Bandwidth Usage", tab_files: "Files", tab_info: "Details",
+      all_torrents_btn: "All Torrents",
+      pane_signals: "AETHER SIGNALS", viz_strings: "Strings", viz_nodes: "Nodes", viz_aurora: "Aurora", viz_harmonic: "Waves", viz_spline: "Spline",
+      lbl_download_short: "DOWNLOAD ↓", lbl_upload_short: "UPLOAD ↑",
+      kpi_header: "DOWNLOAD / UPLOAD PER SEC", kpi_seeds: "Seeds", kpi_ratio: "Ratio", kpi_downloaded: "Downloaded", kpi_uploaded: "Uploaded", kpi_peers_countries: "Peers / Countries", kpi_limit: "Limit", kpi_eta: "Remaining",
+      unlimited: "Unlimited", limit_tag: "Capped",
+      pane_peer_flows: "PEER TRAFFIC & COUNTRY TOPOLOGY", mode_hub: "Nodes (PC Center)", mode_sankey: "Sankey Flow", mode_ip: "By IP",
+      sankey_empty: "No active peer connections yet — country flows animate automatically during downloads or seeding.",
+      pane_bw_usage: "BANDWIDTH USAGE ANALYTICS", bw_7d: "7 Days", bw_30d: "30 Days", bw_reset: "Reset Stats",
+      bw_today: "Today (24h)", bw_week: "Last 7 Days (Week)", bw_month: "Last 30 Days (Month)", bw_all: "All Time",
+      bw_reset_done: "Bandwidth statistics cleared",
+      files_select_all: "Select All", files_clear_all: "Unselect All",
+      drop_hint: "Drop .torrent file to add to Aether",
+      modal_magnet_title: "Add Magnet Link or URL", modal_magnet_label: "Magnet Link, HTTP(S) URL or 40-char InfoHash",
+      save_folder: "Save Folder", browse_btn: "Browse...", start_paused: "Add in paused state", cancel_btn: "Cancel", add_btn: "Add",
+      modal_delete_title: "Remove Torrent", delete_with_files: "Also delete downloaded files from disk",
+      delete_warn: "Warning: files on disk will be permanently deleted.", delete_btn: "Delete",
+      modal_settings_title: "Aether Settings", default_download_folder: "Default Download Folder",
+      set_sec_appearance: "Language, Theme & Desktop Widget", set_language: "Language", set_theme: "Theme & App Icon",
+      set_widget_style: "Minimized Widget Style",
+      wstyle_island: "Dynamic Island (Top-Center)", wstyle_card: "HUD Card (Bottom-Right)", wstyle_bar: "Slim Speed Bar (Bottom-Right)", wstyle_orb: "Cosmic Orb (Bottom-Right)",
+      set_glass_density: "Glass Density:", set_glass_chk: "Windows Hardware Glass (DWM Mica / Acrylic)",
+      set_tray_chk: "Minimize to System Tray (background mode) on close",
+      set_widget_chk: "Show floating stats widget when minimized or in tray",
+      set_confirm_chk: "Confirm before removing torrents",
+      set_sec_visuals: "Speed Visualizer & 3-Stage Progress Palette", set_chart_style: "Chart Style (Left ↓ · Right ↑)",
+      opt_viz_strings: "Data Strings (Aether Fibers)", opt_viz_nodes: "Country Nodes (PC / File Hub)", opt_viz_aurora: "Spectral Aurora Plumes", opt_viz_harmonic: "Harmonic Multi-Wave Grid", opt_viz_spline: "Timeline Spline",
+      set_palette: "Progress Stages Palette (0→50→100% / Seed)",
+      pal_cosmic: "Aether Cosmic (Violet → Blue → Cyan)", pal_warm: "Supernova (Coral → Purple → Sky)", pal_cool: "Cryo Stream (Blue → Cyan → Emerald)", pal_festive: "Festive (Ruby → Gold → Emerald)", pal_custom: "Custom Palette...",
+      pal_c1: "Start 0%", pal_c2: "Mid 50%", pal_c3: "End 100%", pal_s1: "Seed 1", pal_s2: "Seed 2",
+      preview_dl: "Downloading:", preview_seed: "Seeding:",
+      set_sec_limits: "Bandwidth Limits & Gaming Mode (Applied Instantly)", set_speed_profile: "Traffic Profile",
+      prof_unlimited: "Unlimited (Full Speed)", prof_gaming: "🎮 Gaming Mode (Low Ping Priority)", prof_stream: "💼 Work & Streaming (8 MB/s ↓ / 1 MB/s ↑)", prof_custom: "⚙️ Custom Manual Limits (KB/s)",
+      set_gaming_dl: "Gaming Mode: Download (KB/s)", set_gaming_ul: "Gaming Mode: Upload (KB/s)",
+      set_custom_dl: "Manual Cap: Download (KB/s, 0 = ∞)", set_custom_ul: "Manual Cap: Upload (KB/s, 0 = ∞)",
+      set_sec_network: "BitTorrent Protocols & Network",
+      net_utp: "uTP (BEP-29) + TCP Dual-Stack — fast congestion-aware transport",
+      net_dht: "DHT (BEP-5) — trackerless distributed peer discovery",
+      net_lsd: "LSD (BEP-14) — local area peer discovery",
+      net_upnp: "UPnP / NAT automatic port forwarding",
+      net_trackers: "Auto-append fallback public bootstrap trackers",
+      net_max_peers: "Max Peers per Torrent", net_port: "Listen Port (empty = auto)",
+      set_hint: "Language, themes, icons, widgets, visualizers, and speed limits apply instantly; port/protocol changes take effect on restart.",
+      save_btn: "Save",
+      modal_about_title: "About Aether",
+      about_desc: "Cosmic native BitTorrent client built in Rust with hardware Windows glass, Dynamic Island HUD, multi-language interface, and real-time bandwidth analytics.",
+      about_engine_lbl: "Engine:", about_ui_lbl: "UI Stack:", about_arch_lbl: "Platform:", about_lic_lbl: "License:",
+      check_updates_btn: "Check for Updates", checking: "Checking...",
+      st_initializing: "Metadata...", st_downloading: "Downloading", st_seeding: "Seeding", st_paused: "Paused", st_error: "Error",
+      eta_done: "Done", eta_paused: "Paused", eta_error: "Error",
+      status_engine_err: "Engine Error", status_starting: "Starting session...", status_active: "active", status_trackers: "Trackers active",
+      hub_pc: "Your PC", hub_connected: "Connected", hub_waiting: "Idle",
+      ctx_resume: "▶  Resume Download", ctx_pause: "⏸  Pause Download", ctx_open: "📄  Open File / Folder", ctx_reveal: "📂  Show in Explorer",
+      ctx_peers: "🌍  Countries & Peers", ctx_files: "📁  Torrent Files", ctx_copy_magnet: "📋  Copy Magnet Link", ctx_copy_hash: "📋  Copy InfoHash",
+      ctx_del_list: "🗑  Remove from List", ctx_del_files: "✕  Remove with Files...",
+      ctx_copy_ipport: "📋  Copy IP:Port", ctx_copy_ip: "📋  Copy IP", ctx_open_file: "📄  Open File", ctx_exclude: "✕  Skip File", ctx_include: "✓  Include File", ctx_copy_path: "📋  Copy Path",
+      toast_saved: "Settings saved and applied", toast_save_err: "Failed to save settings", toast_copied_magnet: "Magnet copied", toast_copied_hash: "InfoHash copied", toast_copied_peer: "Peer address copied", toast_copied_ip: "Peer IP copied", toast_copied_path: "Path copied",
+      toast_gaming_on: "Gaming Mode ON", toast_gaming_off: "Gaming Mode OFF — limits cleared",
+      your_client: "Your Aether", other_countries: "Other Countries",
+      connected_lbl: "Connected", countries_lbl: "Countries", peers_lbl: "Peers", peak_lbl: "Peak",
+      files_waiting: "Waiting for file list from peers...",
+      day_d: "d", hour_h: "h", min_m: "m", sec_s: "s",
+    },
+    ru: {
+      units: ["Б", "КБ", "МБ", "ГБ", "ТБ"],
+      per_sec: "/с",
+      add_file: "+ Файл", add_file_tip: "Открыть .torrent файлы",
+      add_magnet: "+ Magnet", add_magnet_tip: "Добавить magnet-ссылку или URL",
+      paste_btn: "Буфер", paste_btn_tip: "Вставить magnet-ссылку из буфера (Ctrl+V)",
+      search_placeholder: "Поиск в эфире...",
+      gaming_btn: "Игровой", gaming_tip: "Игровой режим — оптимизация пинга и лимит скорости",
+      speed_badge_tip: "Настроить ограничение скорости",
+      win_min: "Свернуть", win_max: "Развернуть", win_restore: "Восстановить", win_close: "Свернуть в трей / Закрыть",
+      sec_overview: "ОБЗОР", flt_all: "Все", flt_active: "Активные", flt_completed: "Завершённые", flt_paused: "На паузе", flt_error: "Ошибки",
+      sec_explorer: "ПРОВОДНИК", downloads_dir: "Загрузки", open_downloads_tip: "Открыть папку загрузок", change_short: "Изм.",
+      sec_system: "ОФОРМЛЕНИЕ И СИСТЕМА", theme_select_tip: "Тема и значок приложения",
+      thm_cosmic: "✦ Aether Cosmic", thm_newyear: "❄ Новогодняя", thm_nord: "▪ Nordic Flat", thm_mocha: "▪ Mocha Flat", thm_solaris: "▪ Solaris Flat", thm_light: "▪ Daylight Flat",
+      transparency: "Прозрачность", opacity_label: "Плотность",
+      nav_settings: "Настройки", nav_about: "О программе", nav_quit: "Выход", quit_tip: "Полностью завершить работу Aether",
+      col_name: "НАЗВАНИЕ", col_progress: "ПРОГРЕСС", col_speed: "СКОРОСТЬ", col_size: "РАЗМЕР", col_eta: "ОСТАЛОСЬ", col_seeds_peers: "СИДЫ / ПИРЫ",
+      empty_title: "Эфир чист — нет загрузок", empty_starting: "Запуск BitTorrent-сессии...",
+      empty_desc: "Перетащите .torrent файл прямо в окно, добавьте через панель сверху или вставьте magnet-ссылку (Ctrl+V).",
+      empty_open_file: "Открыть .torrent", empty_add_magnet: "Добавить Magnet",
+      tab_speed: "Визуализация и скорость", tab_peers: "Страны и IP", tab_bandwidth: "Трафик и история", tab_files: "Файлы", tab_info: "Сведения",
+      all_torrents_btn: "Весь эфир",
+      pane_signals: "СИГНАЛЫ ЭФИРА", viz_strings: "Нити", viz_nodes: "Узлы", viz_aurora: "Сияние", viz_harmonic: "Волны", viz_spline: "Сплайн",
+      lbl_download_short: "СКАЧИВАНИЕ ↓", lbl_upload_short: "РАЗДАЧА ↑",
+      kpi_header: "СКАЧИВАНИЕ / РАЗДАЧА В СЕК", kpi_seeds: "Сиды", kpi_ratio: "Рейтинг", kpi_downloaded: "Скачано", kpi_uploaded: "Отдано", kpi_peers_countries: "Пиры / Страны", kpi_limit: "Лимит", kpi_eta: "Осталось",
+      unlimited: "Без лимита", limit_tag: "Лимит",
+      pane_peer_flows: "ПОТОКИ ТРАФИКА И ТОПОЛОГИЯ СТРАН", mode_hub: "Узлы (ПК в центре)", mode_sankey: "Потоки Sankey", mode_ip: "По IP-адресам",
+      sankey_empty: "Нет активных подключений к пирам — диаграмма оживёт автоматически во время загрузки.",
+      pane_bw_usage: "СТАТИСТИКА ТРАФИКА (ДЕНЬ · НЕДЕЛЯ · МЕСЯЦ · ВСЁ ВРЕМЯ)", bw_7d: "7 дней", bw_30d: "30 дней", bw_reset: "Сбросить",
+      bw_today: "Сегодня (24ч)", bw_week: "За неделю (7 дней)", bw_month: "За месяц (30 дней)", bw_all: "За всё время",
+      bw_reset_done: "Статистика трафика сброшена",
+      files_select_all: "Выбрать все", files_clear_all: "Снять все",
+      drop_hint: "Отпустите .torrent файл для добавления в Aether",
+      modal_magnet_title: "Добавить Magnet-ссылку или URL", modal_magnet_label: "Magnet-ссылка, HTTP(S) URL или 40-символьный InfoHash",
+      save_folder: "Папка сохранения", browse_btn: "Обзор...", start_paused: "Добавить на паузе", cancel_btn: "Отмена", add_btn: "Добавить",
+      modal_delete_title: "Удаление торрента", delete_with_files: "Также удалить скачанные файлы с диска",
+      delete_warn: "Внимание: файлы на диске будут удалены безвозвратно.", delete_btn: "Удалить",
+      modal_settings_title: "Настройки Aether", default_download_folder: "Папка загрузки по умолчанию",
+      set_sec_appearance: "Язык, тема и мини-виджет", set_language: "Язык интерфейса", set_theme: "Тема и значок приложения",
+      set_widget_style: "Вид виджета при сворачивании",
+      wstyle_island: "Dynamic Island (Сверху по центру)", wstyle_card: "Карточка HUD (Справа внизу)", wstyle_bar: "Полоса скорости (Справа внизу)", wstyle_orb: "Космическая сфера (Справа внизу)",
+      set_glass_density: "Плотность стекла:", set_glass_chk: "Аппаратное стекло Windows (DWM Mica / Acrylic)",
+      set_tray_chk: "Сворачивать в трей (фоновая работа) при закрытии окна",
+      set_widget_chk: "Показывать виджет статистики при сворачивании / работе в фоне",
+      set_confirm_chk: "Спрашивать подтверждение перед удалением",
+      set_sec_visuals: "Визуализация графика и палитра 3 стадий прогресса", set_chart_style: "Стиль визуализации (Слева ↓ · Справа ↑)",
+      opt_viz_strings: "Нити эфира (Data Strings)", opt_viz_nodes: "Узлы и страны (ПК / Файл в центре)", opt_viz_aurora: "Спектральное сияние (Aurora)", opt_viz_harmonic: "Гармонические волны", opt_viz_spline: "Временной сплайн",
+      set_palette: "Палитра прогресса (0→50→100% / Раздача)",
+      pal_cosmic: "Aether Cosmic (Фиолет → Синий → Циан)", pal_warm: "Сверхновая (Коралл → Пурпур → Голубой)", pal_cool: "Крио-поток (Синий → Циан → Изумруд)", pal_festive: "Новогодний (Рубин → Золото → Изумруд)", pal_custom: "Своя палитра...",
+      pal_c1: "Начало 0%", pal_c2: "Середина 50%", pal_c3: "Финал 100%", pal_s1: "Раздача 1", pal_s2: "Раздача 2",
+      preview_dl: "Скачивание:", preview_seed: "Раздача:",
+      set_sec_limits: "Ограничение скорости и Игровой режим (применяется сразу)", set_speed_profile: "Профиль трафика",
+      prof_unlimited: "Без ограничений (максимальная скорость)", prof_gaming: "🎮 Игровой режим (низкий пинг)", prof_stream: "💼 Работа и стриминг (8 МБ/с ↓ / 1 МБ/с ↑)", prof_custom: "⚙️ Вручную (свои лимиты в КБ/с)",
+      set_gaming_dl: "Игровой режим: Скачивание (КБ/с)", set_gaming_ul: "Игровой режим: Отдача (КБ/с)",
+      set_custom_dl: "Ручной лимит: Скачивание (КБ/с, 0 = ∞)", set_custom_ul: "Ручной лимит: Отдача (КБ/с, 0 = ∞)",
+      set_sec_network: "Протоколы BitTorrent и сеть",
+      net_utp: "uTP (BEP-29) + TCP Dual-Stack — быстрый транспорт",
+      net_dht: "DHT (BEP-5) — поиск пиров без трекеров",
+      net_lsd: "LSD (BEP-14) — локальное обнаружение пиров",
+      net_upnp: "UPnP / NAT-проброс входящего порта",
+      net_trackers: "Автоподключение резервных трекеров",
+      net_max_peers: "Макс. пиров на торрент", net_port: "Порт (пусто = авто)",
+      set_hint: "Язык, темы, значки, виджет, графики и лимиты применяются мгновенно; сетевой порт — после перезапуска.",
+      save_btn: "Сохранить",
+      modal_about_title: "О программе Aether",
+      about_desc: "Нативный BitTorrent-клиент на Rust с аппаратным стеклом Windows, виджетом Dynamic Island, мультиязычным интерфейсом и статистикой трафика.",
+      about_engine_lbl: "Ядро:", about_ui_lbl: "Интерфейс:", about_arch_lbl: "Платформа:", about_lic_lbl: "Лицензия:",
+      check_updates_btn: "Проверить обновления", checking: "Проверяем...",
+      st_initializing: "Метаданные...", st_downloading: "Скачивание", st_seeding: "Раздача", st_paused: "Пауза", st_error: "Ошибка",
+      eta_done: "Готово", eta_paused: "Пауза", eta_error: "Ошибка",
+      status_engine_err: "Ошибка движка", status_starting: "Запуск сессии...", status_active: "активны", status_trackers: "Трекеры активны",
+      hub_pc: "Твой ПК", hub_connected: "Подключён", hub_waiting: "Ожидание",
+      ctx_resume: "▶  Возобновить загрузку", ctx_pause: "⏸  Приостановить загрузку", ctx_open: "📄  Открыть файл / папку", ctx_reveal: "📂  Показать в Проводнике",
+      ctx_peers: "🌍  Страны и IP пиров", ctx_files: "📁  Файлы торрента", ctx_copy_magnet: "📋  Копировать Magnet", ctx_copy_hash: "📋  Копировать InfoHash",
+      ctx_del_list: "🗑  Удалить из списка", ctx_del_files: "✕  Удалить вместе с файлами...",
+      ctx_copy_ipport: "📋  Копировать IP:Порт", ctx_copy_ip: "📋  Копировать IP", ctx_open_file: "📄  Открыть файл", ctx_exclude: "✕  Исключить файл", ctx_include: "✓  Включить файл", ctx_copy_path: "📋  Копировать путь",
+      toast_saved: "Настройки сохранены и применены", toast_save_err: "Ошибка сохранения настроек", toast_copied_magnet: "Magnet скопирован", toast_copied_hash: "InfoHash скопирован", toast_copied_peer: "Адрес пира скопирован", toast_copied_ip: "IP пира скопирован", toast_copied_path: "Путь скопирован",
+      toast_gaming_on: "Игровой режим включён", toast_gaming_off: "Игровой режим выключен — лимиты сняты",
+      your_client: "Ваш Aether", other_countries: "Другие страны",
+      connected_lbl: "Подключено", countries_lbl: "Стран", peers_lbl: "Пиров", peak_lbl: "Пик",
+      files_waiting: "Ожидание списка файлов от пиров...",
+      day_d: "д", hour_h: "ч", min_m: "м", sec_s: "с",
+    },
+    fr: {
+      units: ["o", "Ko", "Mo", "Go", "To"],
+      per_sec: "/s",
+      add_file: "+ Fichier", add_file_tip: "Ouvrir des fichiers .torrent",
+      add_magnet: "+ Magnet", add_magnet_tip: "Ajouter un lien magnet ou URL",
+      paste_btn: "Coller", paste_btn_tip: "Coller un lien magnet (Ctrl+V)",
+      search_placeholder: "Rechercher dans Aether...",
+      gaming_btn: "Mode Jeu", gaming_tip: "Mode Jeu — priorité faible latence et limite de débit",
+      speed_badge_tip: "Configurer les limites de vitesse",
+      win_min: "Réduire", win_max: "Agrandir", win_restore: "Restaurer", win_close: "Réduire dans la zone de notification",
+      sec_overview: "APERÇU", flt_all: "Tous", flt_active: "Actifs", flt_completed: "Terminés", flt_paused: "En pause", flt_error: "Erreurs",
+      sec_explorer: "EXPLORATEUR", downloads_dir: "Téléchargements", open_downloads_tip: "Ouvrir le dossier", change_short: "Modif.",
+      sec_system: "STYLE & SYSTÈME", theme_select_tip: "Thème et icône de l'application",
+      thm_cosmic: "✦ Aether Cosmic", thm_newyear: "❄ Nouvel An", thm_nord: "▪ Nordic Flat", thm_mocha: "▪ Mocha Flat", thm_solaris: "▪ Solaris Flat", thm_light: "▪ Daylight Flat",
+      transparency: "Transparence", opacity_label: "Opacité",
+      nav_settings: "Paramètres", nav_about: "À propos", nav_quit: "Quitter", quit_tip: "Fermer complètement Aether",
+      col_name: "NOM", col_progress: "PROGRESSION", col_speed: "VITESSE", col_size: "TAILLE", col_eta: "RESTANT", col_seeds_peers: "SOURCES / PAIRS",
+      empty_title: "Aether est prêt — aucun transfert", empty_starting: "Démarrage de la session BitTorrent...",
+      empty_desc: "Glissez-déposez un fichier .torrent ici, utilisez la barre supérieure ou collez un lien magnet (Ctrl+V).",
+      empty_open_file: "Ouvrir .torrent", empty_add_magnet: "Ajouter Magnet",
+      tab_speed: "Vitesse & Visuels", tab_peers: "Pays & IP", tab_bandwidth: "Consommation", tab_files: "Fichiers", tab_info: "Détails",
+      all_torrents_btn: "Tous les torrents",
+      pane_signals: "SIGNAUX AETHER", viz_strings: "Fils", viz_nodes: "Nœuds", viz_aurora: "Aurore", viz_harmonic: "Ondes", viz_spline: "Courbe",
+      lbl_download_short: "TÉLÉCH. ↓", lbl_upload_short: "ENVOI ↑",
+      kpi_header: "TÉLÉCHARGEMENT / ENVOI PAR SEC", kpi_seeds: "Sources", kpi_ratio: "Ratio", kpi_downloaded: "Téléchargé", kpi_uploaded: "Envoyé", kpi_peers_countries: "Pairs / Pays", kpi_limit: "Limite", kpi_eta: "Restant",
+      unlimited: "Illimité", limit_tag: "Limité",
+      pane_peer_flows: "FLUX DES PAIRS & TOPOLOGIE DES PAYS", mode_hub: "Nœuds (PC au centre)", mode_sankey: "Flux Sankey", mode_ip: "Par IP",
+      sankey_empty: "Aucune connexion active — les flux s'animeront automatiquement durant le transfert.",
+      pane_bw_usage: "HISTORIQUE DE BANDE PASSANTE (JOUR · SEMAINE · MOIS · TOTAL)", bw_7d: "7 jours", bw_30d: "30 jours", bw_reset: "Réinitialiser",
+      bw_today: "Aujourd'hui (24h)", bw_week: "7 derniers jours", bw_month: "30 derniers jours", bw_all: "Tout le temps",
+      bw_reset_done: "Statistiques réinitialisées",
+      files_select_all: "Tout cocher", files_clear_all: "Tout décocher",
+      drop_hint: "Déposez le fichier .torrent pour l'ajouter à Aether",
+      modal_magnet_title: "Ajouter un lien Magnet ou URL", modal_magnet_label: "Lien Magnet, URL HTTP(S) ou InfoHash (40 hex)",
+      save_folder: "Dossier de destination", browse_btn: "Parcourir...", start_paused: "Ajouter en pause", cancel_btn: "Annuler", add_btn: "Ajouter",
+      modal_delete_title: "Supprimer le torrent", delete_with_files: "Supprimer aussi les fichiers sur le disque",
+      delete_warn: "Attention : les fichiers seront définitivement supprimés.", delete_btn: "Supprimer",
+      modal_settings_title: "Paramètres Aether", default_download_folder: "Dossier par défaut",
+      set_sec_appearance: "Langue, Thème et Widget", set_language: "Langue", set_theme: "Thème et Icône",
+      set_widget_style: "Style du Widget réduit",
+      wstyle_island: "Dynamic Island (Haut-Centre)", wstyle_card: "Carte HUD (Bas-Droite)", wstyle_bar: "Barre Vitesse (Bas-Droite)", wstyle_orb: "Orbe Cosmique (Bas-Droite)",
+      set_glass_density: "Opacité verre :", set_glass_chk: "Effet verre Windows (DWM Mica / Acrylic)",
+      set_tray_chk: "Réduire dans la zone de notification à la fermeture",
+      set_widget_chk: "Afficher le widget flottant lorsque Aether est réduit",
+      set_confirm_chk: "Confirmer avant de supprimer un torrent",
+      set_sec_visuals: "Visualisation & Palette 3 étapes", set_chart_style: "Style graphique (Gauche ↓ · Droite ↑)",
+      opt_viz_strings: "Fils de données (Data Strings)", opt_viz_nodes: "Nœuds pays (PC / Fichier)", opt_viz_aurora: "Aurore spectrale", opt_viz_harmonic: "Ondes harmoniques", opt_viz_spline: "Courbe temporelle",
+      set_palette: "Palette de progression (0→50→100% / Envoi)",
+      pal_cosmic: "Aether Cosmic (Violet → Bleu → Cyan)", pal_warm: "Supernova (Corail → Pourpre → Ciel)", pal_cool: "Cryo (Bleu → Cyan → Émeraude)", pal_festive: "Festif (Rubis → Or → Émeraude)", pal_custom: "Palette personnalisée...",
+      pal_c1: "Début 0%", pal_c2: "Milieu 50%", pal_c3: "Fin 100%", pal_s1: "Envoi 1", pal_s2: "Envoi 2",
+      preview_dl: "Téléchargement :", preview_seed: "Partage :",
+      set_sec_limits: "Limites de débit & Mode Jeu (Instantané)", set_speed_profile: "Profil réseau",
+      prof_unlimited: "Illimité (Vitesse maximale)", prof_gaming: "🎮 Mode Jeu (Latence faible)", prof_stream: "💼 Streaming & Travail (8 Mo/s ↓ / 1 Mo/s ↑)", prof_custom: "⚙️ Limites manuelles (Ko/s)",
+      set_gaming_dl: "Mode Jeu : Téléchargement (Ko/s)", set_gaming_ul: "Mode Jeu : Envoi (Ko/s)",
+      set_custom_dl: "Manuel : Téléchargement (Ko/s, 0 = ∞)", set_custom_ul: "Manuel : Envoi (Ko/s, 0 = ∞)",
+      set_sec_network: "Protocoles BitTorrent & Réseau",
+      net_utp: "uTP (BEP-29) + TCP Dual-Stack — transport optimisé",
+      net_dht: "DHT (BEP-5) — découverte décentralisée",
+      net_lsd: "LSD (BEP-14) — découverte réseau local",
+      net_upnp: "UPnP / NAT redirection de port automatique",
+      net_trackers: "Ajouter des trackers publics de secours",
+      net_max_peers: "Max pairs par torrent", net_port: "Port d'écoute (vide = auto)",
+      set_hint: "Langue, thèmes, icônes, widgets, graphiques et limites s'appliquent instantanément ; le port nécessite un redémarrage.",
+      save_btn: "Enregistrer",
+      modal_about_title: "À propos d'Aether",
+      about_desc: "Client BitTorrent natif en Rust avec transparence Windows, widget Dynamic Island, interface multilingue et statistiques de bande passante.",
+      about_engine_lbl: "Moteur :", about_ui_lbl: "Interface :", about_arch_lbl: "Plateforme :", about_lic_lbl: "Licence :",
+      check_updates_btn: "Vérifier les mises à jour", checking: "Vérification...",
+      st_initializing: "Métadonnées...", st_downloading: "Téléchargement", st_seeding: "Partage", st_paused: "Pause", st_error: "Erreur",
+      eta_done: "Terminé", eta_paused: "Pause", eta_error: "Erreur",
+      status_engine_err: "Erreur moteur", status_starting: "Démarrage...", status_active: "actifs", status_trackers: "Trackers actifs",
+      hub_pc: "Votre PC", hub_connected: "Connecté", hub_waiting: "En attente",
+      ctx_resume: "▶  Reprendre", ctx_pause: "⏸  Mettre en pause", ctx_open: "📄  Ouvrir fichier / dossier", ctx_reveal: "📂  Afficher dans l'Explorateur",
+      ctx_peers: "🌍  Pays et Pairs", ctx_files: "📁  Fichiers", ctx_copy_magnet: "📋  Copier Magnet", ctx_copy_hash: "📋  Copier InfoHash",
+      ctx_del_list: "🗑  Retirer de la liste", ctx_del_files: "✕  Supprimer avec les fichiers...",
+      ctx_copy_ipport: "📋  Copier IP:Port", ctx_copy_ip: "📋  Copier IP", ctx_open_file: "📄  Ouvrir le fichier", ctx_exclude: "✕  Exclure", ctx_include: "✓  Inclure", ctx_copy_path: "📋  Copier le chemin",
+      toast_saved: "Paramètres enregistrés", toast_save_err: "Erreur d'enregistrement", toast_copied_magnet: "Magnet copié", toast_copied_hash: "InfoHash copié", toast_copied_peer: "Adresse copiée", toast_copied_ip: "IP copiée", toast_copied_path: "Chemin copié",
+      toast_gaming_on: "Mode Jeu activé", toast_gaming_off: "Mode Jeu désactivé",
+      your_client: "Votre Aether", other_countries: "Autres pays",
+      connected_lbl: "Connectés", countries_lbl: "Pays", peers_lbl: "Pairs", peak_lbl: "Pic",
+      files_waiting: "En attente de la liste des fichiers...",
+      day_d: "j", hour_h: "h", min_m: "m", sec_s: "s",
+    }
+  };
+
   const state = {
     snapshot: null,
     config: null,
     appMeta: null,
+    lang: "en",
     filter: "all",
     search: "",
     selectedId: null,
     activeTab: "speed",
     peerMode: "hub",
+    bwDays: 30,
+    bwHitboxes: [],
+    bwHoverIdx: -1,
     showDown: true,
     showUp: true,
     deleteTarget: null,
@@ -62,6 +318,30 @@
     infoBuilt: false,
     infoRefs: null,
   };
+
+  function tr(key) {
+    const dict = I18N[state.lang] || I18N.en;
+    return dict[key] ?? I18N.en[key] ?? key;
+  }
+
+  function applyTranslations(lang) {
+    state.lang = I18N[lang] ? lang : "en";
+    document.documentElement.lang = state.lang;
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const k = el.dataset.i18n;
+      const val = tr(k);
+      if (val !== undefined) el.textContent = val;
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      const val = tr(el.dataset.i18nTitle);
+      if (val !== undefined) el.title = val;
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const val = tr(el.dataset.i18nPlaceholder);
+      if (val !== undefined) el.placeholder = val;
+    });
+    if (state.snapshot) renderAll();
+  }
 
   function postIpc(msg) {
     if (window.ipc && typeof window.ipc.postMessage === "function") {
@@ -109,7 +389,6 @@
     const raw = String(colorStr || "#38bdf8").trim();
     const cached = rgbCache.get(raw);
     if (cached) return cached;
-
     let res = [56, 189, 248];
     if (raw.startsWith("#")) {
       let hex = raw.slice(1);
@@ -118,9 +397,7 @@
         const r = parseInt(hex.slice(0, 2), 16);
         const g = parseInt(hex.slice(2, 4), 16);
         const b = parseInt(hex.slice(4, 6), 16);
-        if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
-          res = [r, g, b];
-        }
+        if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) res = [r, g, b];
       }
     } else {
       const m = raw.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i);
@@ -139,10 +416,7 @@
     const a = parseRgbTuple(cA);
     const b = parseRgbTuple(cB);
     const u = Math.max(0, Math.min(1, t));
-    const r = Math.round(a[0] + (b[0] - a[0]) * u);
-    const g = Math.round(a[1] + (b[1] - a[1]) * u);
-    const bl = Math.round(a[2] + (b[2] - a[2]) * u);
-    return `rgb(${r}, ${g}, ${bl})`;
+    return `rgb(${Math.round(a[0] + (b[0] - a[0]) * u)}, ${Math.round(a[1] + (b[1] - a[1]) * u)}, ${Math.round(a[2] + (b[2] - a[2]) * u)})`;
   }
 
   function getActivePalette(cfg = state.config) {
@@ -158,72 +432,70 @@
 
   function computeProgressVisual(pct, status) {
     const pal = getActivePalette();
-    if (status === "paused") {
-      return {
-        bg: "var(--text-secondary)",
-        glow: "var(--text-secondary)",
-      };
-    }
-    if (status === "initializing") {
-      return {
-        bg: "var(--warning)",
-        glow: "var(--warning)",
-      };
-    }
-    if (status === "error") {
-      return {
-        bg: "var(--danger)",
-        glow: "var(--danger)",
-      };
-    }
+    if (status === "paused") return { bg: "var(--text-secondary)", glow: "var(--text-secondary)" };
+    if (status === "initializing") return { bg: "var(--warning)", glow: "var(--warning)" };
+    if (status === "error") return { bg: "var(--danger)", glow: "var(--danger)" };
     if (status === "seeding" || pct >= 99.95) {
       const [s0, s1] = pal.seed;
-      return {
-        bg: `linear-gradient(90deg, ${s0}, ${s1})`,
-        glow: s1,
-      };
+      return { bg: `linear-gradient(90deg, ${s0}, ${s1})`, glow: s1 };
     }
     const [c0, c1, c2] = pal.dl;
     const f = Math.max(0, Math.min(1, pct / 100));
     if (f <= 0.5) {
       const tip = lerpHexColor(c0, c1, f * 2);
-      return {
-        bg: `linear-gradient(90deg, ${c0}, ${tip})`,
-        glow: tip,
-      };
+      return { bg: `linear-gradient(90deg, ${c0}, ${tip})`, glow: tip };
     }
     const tip = lerpHexColor(c1, c2, (f - 0.5) * 2);
-    return {
-      bg: `linear-gradient(90deg, ${c0}, ${c1}, ${tip})`,
-      glow: tip,
-    };
+    return { bg: `linear-gradient(90deg, ${c0}, ${c1}, ${tip})`, glow: tip };
   }
 
   function fmtBytes(bytes) {
-    if (!bytes || bytes <= 0) return "0 Б";
-    const units = ["Б", "КБ", "МБ", "ГБ", "ТБ"];
+    const units = tr("units");
+    if (!bytes || bytes <= 0) return `0 ${units[0]}`;
     let val = Number(bytes);
     let i = 0;
-    while (val >= 1024 && i < units.length - 1) {
-      val /= 1024;
-      i++;
-    }
+    while (val >= 1024 && i < units.length - 1) { val /= 1024; i++; }
     const fixed = i === 0 ? 0 : i >= 3 ? 2 : 1;
     return `${val.toFixed(fixed)} ${units[i]}`;
   }
 
   function fmtSpeed(bps) {
-    return `${fmtBytes(bps)}/с`;
+    return `${fmtBytes(bps)}${tr("per_sec")}`;
+  }
+
+  function computeLocalizedEta(t) {
+    if (t.finished || t.status === "seeding") return tr("eta_done");
+    if (t.status === "paused") return tr("eta_paused");
+    if (t.status === "error" || t.error_message) return tr("eta_error");
+    if (t.eta_seconds === null || t.eta_seconds === undefined) return "∞";
+    const s = t.eta_seconds;
+    if (s === 0) return `< 1${tr("sec_s")}`;
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const rem = s % 60;
+    if (h >= 24) return `${Math.floor(h / 24)}${tr("day_d")} ${h % 24}${tr("hour_h")}`;
+    if (h > 0) return `${h}${tr("hour_h")} ${m}${tr("min_m")}`;
+    if (m > 0) return `${m}${tr("min_m")} ${rem}${tr("sec_s")}`;
+    return `${rem}${tr("sec_s")}`;
+  }
+
+  function getLocalizedStatus(t) {
+    const map = {
+      initializing: tr("st_initializing"),
+      downloading: tr("st_downloading"),
+      seeding: tr("st_seeding"),
+      paused: tr("st_paused"),
+      error: tr("st_error"),
+    };
+    return map[t.status] || t.status_label;
   }
 
   function formatLimitSummary(snap) {
-    if (!snap) return "Без лимита";
+    if (!snap) return tr("unlimited");
     const dl = snap.download_limit_bps || 0;
     const ul = snap.upload_limit_bps || 0;
-    if (dl === 0 && ul === 0) return "Без лимита";
-    const dlStr = dl > 0 ? `↓${fmtSpeed(dl)}` : "↓∞";
-    const ulStr = ul > 0 ? `↑${fmtSpeed(ul)}` : "↑∞";
-    return `${dlStr} ${ulStr}`;
+    if (dl === 0 && ul === 0) return tr("unlimited");
+    return `${dl > 0 ? `↓${fmtSpeed(dl)}` : "↓∞"} ${ul > 0 ? `↑${fmtSpeed(ul)}` : "↑∞"}`;
   }
 
   function escHtml(str) {
@@ -257,24 +529,20 @@
     document.getElementById("appShell").classList.toggle("is-maximized", max);
     const maxBtn = document.getElementById("btnWinMax");
     if (maxBtn) {
-      maxBtn.title = max ? "Восстановить" : "Развернуть";
+      maxBtn.title = max ? tr("win_restore") : tr("win_max");
       maxBtn.innerHTML = max
         ? `<svg viewBox="0 0 12 12"><rect x="3.5" y="1.8" width="6.5" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.25"/><rect x="1.8" y="3.5" width="6.5" height="6.5" rx="1" fill="var(--bg-sidebar)" stroke="currentColor" stroke-width="1.25"/></svg>`
         : `<svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>`;
     }
   };
 
-  // Native window drag across entire titlebar
-  const titlebar = document.getElementById("titlebar");
-  titlebar.addEventListener("mousedown", (e) => {
+  // Titlebar drag & resize
+  document.getElementById("titlebar").addEventListener("mousedown", (e) => {
     if (e.button !== 0) return;
     if (e.target.closest("button, input, select, a, label, .no-drag")) return;
     e.preventDefault();
-    if (e.detail === 2) {
-      postIpc("toggle_maximize");
-    } else {
-      postIpc("drag");
-    }
+    if (e.detail === 2) postIpc("toggle_maximize");
+    else postIpc("drag");
   });
 
   document.querySelectorAll("[data-dir]").forEach((el) => {
@@ -291,7 +559,6 @@
   document.getElementById("btnWinClose").addEventListener("click", () => postIpc("close"));
   document.getElementById("btnQuitApp").addEventListener("click", () => postIpc("quit"));
 
-  // Topbar & Empty state actions
   document.getElementById("btnAddFile").addEventListener("click", () => api("/api/torrent/pick-file", "POST"));
   document.getElementById("btnEmptyFile").addEventListener("click", () => api("/api/torrent/pick-file", "POST"));
 
@@ -313,7 +580,7 @@
     if (res.ok && res.normalized) {
       openMagnetModal(res.normalized);
     } else {
-      showToast(res.error || "В буфере обмена нет magnet-ссылки", true);
+      showToast(res.error || "No magnet link in clipboard", true);
     }
   }
 
@@ -325,7 +592,7 @@
       document.getElementById("magnetError").classList.add("hidden");
     } else {
       const errEl = document.getElementById("magnetError");
-      errEl.textContent = res.error || "Некорректная ссылка в буфере";
+      errEl.textContent = res.error || "Invalid link in clipboard";
       errEl.classList.remove("hidden");
     }
   });
@@ -347,7 +614,7 @@
       refreshState();
     } else {
       const errEl = document.getElementById("magnetError");
-      errEl.textContent = res.message || "Ошибка добавления";
+      errEl.textContent = res.message || "Error";
       errEl.classList.remove("hidden");
     }
   });
@@ -356,7 +623,6 @@
     if (e.key === "Enter") document.getElementById("btnSubmitMagnet").click();
   });
 
-  // Search & Filter Navigation
   document.getElementById("searchInput").addEventListener("input", (e) => {
     state.search = e.target.value.trim().toLowerCase();
     renderAll();
@@ -370,7 +636,6 @@
     renderAll();
   });
 
-  // Folder controls
   document.getElementById("btnOpenDownloads").addEventListener("click", () => {
     if (state.config?.download_dir) {
       api("/api/system/open-folder", "POST", { path: state.config.download_dir });
@@ -385,15 +650,15 @@
       const saved = await api("/api/config", "POST", { download_dir: res.path });
       if (saved.ok) {
         state.config = saved.config;
-        showToast(`Папка загрузки: ${res.path}`);
+        showToast(res.path);
       }
     }
   });
 
-  // Theme, Glass & Visualizer Sync
   function applyCssTheme(cfg) {
     if (!cfg) return;
     const theme = cfg.theme || "aether_dark";
+    const lang = cfg.language || "en";
     document.documentElement.dataset.theme = theme;
     const alpha = cfg.glass_effect ? (cfg.glass_opacity || 0.82) : 1.0;
     const sideAlpha = cfg.glass_effect ? Math.max(0.42, (cfg.glass_opacity || 0.82) - 0.05) : 1.0;
@@ -404,41 +669,37 @@
     document.getElementById("sliderOpacity").value = Math.round((cfg.glass_opacity || 0.82) * 100);
     document.getElementById("opacityRow").classList.toggle("hidden", !cfg.glass_effect);
     document.getElementById("sidebarThemeSelect").value = theme;
+    document.getElementById("sidebarLangSelect").value = lang;
 
-    const emblem = document.getElementById("brandEmblem");
-    emblem.innerHTML = BRAND_SVGS[theme] || BRAND_SVGS.default;
+    document.getElementById("brandEmblem").innerHTML = BRAND_SVGS[theme] || BRAND_SVGS.default;
 
-    // Ambient snowfall on New Year theme
     const amb = document.getElementById("ambientCanvas");
     amb.classList.toggle("hidden", theme !== "new_year");
     if (theme === "new_year" && state.snowParticles.length === 0) {
       state.snowParticles = Array.from({ length: 42 }, () => ({
-        x: Math.random(),
-        y: Math.random(),
-        r: 1.0 + Math.random() * 2.0,
-        v: 0.025 + Math.random() * 0.045,
-        drift: (Math.random() - 0.5) * 0.02,
-        a: 0.25 + Math.random() * 0.5,
+        x: Math.random(), y: Math.random(),
+        r: 1.0 + Math.random() * 2.0, v: 0.025 + Math.random() * 0.045,
+        drift: (Math.random() - 0.5) * 0.02, a: 0.25 + Math.random() * 0.5,
       }));
     }
 
-    // Gaming pill state
-    const isGaming = cfg.speed_profile === "gaming";
-    document.getElementById("btnGamingMode").classList.toggle("active", isGaming);
-
-    // Sync visualizer pills
+    document.getElementById("btnGamingMode").classList.toggle("active", cfg.speed_profile === "gaming");
     const viz = cfg.chart_style || "strings";
-    document.querySelectorAll(".viz-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.viz === viz);
-    });
+    document.querySelectorAll(".viz-btn").forEach((b) => b.classList.toggle("active", b.dataset.viz === viz));
+
+    if (lang !== state.lang) applyTranslations(lang);
   }
+
+  document.getElementById("sidebarLangSelect").addEventListener("change", async (e) => {
+    const lang = e.target.value;
+    applyTranslations(lang);
+    const res = await api("/api/config", "POST", { language: lang });
+    if (res.ok) state.config = res.config;
+  });
 
   document.getElementById("sidebarThemeSelect").addEventListener("change", async (e) => {
     const res = await api("/api/config", "POST", { theme: e.target.value });
-    if (res.ok) {
-      state.config = res.config;
-      applyCssTheme(state.config);
-    }
+    if (res.ok) { state.config = res.config; applyCssTheme(state.config); }
   });
 
   document.getElementById("toggleGlass").addEventListener("change", async (e) => {
@@ -456,7 +717,6 @@
     if (res.ok) { state.config = res.config; applyCssTheme(state.config); }
   });
 
-  // 1-click Gaming Mode toggle in Titlebar
   document.getElementById("btnGamingMode").addEventListener("click", async () => {
     if (!state.config) return;
     const nextProfile = state.config.speed_profile === "gaming" ? "unlimited" : "gaming";
@@ -464,16 +724,11 @@
     if (res.ok) {
       state.config = res.config;
       applyCssTheme(state.config);
-      showToast(
-        nextProfile === "gaming"
-          ? `Игровой режим включён (↓ ${state.config.gaming_download_kbps} КБ/с · ↑ ${state.config.gaming_upload_kbps} КБ/с)`
-          : "Игровой режим выключен — сняты лимиты скорости"
-      );
+      showToast(nextProfile === "gaming" ? tr("toast_gaming_on") : tr("toast_gaming_off"));
       refreshState();
     }
   });
 
-  // Visualizer switcher pills
   document.querySelectorAll(".viz-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const viz = btn.dataset.viz;
@@ -485,21 +740,32 @@
     });
   });
 
-  // Settings Modal helpers & live preview
+  // Bandwidth Tab Controls
+  document.getElementById("btnBw7D").addEventListener("click", () => {
+    state.bwDays = 7;
+    document.getElementById("btnBw7D").classList.add("active");
+    document.getElementById("btnBw30D").classList.remove("active");
+    drawBandwidthChart();
+  });
+  document.getElementById("btnBw30D").addEventListener("click", () => {
+    state.bwDays = 30;
+    document.getElementById("btnBw30D").classList.add("active");
+    document.getElementById("btnBw7D").classList.remove("active");
+    drawBandwidthChart();
+  });
+  document.getElementById("btnResetBandwidth").addEventListener("click", async () => {
+    await api("/api/bandwidth/reset", "POST");
+    showToast(tr("bw_reset_done"));
+    refreshState();
+  });
+
   function updateSettingsPalettePreview() {
     const key = document.getElementById("setProgressPalette").value;
     document.getElementById("customPaletteRow").classList.toggle("hidden", key !== "custom");
     const pal = key === "custom"
       ? {
-          dl: [
-            document.getElementById("setColDlStart").value,
-            document.getElementById("setColDlMid").value,
-            document.getElementById("setColDlEnd").value,
-          ],
-          seed: [
-            document.getElementById("setColSeedStart").value,
-            document.getElementById("setColSeedEnd").value,
-          ],
+          dl: [document.getElementById("setColDlStart").value, document.getElementById("setColDlMid").value, document.getElementById("setColDlEnd").value],
+          seed: [document.getElementById("setColSeedStart").value, document.getElementById("setColSeedEnd").value],
         }
       : (PALETTE_PRESETS[key] || PALETTE_PRESETS.cosmic);
     document.getElementById("previewDlBar").style.background = `linear-gradient(90deg, ${pal.dl[0]}, ${pal.dl[1]}, ${pal.dl[2]})`;
@@ -510,7 +776,9 @@
     const cfg = state.config;
     if (!cfg) return;
     document.getElementById("setDownloadDir").value = cfg.download_dir;
+    document.getElementById("setLanguage").value = cfg.language || "en";
     document.getElementById("setTheme").value = cfg.theme || "aether_dark";
+    document.getElementById("setWidgetStyle").value = cfg.widget_style || "island";
     document.getElementById("setGlassEffect").checked = !!cfg.glass_effect;
     const pct = Math.round((cfg.glass_opacity || 0.82) * 100);
     document.getElementById("setOpacity").value = pct;
@@ -573,7 +841,9 @@
 
     const payload = {
       download_dir: document.getElementById("setDownloadDir").value,
+      language: document.getElementById("setLanguage").value,
       theme: document.getElementById("setTheme").value,
+      widget_style: document.getElementById("setWidgetStyle").value,
       glass_effect: document.getElementById("setGlassEffect").checked,
       glass_opacity: Number(document.getElementById("setOpacity").value) / 100,
       close_to_tray: document.getElementById("setCloseToTray").checked,
@@ -605,10 +875,10 @@
       state.config = res.config;
       applyCssTheme(state.config);
       document.getElementById("modalSettings").classList.add("hidden");
-      showToast("Настройки сохранены и применены");
+      showToast(tr("toast_saved"));
       refreshState();
     } else {
-      showToast(res.message || "Ошибка сохранения настроек", true);
+      showToast(res.message || tr("toast_save_err"), true);
     }
   });
 
@@ -616,9 +886,10 @@
   document.getElementById("btnOpenAbout").addEventListener("click", () => {
     const meta = state.appMeta;
     if (meta) {
-      document.getElementById("aboutVersion").textContent = `Версия ${meta.version} • Windows x64`;
+      document.getElementById("aboutVersion").textContent = `v${meta.version} • ${meta.arch || "Windows"}`;
       document.getElementById("aboutEngine").textContent = meta.engine;
       document.getElementById("aboutUi").textContent = meta.ui_stack;
+      document.getElementById("aboutArch").textContent = meta.arch || "Windows";
       document.getElementById("aboutProtocols").innerHTML = meta.protocols
         .map((p) => `<span class="proto-chip">${escHtml(p)}</span>`)
         .join("");
@@ -639,42 +910,34 @@
     const statusEl = document.getElementById("updateStatus");
     const linkEl = document.getElementById("updateDownloadBtn");
     btn.disabled = true;
-    btn.textContent = "Проверяем...";
+    btn.textContent = tr("checking");
     statusEl.classList.add("hidden");
     linkEl.classList.add("hidden");
 
     try {
       const res = await api("/api/updates/check");
       statusEl.textContent = res.message;
-      statusEl.style.color = res.is_error
-        ? "var(--danger)"
-        : res.update_available
-          ? "var(--accent)"
-          : "var(--success)";
+      statusEl.style.color = res.is_error ? "var(--danger)" : (res.update_available ? "var(--accent)" : "var(--success)");
       statusEl.classList.remove("hidden");
 
       if (res.update_available) {
         state.latestUpdateUrl = res.installer_url || res.release_url;
-        linkEl.textContent = res.installer_url
-          ? `Скачать установщик v${res.latest_version}`
-          : `Открыть релиз v${res.latest_version} на GitHub`;
+        linkEl.textContent = `Download v${res.latest_version}`;
         linkEl.classList.remove("hidden");
       }
     } catch {
-      statusEl.textContent = "Ошибка при проверке обновлений";
+      statusEl.textContent = "Update check failed";
       statusEl.style.color = "var(--danger)";
       statusEl.classList.remove("hidden");
     } finally {
       btn.disabled = false;
-      btn.textContent = "Проверить обновления";
+      btn.textContent = tr("check_updates_btn");
     }
   });
 
   document.getElementById("updateDownloadBtn").addEventListener("click", (e) => {
     e.preventDefault();
-    if (state.latestUpdateUrl) {
-      api("/api/system/open-url", "POST", { url: state.latestUpdateUrl });
-    }
+    if (state.latestUpdateUrl) api("/api/system/open-url", "POST", { url: state.latestUpdateUrl });
   });
 
   // Delete modal
@@ -697,13 +960,12 @@
       return;
     }
     state.deleteTarget = torrent;
-    document.getElementById("deletePrompt").textContent = `Удалить «${torrent.name}» из списка загрузок?`;
+    document.getElementById("deletePrompt").textContent = `${torrent.name}?`;
     document.getElementById("deleteWithFiles").checked = forceFilesChecked;
     document.getElementById("deleteWarn").classList.toggle("hidden", !forceFilesChecked);
     document.getElementById("modalDelete").classList.remove("hidden");
   }
 
-  // Modal close buttons & keyboard shortcuts
   document.querySelectorAll("[data-close]").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.getElementById(btn.dataset.close).classList.add("hidden");
@@ -717,13 +979,10 @@
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
       const tag = document.activeElement?.tagName;
-      if (tag !== "INPUT" && tag !== "TEXTAREA") {
-        pasteAndOpenMagnet();
-      }
+      if (tag !== "INPUT" && tag !== "TEXTAREA") pasteAndOpenMagnet();
     }
   });
 
-  // Deck tabs, collapse & splitter resize
   const deck = document.getElementById("inspectorDeck");
   document.getElementById("btnCollapseDeck").addEventListener("click", () => {
     const collapsed = deck.classList.toggle("collapsed");
@@ -732,9 +991,7 @@
 
   document.getElementById("btnResetScope").addEventListener("click", () => {
     state.selectedId = null;
-    if (state.activeTab === "files" || state.activeTab === "info") {
-      switchTab("speed");
-    }
+    if (state.activeTab === "files" || state.activeTab === "info") switchTab("speed");
     renderAll();
   });
 
@@ -742,37 +999,30 @@
     state.activeTab = tabName;
     deck.classList.remove("collapsed");
     document.getElementById("btnCollapseDeck").textContent = "▼";
-    document.querySelectorAll(".tab-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.tab === tabName);
-    });
-    const map = { speed: "tabSpeed", peers: "tabPeers", files: "tabFiles", info: "tabInfo" };
-    document.querySelectorAll(".tab-pane").forEach((p) => {
-      p.classList.toggle("active", p.id === map[tabName]);
-    });
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+    const map = { speed: "tabSpeed", peers: "tabPeers", bandwidth: "tabBandwidth", files: "tabFiles", info: "tabInfo" };
+    document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === map[tabName]));
+    if (tabName === "bandwidth") drawBandwidthChart();
   }
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
-  // Splitter dragging
   const splitter = document.getElementById("deckSplitter");
   let splitting = false;
   splitter.addEventListener("mousedown", (e) => {
-    if (e.button === 0) {
-      e.preventDefault();
-      splitting = true;
-    }
+    if (e.button === 0) { e.preventDefault(); splitting = true; }
   });
   window.addEventListener("mousemove", (e) => {
     if (!splitting) return;
     const h = Math.max(175, Math.min(window.innerHeight - 190, window.innerHeight - e.clientY - 2));
     deck.classList.remove("collapsed");
     deck.style.height = `${h}px`;
+    if (state.activeTab === "bandwidth") drawBandwidthChart();
   });
   window.addEventListener("mouseup", () => { splitting = false; });
 
-  // Speed curve & peer mode buttons
   document.getElementById("btnCurveDown").addEventListener("click", () => {
     state.showDown = !state.showDown;
     document.getElementById("btnCurveDown").classList.toggle("active-down", state.showDown);
@@ -801,13 +1051,10 @@
     document.getElementById("btnModeIp").classList.add("active");
   });
 
-  // Files select/clear all
   document.getElementById("btnFilesSelectAll").addEventListener("click", () => {
     const t = getSelectedTorrent();
     if (!t) return;
-    api(`/api/torrent/${t.id}/files`, "POST", {
-      included_indices: t.files.map((f) => f.index)
-    }).then(refreshState);
+    api(`/api/torrent/${t.id}/files`, "POST", { included_indices: t.files.map((f) => f.index) }).then(refreshState);
   });
   document.getElementById("btnFilesClearAll").addEventListener("click", () => {
     const t = getSelectedTorrent();
@@ -837,18 +1084,13 @@
       const btn = document.createElement("button");
       btn.className = `ctx-item${item.danger ? " danger" : ""}`;
       btn.textContent = item.label;
-      btn.addEventListener("click", () => {
-        hideContextMenu();
-        item.action();
-      });
+      btn.addEventListener("click", () => { hideContextMenu(); item.action(); });
       ctxMenu.appendChild(btn);
     });
     ctxMenu.classList.remove("hidden");
     const rect = ctxMenu.getBoundingClientRect();
-    const left = Math.min(x, window.innerWidth - rect.width - 8);
-    const top = Math.min(y, window.innerHeight - rect.height - 8);
-    ctxMenu.style.left = `${Math.max(8, left)}px`;
-    ctxMenu.style.top = `${Math.max(8, top)}px`;
+    ctxMenu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - rect.width - 8))}px`;
+    ctxMenu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - rect.height - 8))}px`;
   }
 
   function resolveTorrentTarget(t) {
@@ -889,10 +1131,10 @@
 
   function formatTorrentSpeed(t, downBps, upBps) {
     if (t.status === "paused" || t.status === "error") return "—";
-    if (t.status === "seeding") return upBps >= 8 ? `↑ ${fmtSpeed(upBps)}` : "↑ 0 Б/с";
+    if (t.status === "seeding") return upBps >= 8 ? `↑ ${fmtSpeed(upBps)}` : `↑ ${fmtSpeed(0)}`;
     if (downBps >= 8) return `↓ ${fmtSpeed(downBps)}`;
     if (upBps >= 8) return `↑ ${fmtSpeed(upBps)}`;
-    return "0 Б/с";
+    return fmtSpeed(0);
   }
 
   function ensureTimelineScope(snap, selected, now) {
@@ -908,16 +1150,9 @@
       }));
       smooth.downBps = selected ? selected.download_speed_bps : snap.total_download_bps;
       smooth.upBps = selected ? selected.upload_speed_bps : snap.total_upload_bps;
-      smooth.downloadedBytes = selected
-        ? selected.progress_bytes
-        : snap.torrents.reduce((s, t) => s + t.progress_bytes, 0);
-      smooth.uploadedBytes = selected
-        ? selected.uploaded_bytes
-        : snap.torrents.reduce((s, t) => s + t.uploaded_bytes, 0);
-      const peak = Math.max(
-        64 * 1024,
-        ...history.map((p) => Math.max(state.showDown ? p.down_bps : 0, state.showUp ? p.up_bps : 0))
-      );
+      smooth.downloadedBytes = selected ? selected.progress_bytes : snap.torrents.reduce((s, t) => s + t.progress_bytes, 0);
+      smooth.uploadedBytes = selected ? selected.uploaded_bytes : snap.torrents.reduce((s, t) => s + t.uploaded_bytes, 0);
+      const peak = Math.max(64 * 1024, ...history.map((p) => Math.max(state.showDown ? p.down_bps : 0, state.showUp ? p.up_bps : 0)));
       smooth.chartPeak = peak * 1.22;
       smooth.lastSamplePush = now;
     }
@@ -941,9 +1176,7 @@
     }
 
     state.selectedId = state.selectedId === id ? null : id;
-    if (state.selectedId === null && (state.activeTab === "files" || state.activeTab === "info")) {
-      switchTab("speed");
-    }
+    if (state.selectedId === null && (state.activeTab === "files" || state.activeTab === "info")) switchTab("speed");
     renderAll();
   });
 
@@ -963,84 +1196,45 @@
     e.preventDefault();
     const t = getTorrentById(Number(row.dataset.id));
     if (!t) return;
-
     const targetPath = resolveTorrentTarget(t);
     const isStopped = t.status === "paused" || t.status === "error";
     openContextMenu(e.clientX, e.clientY, [
-      {
-        label: isStopped ? "▶  Возобновить загрузку" : "⏸  Приостановить загрузку",
-        action: () => api(`/api/torrent/${t.id}/${isStopped ? "resume" : "pause"}`, "POST").then(refreshState)
-      },
+      { label: isStopped ? tr("ctx_resume") : tr("ctx_pause"), action: () => api(`/api/torrent/${t.id}/${isStopped ? "resume" : "pause"}`, "POST").then(refreshState) },
       "sep",
-      {
-        label: "📄  Открыть файл / папку",
-        action: () => api("/api/system/open-file", "POST", { path: targetPath })
-          .then((r) => { if (!r.ok && r.message) showToast(r.message, true); })
-      },
-      {
-        label: "📂  Показать в Проводнике",
-        action: () => api("/api/system/reveal", "POST", { path: targetPath })
-          .then((r) => { if (!r.ok && r.message) showToast(r.message, true); })
-      },
+      { label: tr("ctx_open"), action: () => api("/api/system/open-file", "POST", { path: targetPath }).then((r) => { if (!r.ok && r.message) showToast(r.message, true); }) },
+      { label: tr("ctx_reveal"), action: () => api("/api/system/reveal", "POST", { path: targetPath }).then((r) => { if (!r.ok && r.message) showToast(r.message, true); }) },
       "sep",
-      {
-        label: "🌍  Страны и IP пиров",
-        action: () => { state.selectedId = t.id; switchTab("peers"); renderAll(); }
-      },
-      {
-        label: "📁  Файлы торрента",
-        action: () => { state.selectedId = t.id; switchTab("files"); renderAll(); }
-      },
-      {
-        label: "📋  Копировать Magnet-ссылку",
-        action: () => api("/api/system/copy", "POST", { text: `magnet:?xt=urn:btih:${t.info_hash}` })
-          .then(() => showToast("Magnet-ссылка скопирована"))
-      },
-      {
-        label: "📋  Копировать InfoHash",
-        action: () => api("/api/system/copy", "POST", { text: t.info_hash })
-          .then(() => showToast("InfoHash скопирован"))
-      },
+      { label: tr("ctx_peers"), action: () => { state.selectedId = t.id; switchTab("peers"); renderAll(); } },
+      { label: tr("ctx_files"), action: () => { state.selectedId = t.id; switchTab("files"); renderAll(); } },
+      { label: tr("ctx_copy_magnet"), action: () => api("/api/system/copy", "POST", { text: `magnet:?xt=urn:btih:${t.info_hash}` }).then(() => showToast(tr("toast_copied_magnet"))) },
+      { label: tr("ctx_copy_hash"), action: () => api("/api/system/copy", "POST", { text: t.info_hash }).then(() => showToast(tr("toast_copied_hash"))) },
       "sep",
-      { label: "🗑  Удалить из списка", action: () => requestDelete(t, false) },
-      { label: "✕  Удалить вместе с файлами...", danger: true, action: () => requestDelete(t, true) }
+      { label: tr("ctx_del_list"), action: () => requestDelete(t, false) },
+      { label: tr("ctx_del_files"), danger: true, action: () => requestDelete(t, true) }
     ]);
   });
 
-  // Delegated listeners for Peer List
   const peerListEl = document.getElementById("peerList");
   peerListEl.addEventListener("contextmenu", (e) => {
     const card = e.target.closest(".peer-card");
     if (!card) return;
     e.preventDefault();
-    const addr = card.dataset.addr;
-    const ip = card.dataset.ip;
     openContextMenu(e.clientX, e.clientY, [
-      {
-        label: "📋  Копировать IP:Порт",
-        action: () => api("/api/system/copy", "POST", { text: addr }).then(() => showToast("Адрес пира скопирован"))
-      },
-      {
-        label: "📋  Копировать IP",
-        action: () => api("/api/system/copy", "POST", { text: ip }).then(() => showToast("IP пира скопирован"))
-      }
+      { label: tr("ctx_copy_ipport"), action: () => api("/api/system/copy", "POST", { text: card.dataset.addr }).then(() => showToast(tr("toast_copied_peer"))) },
+      { label: tr("ctx_copy_ip"), action: () => api("/api/system/copy", "POST", { text: card.dataset.ip }).then(() => showToast(tr("toast_copied_ip"))) }
     ]);
   });
 
-  // Delegated listeners for Files List
   const filesListEl = document.getElementById("filesList");
   filesListEl.addEventListener("change", (e) => {
     const cb = e.target;
     if (!cb || cb.type !== "checkbox") return;
     const row = cb.closest(".file-row");
     if (!row) return;
-    const tid = Number(row.dataset.torrentId);
+    const torrent = getTorrentById(Number(row.dataset.torrentId));
     const fidx = Number(row.dataset.fileIndex);
-    const torrent = getTorrentById(tid);
     if (!torrent) return;
-    const next = torrent.files
-      .filter((item) => (item.index === fidx ? cb.checked : item.included))
-      .map((item) => item.index);
+    const next = torrent.files.filter((item) => (item.index === fidx ? cb.checked : item.included)).map((item) => item.index);
     api(`/api/torrent/${torrent.id}/files`, "POST", { included_indices: next }).then(refreshState);
   });
 
@@ -1048,8 +1242,7 @@
     if (e.target.tagName === "INPUT") return;
     const row = e.target.closest(".file-row");
     if (!row) return;
-    api("/api/system/open-file", "POST", { path: row.dataset.fullPath })
-      .then((r) => { if (!r.ok && r.message) showToast(r.message, true); });
+    api("/api/system/open-file", "POST", { path: row.dataset.fullPath }).then((r) => { if (!r.ok && r.message) showToast(r.message, true); });
   });
 
   filesListEl.addEventListener("contextmenu", (e) => {
@@ -1062,32 +1255,18 @@
     const torrent = getTorrentById(tid);
     const file = torrent?.files.find((f) => f.index === fidx);
     if (!torrent || !file) return;
-
     openContextMenu(e.clientX, e.clientY, [
-      {
-        label: "📄  Открыть файл",
-        action: () => api("/api/system/open-file", "POST", { path: fullPath })
-          .then((r) => { if (!r.ok && r.message) showToast(r.message, true); })
-      },
-      {
-        label: "📂  Показать в Проводнике",
-        action: () => api("/api/system/reveal", "POST", { path: fullPath })
-          .then((r) => { if (!r.ok && r.message) showToast(r.message, true); })
-      },
+      { label: tr("ctx_open_file"), action: () => api("/api/system/open-file", "POST", { path: fullPath }).then((r) => { if (!r.ok && r.message) showToast(r.message, true); }) },
+      { label: tr("ctx_reveal"), action: () => api("/api/system/reveal", "POST", { path: fullPath }).then((r) => { if (!r.ok && r.message) showToast(r.message, true); }) },
       "sep",
       {
-        label: file.included ? "✕  Исключить из загрузки" : "✓  Включить в загрузку",
+        label: file.included ? tr("ctx_exclude") : tr("ctx_include"),
         action: () => {
-          const next = torrent.files
-            .filter((item) => (item.index === fidx ? !file.included : item.included))
-            .map((item) => item.index);
+          const next = torrent.files.filter((item) => (item.index === fidx ? !file.included : item.included)).map((item) => item.index);
           api(`/api/torrent/${torrent.id}/files`, "POST", { included_indices: next }).then(refreshState);
         }
       },
-      {
-        label: "📋  Копировать путь",
-        action: () => api("/api/system/copy", "POST", { text: fullPath }).then(() => showToast("Путь скопирован"))
-      }
+      { label: tr("ctx_copy_path"), action: () => api("/api/system/copy", "POST", { text: fullPath }).then(() => showToast(tr("toast_copied_path"))) }
     ]);
   });
 
@@ -1117,42 +1296,22 @@
 
     const speedCell = document.createElement("div");
     speedCell.className = "num cell-speed";
-
     const sizeCell = document.createElement("div");
     sizeCell.className = "num cell-primary";
-
     const etaCell = document.createElement("div");
     etaCell.className = "num cell-muted";
-
     const seedsPeersCell = document.createElement("div");
     seedsPeersCell.className = "num cell-muted";
-
     const actionBtn = document.createElement("button");
     actionBtn.className = "row-action-btn";
 
     row.append(cellName, progCell, speedCell, sizeCell, etaCell, seedsPeersCell, actionBtn);
-
-    const pct = Math.max(0, Math.min(100, (t.progress_fraction || 0) * 100));
     smooth.torrents.set(t.id, {
-      pct,
+      pct: Math.max(0, Math.min(100, (t.progress_fraction || 0) * 100)),
       downBps: t.download_speed_bps || 0,
       upBps: t.upload_speed_bps || 0,
     });
-
-    return {
-      row,
-      cellName,
-      glyph,
-      title,
-      track,
-      fill,
-      pctText,
-      speedCell,
-      sizeCell,
-      etaCell,
-      seedsPeersCell,
-      actionBtn,
-    };
+    return { row, cellName, glyph, title, track, fill, pctText, speedCell, sizeCell, etaCell, seedsPeersCell, actionBtn };
   }
 
   function renderTorrentList(snap) {
@@ -1174,10 +1333,7 @@
 
     if (snap.torrents.length === 0) {
       Array.from(listEl.children).forEach((el) => el.remove());
-      setText(
-        document.getElementById("emptyTitle"),
-        snap.ready ? "Эфир чист — нет загрузок" : "Запуск BitTorrent-сессии..."
-      );
+      setText(document.getElementById("emptyTitle"), snap.ready ? tr("empty_title") : tr("empty_starting"));
       emptyEl.classList.remove("hidden");
       return;
     }
@@ -1191,7 +1347,6 @@
         refs = createTorrentRow(t);
         domCache.torrents.set(t.id, refs);
       }
-
       const isSelected = state.selectedId === t.id;
       const isPaused = t.status === "paused";
       const isStopped = t.status === "paused" || t.status === "error";
@@ -1204,26 +1359,17 @@
       setText(refs.title, t.name);
       refs.cellName.title = t.name;
 
-      const sizeStr = t.total_bytes > 0 ? fmtBytes(t.total_bytes) : "—";
-      const etaStr = t.error_message ? "Ошибка" : t.eta_label;
-      setText(refs.sizeCell, sizeStr);
+      setText(refs.sizeCell, t.total_bytes > 0 ? fmtBytes(t.total_bytes) : "—");
       refs.etaCell.className = `num ${t.error_message ? "cell-error" : "cell-muted"}`;
-      setText(refs.etaCell, etaStr);
+      setText(refs.etaCell, computeLocalizedEta(t));
       setText(refs.seedsPeersCell, `${t.peers_seeders} / ${t.peers_live}`);
-
       setText(refs.actionBtn, isStopped ? "▶" : "⏸");
-      refs.actionBtn.title = isStopped ? "Возобновить" : "Пауза";
 
-      const targetChild = listEl.children[idx];
-      if (targetChild !== refs.row) {
-        listEl.insertBefore(refs.row, targetChild || null);
-      }
+      if (listEl.children[idx] !== refs.row) listEl.insertBefore(refs.row, listEl.children[idx] || null);
     });
 
     for (const [id, refs] of domCache.torrents.entries()) {
-      if (!visibleIds.has(id) && refs.row.parentElement === listEl) {
-        refs.row.remove();
-      }
+      if (!visibleIds.has(id) && refs.row.parentElement === listEl) refs.row.remove();
     }
   }
 
@@ -1232,10 +1378,8 @@
     card.className = "peer-card";
     card.dataset.addr = p.addr;
     card.dataset.ip = p.ip;
-
     const badge = document.createElement("span");
     badge.className = "cc-badge";
-
     const meta = document.createElement("div");
     meta.className = "peer-meta";
     const ipLine = document.createElement("div");
@@ -1244,11 +1388,9 @@
     const protoSpan = document.createElement("span");
     protoSpan.className = "peer-proto";
     ipLine.append(ipSpan, protoSpan);
-
     const sub = document.createElement("div");
     sub.className = "peer-sub";
     meta.append(ipLine, sub);
-
     const speedCol = document.createElement("div");
     speedCol.className = "peer-speed-col";
     const speedSpan = document.createElement("span");
@@ -1258,10 +1400,8 @@
     fill.className = "peer-mini-fill";
     miniBar.appendChild(fill);
     speedCol.append(speedSpan, miniBar);
-
     card.append(badge, meta, speedCol);
     smooth.peers.set(p.addr, { downBps: p.download_speed_bps || 0 });
-
     return { card, badge, ipSpan, protoSpan, sub, speedSpan, fill };
   }
 
@@ -1270,7 +1410,7 @@
     const countries = selected ? selected.countries : snap.all_countries;
     setText(
       document.getElementById("peersSummary"),
-      `Подключено: ${peers.length}  •  Стран: ${countries.length}`
+      `${tr("connected_lbl")}: ${peers.length}  •  ${tr("countries_lbl")}: ${countries.length}`
     );
 
     const slice = peers.slice(0, 80);
@@ -1294,22 +1434,17 @@
       const sub = p.isp ? `${place} · ${p.isp}` : place;
 
       refs.card.dataset.ip = p.ip;
-      refs.card.title = `${p.addr}\nКлиент: ${p.client_name || "-"}\nПолучено: ${fmtBytes(p.fetched_bytes)} · Отдано: ${fmtBytes(p.uploaded_bytes)}\n(ПКМ — скопировать адрес)`;
+      refs.card.title = `${p.addr}\n${p.client_name || "-"}\n↓ ${fmtBytes(p.fetched_bytes)} · ↑ ${fmtBytes(p.uploaded_bytes)}`;
       setText(refs.badge, p.country_code);
       refs.badge.style.color = color;
       refs.badge.style.background = colorWithAlpha(color, 0.14);
       refs.badge.style.borderColor = colorWithAlpha(color, 0.4);
-
       setText(refs.ipSpan, p.ip);
       setText(refs.protoSpan, p.protocol || "");
       refs.protoSpan.style.display = p.protocol ? "" : "none";
       setText(refs.sub, sub);
       refs.fill.style.background = color;
-
-      const targetChild = peerListEl.children[idx];
-      if (targetChild !== refs.card) {
-        peerListEl.insertBefore(refs.card, targetChild || null);
-      }
+      if (peerListEl.children[idx] !== refs.card) peerListEl.insertBefore(refs.card, peerListEl.children[idx] || null);
     });
   }
 
@@ -1318,35 +1453,26 @@
     row.className = "file-row";
     row.dataset.torrentId = String(torrentId);
     row.dataset.fileIndex = String(f.index);
-
     const cb = document.createElement("input");
     cb.type = "checkbox";
-
     const nameEl = document.createElement("span");
     nameEl.className = "file-name";
-
     const sizeEl = document.createElement("span");
     sizeEl.className = "num cell-muted";
-
     const track = document.createElement("div");
     track.className = "progress-track";
     const fill = document.createElement("div");
     fill.className = "progress-fill";
     track.appendChild(fill);
-
     const pctEl = document.createElement("span");
     pctEl.className = "num cell-muted";
-
     row.append(cb, nameEl, sizeEl, track, pctEl);
     return { row, cb, nameEl, sizeEl, fill, pctEl };
   }
 
   function renderFilesTab(torrent) {
     const selectedCount = torrent.files.filter((f) => f.included).length;
-    setText(
-      document.getElementById("filesSummary"),
-      `Выбрано: ${selectedCount} из ${torrent.files.length}  (ПКМ по файлу — открыть или показать в папке)`
-    );
+    setText(document.getElementById("filesSummary"), `${selectedCount} / ${torrent.files.length}`);
 
     if (!torrent.files.length) {
       for (const refs of domCache.files.values()) refs.row.remove();
@@ -1358,9 +1484,9 @@
         empty.className = "pane-meta";
         empty.style.padding = "18px";
         empty.style.textAlign = "center";
-        empty.textContent = "Ожидание получения списка файлов от пиров...";
         filesListEl.appendChild(empty);
       }
+      setText(empty, tr("files_waiting"));
       return;
     }
 
@@ -1369,8 +1495,8 @@
 
     const sep = torrent.output_folder.includes("\\") ? "\\" : "/";
     const base = torrent.output_folder.endsWith(sep) ? torrent.output_folder : `${torrent.output_folder}${sep}`;
-
     const keepKeys = new Set();
+
     torrent.files.forEach((f, idx) => {
       const key = `${torrent.id}:${f.index}`;
       keepKeys.add(key);
@@ -1379,17 +1505,13 @@
         refs = createFileRow(torrent.id, f);
         domCache.files.set(key, refs);
       }
-
       const fullPath = `${base}${f.name}`;
       const pct = f.length > 0 ? Math.min(100, (f.downloaded_bytes / f.length) * 100) : (f.included ? 100 : 0);
 
       refs.row.dataset.fullPath = fullPath;
       const targetClass = `file-row${f.included ? "" : " excluded"}`;
       if (refs.row.className !== targetClass) refs.row.className = targetClass;
-
-      if (document.activeElement !== refs.cb && refs.cb.checked !== !!f.included) {
-        refs.cb.checked = !!f.included;
-      }
+      if (document.activeElement !== refs.cb && refs.cb.checked !== !!f.included) refs.cb.checked = !!f.included;
 
       setText(refs.nameEl, f.name);
       refs.nameEl.title = f.name;
@@ -1398,60 +1520,42 @@
       const pvis = computeProgressVisual(pct, pct >= 99.95 ? "seeding" : "downloading");
       if (refs.fill.style.background !== pvis.bg) refs.fill.style.background = pvis.bg;
       setText(refs.pctEl, `${pct.toFixed(0)}%`);
-
-      const targetChild = filesListEl.children[idx];
-      if (targetChild !== refs.row) {
-        filesListEl.insertBefore(refs.row, targetChild || null);
-      }
+      if (filesListEl.children[idx] !== refs.row) filesListEl.insertBefore(refs.row, filesListEl.children[idx] || null);
     });
 
     for (const [key, refs] of domCache.files.entries()) {
-      if (!keepKeys.has(key)) {
-        refs.row.remove();
-        domCache.files.delete(key);
-      }
+      if (!keepKeys.has(key)) { refs.row.remove(); domCache.files.delete(key); }
     }
   }
 
   function ensureInfoGridBuilt() {
     if (domCache.infoBuilt && domCache.infoRefs) return domCache.infoRefs;
     const grid = document.getElementById("infoGrid");
-    const protoList = (state.appMeta?.protocols || [])
-      .map((p) => `<span class="proto-chip">${escHtml(p)}</span>`)
-      .join("");
+    const protoList = (state.appMeta?.protocols || []).map((p) => `<span class="proto-chip">${escHtml(p)}</span>`).join("");
     grid.innerHTML = `
-      <div class="info-key">Статус</div><div id="infoStatusVal" class="info-val"></div>
-      <div class="info-key">Папка сохранения</div>
-      <div class="info-val">
-        <span id="infoFolderVal"></span>
-        <button id="infoOpenDirBtn" class="mini-ghost">Открыть</button>
-      </div>
+      <div id="infoStatusKey" class="info-key">Status</div><div id="infoStatusVal" class="info-val"></div>
+      <div id="infoFolderKey" class="info-key">Save Folder</div>
+      <div class="info-val"><span id="infoFolderVal"></span><button id="infoOpenDirBtn" class="mini-ghost">Open</button></div>
       <div class="info-key">InfoHash</div>
-      <div class="info-val">
-        <code id="infoHashVal"></code>
-        <button id="infoCopyHashBtn" class="mini-ghost">Копировать</button>
-        <button id="infoCopyMagnetBtn" class="mini-ghost">Magnet</button>
-      </div>
-      <div class="info-key">Скачано / Отдано</div><div id="infoBytesVal" class="info-val"></div>
-      <div class="info-key">Частей / Пиров</div><div id="infoPiecesVal" class="info-val"></div>
-      <div class="info-key">Протоколы</div><div class="info-val"><div id="infoProtoPills" class="protocol-pills">${protoList}</div></div>
-      <div id="infoErrKey" class="info-key hidden" style="color:var(--danger)">Ошибка</div>
+      <div class="info-val"><code id="infoHashVal"></code><button id="infoCopyHashBtn" class="mini-ghost">Hash</button><button id="infoCopyMagnetBtn" class="mini-ghost">Magnet</button></div>
+      <div id="infoBytesKey" class="info-key">Downloaded / Uploaded</div><div id="infoBytesVal" class="info-val"></div>
+      <div id="infoPiecesKey" class="info-key">Pieces / Peers</div><div id="infoPiecesVal" class="info-val"></div>
+      <div id="infoProtoKey" class="info-key">Protocols</div><div class="info-val"><div id="infoProtoPills" class="protocol-pills">${protoList}</div></div>
+      <div id="infoErrKey" class="info-key hidden" style="color:var(--danger)">Error</div>
       <div id="infoErrVal" class="info-val hidden" style="color:var(--danger)"></div>
     `;
-
     document.getElementById("infoOpenDirBtn").addEventListener("click", () => {
       const t = getSelectedTorrent();
       if (t) api("/api/system/open-folder", "POST", { path: t.output_folder });
     });
     document.getElementById("infoCopyHashBtn").addEventListener("click", () => {
       const t = getSelectedTorrent();
-      if (t) api("/api/system/copy", "POST", { text: t.info_hash }).then(() => showToast("InfoHash скопирован"));
+      if (t) api("/api/system/copy", "POST", { text: t.info_hash }).then(() => showToast(tr("toast_copied_hash")));
     });
     document.getElementById("infoCopyMagnetBtn").addEventListener("click", () => {
       const t = getSelectedTorrent();
-      if (t) api("/api/system/copy", "POST", { text: `magnet:?xt=urn:btih:${t.info_hash}` }).then(() => showToast("Magnet-ссылка скопирована"));
+      if (t) api("/api/system/copy", "POST", { text: `magnet:?xt=urn:btih:${t.info_hash}` }).then(() => showToast(tr("toast_copied_magnet")));
     });
-
     domCache.infoRefs = {
       status: document.getElementById("infoStatusVal"),
       folder: document.getElementById("infoFolderVal"),
@@ -1468,11 +1572,11 @@
 
   function renderInfoTab(t) {
     const refs = ensureInfoGridBuilt();
-    setText(refs.status, t.status_label);
+    setText(refs.status, getLocalizedStatus(t));
     setText(refs.folder, t.output_folder);
     setText(refs.hash, t.info_hash);
     setText(refs.bytes, `${fmtBytes(t.progress_bytes)} / ${fmtBytes(t.uploaded_bytes)}`);
-    setText(refs.pieces, `${t.total_pieces} частей • ${t.peers_live} подкл. / ${t.peers_seeders} сидов / ${t.peers_seen} всего`);
+    setText(refs.pieces, `${t.total_pieces} · ${t.peers_live} (${t.peers_seeders} / ${t.peers_seen})`);
     if (refs.protos && !refs.protos.children.length && state.appMeta?.protocols) {
       refs.protos.innerHTML = state.appMeta.protocols.map((p) => `<span class="proto-chip">${escHtml(p)}</span>`).join("");
     }
@@ -1482,22 +1586,29 @@
     if (hasErr) setText(refs.errVal, t.error_message);
   }
 
+  function renderBandwidthTab(snap) {
+    const bw = snap.bandwidth;
+    if (!bw) return;
+    setText(document.getElementById("bwTodayTotal"), fmtBytes((bw.today_down_bytes || 0) + (bw.today_up_bytes || 0)));
+    setText(document.getElementById("bwTodaySplit"), `↓ ${fmtBytes(bw.today_down_bytes)} · ↑ ${fmtBytes(bw.today_up_bytes)}`);
+    setText(document.getElementById("bwWeekTotal"), fmtBytes((bw.week_down_bytes || 0) + (bw.week_up_bytes || 0)));
+    setText(document.getElementById("bwWeekSplit"), `↓ ${fmtBytes(bw.week_down_bytes)} · ↑ ${fmtBytes(bw.week_up_bytes)}`);
+    setText(document.getElementById("bwMonthTotal"), fmtBytes((bw.month_down_bytes || 0) + (bw.month_up_bytes || 0)));
+    setText(document.getElementById("bwMonthSplit"), `↓ ${fmtBytes(bw.month_down_bytes)} · ↑ ${fmtBytes(bw.month_up_bytes)}`);
+    setText(document.getElementById("bwAllTotal"), fmtBytes((bw.all_time_down_bytes || 0) + (bw.all_time_up_bytes || 0)));
+    setText(document.getElementById("bwAllSplit"), `↓ ${fmtBytes(bw.all_time_down_bytes)} · ↑ ${fmtBytes(bw.all_time_up_bytes)}`);
+    if (state.activeTab === "bandwidth") drawBandwidthChart();
+  }
+
   function renderStaticKpis(snap, selected) {
-    const seeds = selected
-      ? selected.peers_seeders
-      : snap.torrents.reduce((s, t) => s + t.peers_seeders, 0);
-    const peers = selected
-      ? selected.peers_live
-      : snap.torrents.reduce((s, t) => s + t.peers_live, 0);
+    const seeds = selected ? selected.peers_seeders : snap.torrents.reduce((s, t) => s + t.peers_seeders, 0);
+    const peers = selected ? selected.peers_live : snap.torrents.reduce((s, t) => s + t.peers_live, 0);
     const countries = selected ? selected.countries.length : snap.all_countries.length;
 
     setText(document.getElementById("kpiSeeds"), String(seeds));
     setText(document.getElementById("kpiPeersCountries"), `${peers} / ${countries}`);
-    setText(document.getElementById("kpiLastLabel"), selected ? "Осталось" : "Лимит");
-    setText(
-      document.getElementById("kpiLastValue"),
-      selected ? selected.eta_label : formatLimitSummary(snap)
-    );
+    setText(document.getElementById("kpiLastLabel"), selected ? tr("kpi_eta") : tr("kpi_limit"));
+    setText(document.getElementById("kpiLastValue"), selected ? computeLocalizedEta(selected) : formatLimitSummary(snap));
   }
 
   function renderAll() {
@@ -1506,20 +1617,16 @@
 
     const dot = document.getElementById("statusDot");
     const stText = document.getElementById("statusText");
-    const dotClass = snap.init_error
-      ? "status-dot error"
-      : (snap.ready ? "status-dot ready" : "status-dot");
+    const dotClass = snap.init_error ? "status-dot error" : (snap.ready ? "status-dot ready" : "status-dot");
     if (dot.className !== dotClass) dot.className = dotClass;
 
-    if (snap.init_error) {
-      setText(stText, "Ошибка движка");
-    } else if (!snap.ready) {
-      setText(stText, "Запуск сессии...");
-    } else {
+    if (snap.init_error) setText(stText, tr("status_engine_err"));
+    else if (!snap.ready) setText(stText, tr("status_starting"));
+    else {
       const parts = [];
       if (snap.dht_enabled) parts.push("DHT");
       if (snap.utp_enabled) parts.push("uTP");
-      setText(stText, parts.length ? `${parts.join(" · ")} активны` : "Трекеры активны");
+      setText(stText, parts.length ? `${parts.join(" · ")} ${tr("status_active")}` : tr("status_trackers"));
     }
 
     ["all", "active", "completed", "paused", "error"].forEach((key) => {
@@ -1536,8 +1643,7 @@
     ensureTimelineScope(snap, selected, performance.now());
     renderTorrentList(snap);
 
-    const peerCount = selected ? selected.peers.length : snap.all_peers.length;
-    setText(document.getElementById("tabPeerCount"), peerCount);
+    setText(document.getElementById("tabPeerCount"), selected ? selected.peers.length : snap.all_peers.length);
     document.getElementById("tabFilesBtn").classList.toggle("hidden", !selected);
     document.getElementById("tabInfoBtn").classList.toggle("hidden", !selected);
     document.getElementById("btnResetScope").classList.toggle("hidden", !selected);
@@ -1553,13 +1659,13 @@
 
     renderStaticKpis(snap, selected);
     renderPeerCards(snap, selected);
+    renderBandwidthTab(snap);
     if (selected) {
       renderFilesTab(selected);
       renderInfoTab(selected);
     }
   }
 
-  // HiDPI Canvas Utilities
   function fitCanvas(canvas) {
     const rect = canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -1574,14 +1680,111 @@
     return { ctx, w, h };
   }
 
+  function drawBandwidthChart() {
+    if (state.activeTab !== "bandwidth" || !state.snapshot?.bandwidth || deck.classList.contains("collapsed")) return;
+    const canvas = document.getElementById("bandwidthCanvas");
+    const { ctx, w, h } = fitCanvas(canvas);
+    ctx.clearRect(0, 0, w, h);
+    if (w < 80 || h < 60) return;
+
+    const series = (state.snapshot.bandwidth.daily_series || []).slice(-state.bwDays);
+    if (!series.length) return;
+
+    const styles = getComputedStyle(document.documentElement);
+    const colGrid = styles.getPropertyValue("--border-subtle").trim() || "rgba(255,255,255,0.08)";
+    const colMuted = styles.getPropertyValue("--text-secondary").trim() || "#838ea3";
+    const pal = getActivePalette();
+
+    const maxBytes = Math.max(1024 * 1024, ...series.map((d) => (d.down_bytes || 0) + (d.up_bytes || 0)));
+    const padL = 12, padR = 12, padT = 22, padB = 22;
+    const plotW = Math.max(20, w - padL - padR);
+    const usableH = Math.max(18, h - padT - padB);
+
+    ctx.strokeStyle = colGrid;
+    ctx.lineWidth = 1;
+    [0.33, 0.66, 1.0].forEach((f) => {
+      const y = Math.round(h - padB - usableH * f) + 0.5;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    });
+    ctx.fillStyle = colMuted;
+    ctx.font = "10px Segoe UI, sans-serif";
+    ctx.fillText(`${tr("peak_lbl")}: ${fmtBytes(maxBytes)}`, padL, 14);
+
+    const step = plotW / series.length;
+    const barW = Math.max(4, Math.min(24, step * 0.62));
+    const hitboxes = [];
+
+    series.forEach((pt, idx) => {
+      const x = padL + idx * step + (step - barW) * 0.5;
+      const dlH = ((pt.down_bytes || 0) / maxBytes) * usableH;
+      const ulH = ((pt.up_bytes || 0) / maxBytes) * usableH;
+      const hovered = state.bwHoverIdx === idx;
+      const totalH = Math.max(2, dlH + ulH);
+
+      hitboxes.push({
+        x0: padL + idx * step,
+        x1: padL + (idx + 1) * step,
+        tooltip: `${pt.date}\n↓ ${fmtBytes(pt.down_bytes)}\n↑ ${fmtBytes(pt.up_bytes)}`
+      });
+
+      const yBase = h - padB;
+      if (dlH > 0) {
+        ctx.fillStyle = hovered ? pal.dl[2] : colorWithAlpha(pal.dl[1], 0.85);
+        ctx.beginPath();
+        ctx.roundRect(x, yBase - dlH, barW, dlH, ulH > 0 ? [0, 0, 3, 3] : 3);
+        ctx.fill();
+      }
+      if (ulH > 0) {
+        ctx.fillStyle = hovered ? pal.seed[1] : colorWithAlpha(pal.seed[0], 0.85);
+        ctx.beginPath();
+        ctx.roundRect(x, yBase - totalH, barW, ulH, dlH > 0 ? [3, 3, 0, 0] : 3);
+        ctx.fill();
+      }
+      if (dlH === 0 && ulH === 0) {
+        ctx.fillStyle = colorWithAlpha(colMuted, 0.22);
+        ctx.fillRect(x, yBase - 2, barW, 2);
+      }
+
+      if (state.bwDays <= 7 || idx % 5 === 0 || idx === series.length - 1) {
+        ctx.fillStyle = colMuted;
+        ctx.font = "9.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(pt.date, x + barW * 0.5, h - 7);
+      }
+    });
+    state.bwHitboxes = hitboxes;
+  }
+
+  const bwCanvas = document.getElementById("bandwidthCanvas");
+  const bwTip = document.getElementById("bwTooltip");
+  bwCanvas.addEventListener("mousemove", (e) => {
+    const rect = bwCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const idx = state.bwHitboxes.findIndex((b) => x >= b.x0 && x <= b.x1);
+    state.bwHoverIdx = idx;
+    if (idx >= 0) {
+      bwTip.textContent = state.bwHitboxes[idx].tooltip;
+      bwTip.style.left = `${Math.min(rect.width - 135, x + 12)}px`;
+      bwTip.style.top = "12px";
+      bwTip.classList.remove("hidden");
+    } else {
+      bwTip.classList.add("hidden");
+    }
+    drawBandwidthChart();
+  });
+  bwCanvas.addEventListener("mouseleave", () => {
+    state.bwHoverIdx = -1;
+    bwTip.classList.add("hidden");
+    drawBandwidthChart();
+  });
+
   function updateSnowCanvas(dt) {
     if (state.config?.theme !== "new_year" || !state.snowParticles.length) return;
     const canvas = document.getElementById("ambientCanvas");
     const { ctx, w, h } = fitCanvas(canvas);
     ctx.clearRect(0, 0, w, h);
     state.snowParticles.forEach((p) => {
-      p.y += p.v * dt;
-      p.x += p.drift * dt;
+      p.y += p.v * dt; p.x += p.drift * dt;
       if (p.y > 1.02) { p.y = -0.02; p.x = Math.random(); }
       if (p.x < 0) p.x += 1;
       if (p.x > 1) p.x -= 1;
@@ -1592,7 +1795,6 @@
     });
   }
 
-  // Visualizer 1: Data Strings (Left = Скачивание ↓, Right = Раздача ↑, Center = Aether Core)
   function drawStringsViz(ctx, w, h, now, dlNorm, ulNorm, pal, colText) {
     const t = now * 0.0012;
     const cx = w * 0.5;
@@ -1600,126 +1802,84 @@
     const numStrings = 42;
 
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, w, h);
-    ctx.clip();
+    ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
 
-    // Subtle vertical center axis line
     const axisGrad = ctx.createLinearGradient(0, 12, 0, h - 12);
     axisGrad.addColorStop(0, "rgba(255,255,255,0)");
     axisGrad.addColorStop(0.5, colorWithAlpha(pal.dl[2], 0.38));
     axisGrad.addColorStop(1, "rgba(255,255,255,0)");
     ctx.strokeStyle = axisGrad;
     ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(cx, 12);
-    ctx.lineTo(cx, h - 12);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, 12); ctx.lineTo(cx, h - 12); ctx.stroke();
 
-    // Left Side: Скачивание (Download) fiber bundle converging to center
     if (state.showDown) {
       const spread = 0.24 + dlNorm * 0.72;
       const dlGrad = ctx.createLinearGradient(0, 0, cx, 0);
       dlGrad.addColorStop(0, colorWithAlpha(pal.dl[0], 0.16 + dlNorm * 0.45));
       dlGrad.addColorStop(0.55, colorWithAlpha(pal.dl[1], 0.35 + dlNorm * 0.5));
       dlGrad.addColorStop(1, colorWithAlpha(pal.dl[2], 0.78));
-
       ctx.strokeStyle = dlGrad;
       for (let i = 0; i < numStrings; i++) {
-        const frac = (i / (numStrings - 1)) * 2 - 1; // -1 .. 1
-        const wave = Math.sin(t * 1.45 + i * 0.38) * (4 + dlNorm * 14);
-        const startY = cy + frac * (h * 0.46 * spread) + wave;
-        const c1x = cx * 0.38;
-        const c1y = cy + frac * (h * 0.34 * spread) + Math.cos(t * 1.1 + i * 0.25) * (6 + dlNorm * 10);
-        const c2x = cx * 0.78;
-        const c2y = cy + frac * (h * 0.08 * spread);
-
+        const frac = (i / (numStrings - 1)) * 2 - 1;
+        const startY = cy + frac * (h * 0.46 * spread) + Math.sin(t * 1.45 + i * 0.38) * (4 + dlNorm * 14);
+        const c1x = cx * 0.38, c1y = cy + frac * (h * 0.34 * spread) + Math.cos(t * 1.1 + i * 0.25) * (6 + dlNorm * 10);
+        const c2x = cx * 0.78, c2y = cy + frac * (h * 0.08 * spread);
         ctx.lineWidth = 0.75 + dlNorm * 0.65;
-        ctx.beginPath();
-        ctx.moveTo(-6, startY);
-        ctx.bezierCurveTo(c1x, c1y, c2x, c2y, cx, cy + frac * 3);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-6, startY); ctx.bezierCurveTo(c1x, c1y, c2x, c2y, cx, cy + frac * 3); ctx.stroke();
 
-        // Streaming photon dots moving Left -> Center when downloading
         if (dlNorm > 0.015 && i % 3 === 0) {
-          const speedHz = 0.25 + dlNorm * 1.15;
-          const pt = (t * speedHz + i * 0.17) % 1;
+          const pt = (t * (0.25 + dlNorm * 1.15) + i * 0.17) % 1;
           const u = 1 - pt;
           const px = u*u*u*(-6) + 3*u*u*pt*c1x + 3*u*pt*pt*c2x + pt*pt*pt*cx;
           const py = u*u*u*startY + 3*u*u*pt*c1y + 3*u*pt*pt*c2y + pt*pt*pt*(cy + frac * 3);
-          ctx.fillStyle = "#ffffff";
-          ctx.beginPath();
-          ctx.arc(px, py, 1.3 + dlNorm * 1.1, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(px, py, 1.3 + dlNorm * 1.1, 0, Math.PI * 2); ctx.fill();
         }
       }
     }
 
-    // Right Side: Раздача (Upload) fiber bundle radiating from center
     if (state.showUp) {
       const spread = 0.22 + ulNorm * 0.74;
       const ulGrad = ctx.createLinearGradient(cx, 0, w, 0);
       ulGrad.addColorStop(0, colorWithAlpha(pal.dl[2], 0.65));
       ulGrad.addColorStop(0.45, colorWithAlpha(pal.seed[0], 0.38 + ulNorm * 0.5));
       ulGrad.addColorStop(1, colorWithAlpha(pal.seed[1], 0.16 + ulNorm * 0.45));
-
       ctx.strokeStyle = ulGrad;
       for (let i = 0; i < numStrings; i++) {
         const frac = (i / (numStrings - 1)) * 2 - 1;
-        const wave = Math.cos(t * 1.35 + i * 0.42) * (4 + ulNorm * 14);
-        const endY = cy + frac * (h * 0.46 * spread) + wave;
-        const c1x = cx + (w - cx) * 0.24;
-        const c1y = cy + frac * (h * 0.09 * spread);
-        const c2x = cx + (w - cx) * 0.64;
-        const c2y = cy + frac * (h * 0.34 * spread) + Math.sin(t * 1.1 + i * 0.27) * (6 + ulNorm * 10);
-
+        const endY = cy + frac * (h * 0.46 * spread) + Math.cos(t * 1.35 + i * 0.42) * (4 + ulNorm * 14);
+        const c1x = cx + (w - cx) * 0.24, c1y = cy + frac * (h * 0.09 * spread);
+        const c2x = cx + (w - cx) * 0.64, c2y = cy + frac * (h * 0.34 * spread) + Math.sin(t * 1.1 + i * 0.27) * (6 + ulNorm * 10);
         ctx.lineWidth = 0.75 + ulNorm * 0.65;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy + frac * 3);
-        ctx.bezierCurveTo(c1x, c1y, c2x, c2y, w + 6, endY);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, cy + frac * 3); ctx.bezierCurveTo(c1x, c1y, c2x, c2y, w + 6, endY); ctx.stroke();
 
         if (ulNorm > 0.015 && i % 3 === 0) {
-          const speedHz = 0.25 + ulNorm * 1.15;
-          const pt = (t * speedHz + i * 0.21) % 1;
+          const pt = (t * (0.25 + ulNorm * 1.15) + i * 0.21) % 1;
           const u = 1 - pt;
           const px = u*u*u*cx + 3*u*u*pt*c1x + 3*u*pt*pt*c2x + pt*pt*pt*(w + 6);
           const py = u*u*u*(cy + frac * 3) + 3*u*u*pt*c1y + 3*u*pt*pt*c2y + pt*pt*pt*endY;
-          ctx.fillStyle = "#ffffff";
-          ctx.beginPath();
-          ctx.arc(px, py, 1.3 + ulNorm * 1.1, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(px, py, 1.3 + ulNorm * 1.1, 0, Math.PI * 2); ctx.fill();
         }
       }
     }
 
-    // Center Aether Singularity Orb
     const orbR = 16 + (dlNorm + ulNorm) * 14;
     const orbGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, orbR);
     orbGrad.addColorStop(0, "rgba(255,255,255,0.92)");
     orbGrad.addColorStop(0.28, colorWithAlpha(pal.dl[2], 0.55));
     orbGrad.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = orbGrad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, orbR, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = orbGrad; ctx.beginPath(); ctx.arc(cx, cy, orbR, 0, Math.PI * 2); ctx.fill();
 
-    // Side HUD captions
     ctx.font = "600 10.5px Segoe UI, sans-serif";
     ctx.fillStyle = colText;
-    ctx.textAlign = "left";
-    ctx.fillText(`↓ СКАЧИВАНИЕ · ${fmtSpeed(smooth.downBps)}`, 12, 16);
-    ctx.textAlign = "right";
-    ctx.fillText(`${fmtSpeed(smooth.upBps)} · РАЗДАЧА ↑`, w - 12, 16);
+    ctx.textAlign = "left"; ctx.fillText(`${tr("lbl_download_short")} · ${fmtSpeed(smooth.downBps)}`, 12, 16);
+    ctx.textAlign = "right"; ctx.fillText(`${fmtSpeed(smooth.upBps)} · ${tr("lbl_upload_short")}`, w - 12, 16);
     ctx.restore();
   }
 
-  // Visualizer 2: Spectral Aurora Plumes (Left = Download Start/Mid/End, Right = Upload Seed)
   function drawAuroraViz(ctx, w, h, now, dlNorm, ulNorm, pal, colText) {
     const t = now * 0.0014;
     const base = h - 10;
     const cx = w * 0.52;
-
     const plumes = [];
     if (state.showDown) {
       plumes.push(
@@ -1734,7 +1894,6 @@
         { x: w * 0.86, col: pal.seed[1], amp: 0.22 + ulNorm * 0.68, phase: 2.3 }
       );
     }
-
     ctx.save();
     plumes.forEach((p) => {
       const pulse = 0.88 + 0.12 * Math.sin(t + p.phase);
@@ -1745,65 +1904,32 @@
       g.addColorStop(0.45, colorWithAlpha(p.col, 0.26));
       g.addColorStop(1, colorWithAlpha(p.col, 0.0));
       ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(p.x, base, rx, height, 0, Math.PI, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.ellipse(p.x, base, rx, height, 0, Math.PI, Math.PI * 2); ctx.fill();
     });
-
-    // Subtle glowing horizon floor
     const floorGrad = ctx.createLinearGradient(0, 0, w, 0);
-    floorGrad.addColorStop(0, pal.dl[0]);
-    floorGrad.addColorStop(0.3, pal.dl[1]);
-    floorGrad.addColorStop(0.52, pal.dl[2]);
-    floorGrad.addColorStop(0.75, pal.seed[0]);
-    floorGrad.addColorStop(1, pal.seed[1]);
-    ctx.fillStyle = floorGrad;
-    ctx.fillRect(0, base - 1.5, w, 2);
-
-    // Subtle divider
-    ctx.strokeStyle = colorWithAlpha(colText, 0.16);
-    ctx.setLineDash([3, 4]);
-    ctx.beginPath();
-    ctx.moveTo(cx, 22);
-    ctx.lineTo(cx, base - 4);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.font = "600 10.5px Segoe UI, sans-serif";
-    ctx.fillStyle = colText;
-    ctx.textAlign = "left";
-    ctx.fillText(`↓ ВХОДЯЩИЙ СПЕКТР · ${fmtSpeed(smooth.downBps)}`, 12, 16);
-    ctx.textAlign = "right";
-    ctx.fillText(`${fmtSpeed(smooth.upBps)} · ИСХОДЯЩИЙ ↑`, w - 12, 16);
+    floorGrad.addColorStop(0, pal.dl[0]); floorGrad.addColorStop(0.3, pal.dl[1]); floorGrad.addColorStop(0.52, pal.dl[2]); floorGrad.addColorStop(0.75, pal.seed[0]); floorGrad.addColorStop(1, pal.seed[1]);
+    ctx.fillStyle = floorGrad; ctx.fillRect(0, base - 1.5, w, 2);
+    ctx.strokeStyle = colorWithAlpha(colText, 0.16); ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(cx, 22); ctx.lineTo(cx, base - 4); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = "600 10.5px Segoe UI, sans-serif"; ctx.fillStyle = colText;
+    ctx.textAlign = "left"; ctx.fillText(`${tr("lbl_download_short")} · ${fmtSpeed(smooth.downBps)}`, 12, 16);
+    ctx.textAlign = "right"; ctx.fillText(`${fmtSpeed(smooth.upBps)} · ${tr("lbl_upload_short")}`, w - 12, 16);
     ctx.restore();
   }
 
-  // Visualizer 3: Harmonic Multi-Wave Oscilloscope Grid (Image 2 Right)
   function drawHarmonicViz(ctx, w, h, now, dlNorm, ulNorm, pal, colGrid, colText) {
     const t = now * 0.0018;
-    const padTop = 24;
-    const padBot = 14;
-    const usableH = Math.max(20, h - padTop - padBot);
-
+    const padTop = 24, padBot = 14, usableH = Math.max(20, h - padTop - padBot);
     ctx.save();
-    // Crisp technical XY grid
-    ctx.strokeStyle = colorWithAlpha(pal.dl[1], 0.18);
-    ctx.lineWidth = 1;
-    const cols = 10;
-    for (let c = 1; c < cols; c++) {
-      const x = Math.round((w * c) / cols) + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(x, padTop - 4);
-      ctx.lineTo(x, h - padBot + 4);
-      ctx.stroke();
+    ctx.strokeStyle = colorWithAlpha(pal.dl[1], 0.18); ctx.lineWidth = 1;
+    for (let c = 1; c < 10; c++) {
+      const x = Math.round((w * c) / 10) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, padTop - 4); ctx.lineTo(x, h - padBot + 4); ctx.stroke();
     }
     ctx.strokeStyle = colGrid;
     [0.2, 0.4, 0.6, 0.8].forEach((f) => {
       const y = Math.round(h - padBot - usableH * f) + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     });
 
     const waves = [];
@@ -1813,83 +1939,51 @@
         { col: pal.dl[0], freq: 4.4, spd: -1.1, focus: 0.30, norm: dlNorm * 0.72, width: 1.35 }
       );
     }
-    if (state.showUp) {
-      waves.push(
-        { col: pal.seed[1], freq: 3.5, spd: 1.25, focus: 0.76, norm: ulNorm, width: 1.8 }
-      );
-    }
+    if (state.showUp) waves.push({ col: pal.seed[1], freq: 3.5, spd: 1.25, focus: 0.76, norm: ulNorm, width: 1.8 });
 
     const steps = Math.max(48, Math.floor(w / 4));
     waves.forEach((wv) => {
       ctx.beginPath();
       for (let i = 0; i <= steps; i++) {
         const u = i / steps;
-        const x = u * w;
         const dist = (u - wv.focus) / 0.28;
         const env = Math.exp(-dist * dist);
         const carrier = 0.5 + 0.5 * Math.sin(u * Math.PI * wv.freq - t * wv.spd);
         const harmonic = 0.5 + 0.5 * Math.cos(u * Math.PI * (wv.freq * 1.9) + t * 0.9);
         const amp = (0.04 + wv.norm * 0.84) * env * (0.45 + 0.35 * carrier + 0.2 * harmonic);
         const y = h - padBot - Math.min(1, amp) * usableH;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        if (i === 0) ctx.moveTo(u * w, y); else ctx.lineTo(u * w, y);
       }
-      ctx.strokeStyle = wv.col;
-      ctx.lineWidth = wv.width;
-      ctx.shadowColor = wv.col;
-      ctx.shadowBlur = 10;
-      ctx.stroke();
-      ctx.shadowBlur = 0;
+      ctx.strokeStyle = wv.col; ctx.lineWidth = wv.width; ctx.shadowColor = wv.col; ctx.shadowBlur = 10; ctx.stroke(); ctx.shadowBlur = 0;
     });
 
-    ctx.font = "600 10.5px Segoe UI, sans-serif";
-    ctx.fillStyle = colText;
-    ctx.textAlign = "left";
-    ctx.fillText(`↓ СКАЧИВАНИЕ: ${fmtSpeed(smooth.downBps)}`, 10, 15);
-    ctx.textAlign = "right";
-    ctx.fillText(`РАЗДАЧА: ${fmtSpeed(smooth.upBps)} ↑`, w - 10, 15);
+    ctx.font = "600 10.5px Segoe UI, sans-serif"; ctx.fillStyle = colText;
+    ctx.textAlign = "left"; ctx.fillText(`${tr("lbl_download_short")}: ${fmtSpeed(smooth.downBps)}`, 10, 15);
+    ctx.textAlign = "right"; ctx.fillText(`${tr("lbl_upload_short")}: ${fmtSpeed(smooth.upBps)}`, w - 10, 15);
     ctx.restore();
   }
 
-  // Visualizer 4: Classic Continuous Scrolling Spline
   function drawSplineViz(ctx, w, h, now, scaleMax, rawPeak, pal, colGrid, colText) {
     const cutoff = now - SPEED_WINDOW_MS;
     const visiblePts = smooth.timeline.filter((pt) => pt.t >= cutoff - 600);
     if (visiblePts.length < 2) return;
-
-    const padTop = 24;
-    const padBot = 12;
-    const padLeft = 0;
-    const padRight = 10;
-    const plotW = Math.max(20, w - padLeft - padRight);
-    const usableH = Math.max(14, h - padTop - padBot);
+    const padTop = 24, padBot = 12, padLeft = 0, padRight = 10;
+    const plotW = Math.max(20, w - padLeft - padRight), usableH = Math.max(14, h - padTop - padBot);
 
     const gridInterval = 3000;
     const firstTick = Math.floor(cutoff / gridInterval) * gridInterval;
-    ctx.strokeStyle = colorWithAlpha(colText, 0.12);
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = colorWithAlpha(colText, 0.12); ctx.lineWidth = 1;
     for (let gt = firstTick; gt <= now; gt += gridInterval) {
       const gx = padLeft + ((gt - cutoff) / SPEED_WINDOW_MS) * plotW;
-      if (gx >= padLeft && gx <= padLeft + plotW) {
-        ctx.beginPath();
-        ctx.moveTo(gx, padTop - 4);
-        ctx.lineTo(gx, h - padBot + 4);
-        ctx.stroke();
-      }
+      if (gx >= padLeft && gx <= padLeft + plotW) { ctx.beginPath(); ctx.moveTo(gx, padTop - 4); ctx.lineTo(gx, h - padBot + 4); ctx.stroke(); }
     }
-
     ctx.strokeStyle = colGrid;
     [0.25, 0.5, 0.75].forEach((f) => {
       const y = Math.round(h - padBot - usableH * f) + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(padLeft, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(w, y); ctx.stroke();
     });
-
-    ctx.fillStyle = colText;
-    ctx.font = "10.5px Segoe UI, sans-serif";
-    ctx.fillText(`Пик: ${fmtSpeed(rawPeak)}`, 10, 15);
+    ctx.fillStyle = colText; ctx.font = "10.5px Segoe UI, sans-serif";
+    ctx.fillText(`${tr("peak_lbl")}: ${fmtSpeed(rawPeak)}`, 10, 15);
 
     function drawSpline(extractor, strokeColors, glowColor) {
       const pts = visiblePts.map((p) => ({
@@ -1902,53 +1996,34 @@
       if (endX - pts[pts.length - 1].x > 0.5) pts.push({ x: endX, y: endY });
       else { pts[pts.length - 1].x = endX; pts[pts.length - 1].y = endY; }
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
+      ctx.save(); ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
       for (let i = 0; i < pts.length - 1; i++) {
-        const xc = (pts[i].x + pts[i + 1].x) * 0.5;
-        const yc = (pts[i].y + pts[i + 1].y) * 0.5;
-        ctx.quadraticCurveTo(pts[i].x, pts[i].y, xc, yc);
+        ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) * 0.5, (pts[i].y + pts[i + 1].y) * 0.5);
       }
       const last = pts[pts.length - 1];
       ctx.lineTo(last.x, last.y);
-
       const lineGrad = ctx.createLinearGradient(0, 0, w, 0);
       strokeColors.forEach((c, idx) => lineGrad.addColorStop(idx / Math.max(1, strokeColors.length - 1), c));
-      ctx.strokeStyle = lineGrad;
-      ctx.lineWidth = 2.1;
-      ctx.shadowColor = glowColor;
-      ctx.shadowBlur = 12;
-      ctx.stroke();
+      ctx.strokeStyle = lineGrad; ctx.lineWidth = 2.1; ctx.shadowColor = glowColor; ctx.shadowBlur = 12; ctx.stroke();
 
-      ctx.shadowBlur = 0;
-      ctx.lineTo(last.x, h);
-      ctx.lineTo(pts[0].x, h);
-      ctx.closePath();
+      ctx.shadowBlur = 0; ctx.lineTo(last.x, h); ctx.lineTo(pts[0].x, h); ctx.closePath();
       const grad = ctx.createLinearGradient(0, padTop, 0, h);
-      grad.addColorStop(0, colorWithAlpha(glowColor, 0.28));
-      grad.addColorStop(1, colorWithAlpha(glowColor, 0.0));
-      ctx.fillStyle = grad;
-      ctx.fill();
+      grad.addColorStop(0, colorWithAlpha(glowColor, 0.28)); grad.addColorStop(1, colorWithAlpha(glowColor, 0.0));
+      ctx.fillStyle = grad; ctx.fill();
 
-      ctx.beginPath();
-      ctx.arc(last.x - 1, last.y, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = glowColor;
-      ctx.shadowColor = glowColor;
-      ctx.shadowBlur = 14;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(last.x - 1, last.y, 2, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(last.x - 1, last.y, 4.5, 0, Math.PI * 2); ctx.fillStyle = glowColor; ctx.shadowColor = glowColor; ctx.shadowBlur = 14; ctx.fill();
+      ctx.beginPath(); ctx.arc(last.x - 1, last.y, 2, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
       ctx.restore();
     }
-
     if (state.showUp) drawSpline((p) => p.up, pal.seed, pal.seed[1]);
     if (state.showDown) drawSpline((p) => p.down, pal.dl, pal.dl[2]);
   }
 
-  // Visualizer 5: Central PC / File Hub connected via directional wires to Country nodes
+  function cubicPt(p0, p1, p2, p3, t) {
+    const u = 1 - t;
+    return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+  }
+
   function drawNodeHubGraph(ctx, w, h, nowMs, dt, collectHitboxes) {
     const snap = state.snapshot;
     if (!snap) return;
@@ -1961,54 +2036,34 @@
     const colSurface = styles.getPropertyValue("--bg-menu").trim() || "rgba(14, 17, 26, 0.94)";
     const pal = getActivePalette();
 
-    // Dotted topological matrix background
     ctx.save();
     ctx.fillStyle = colorWithAlpha(colMuted, 0.14);
     for (let x = 14; x < w; x += 20) {
-      for (let y = 14; y < h; y += 20) {
-        ctx.fillRect(x, y, 1.2, 1.2);
-      }
+      for (let y = 14; y < h; y += 20) ctx.fillRect(x, y, 1.2, 1.2);
     }
 
-    const cx = w * 0.5;
-    const cy = h * 0.52;
-    const hubW = Math.min(188, Math.max(146, w * 0.28));
-    const hubH = 66;
-    const hubX = cx - hubW * 0.5;
-    const hubY = cy - hubH * 0.5;
+    const cx = w * 0.5, cy = h * 0.52;
+    const hubW = Math.min(188, Math.max(146, w * 0.28)), hubH = 66;
+    const hubX = cx - hubW * 0.5, hubY = cy - hubH * 0.5;
     const timeSec = nowMs * 0.001;
 
-    // Aggregate top 8 countries cleanly
     const take = countries.length > 8 ? 7 : countries.length;
     const rawItems = countries.slice(0, take).map((c) => ({
-      code: c.country_code,
-      name: c.country_name,
-      peers: c.peer_count,
-      dlSpeed: c.download_speed_bps || 0,
-      ulSpeed: c.upload_speed_bps || 0,
-      dlBytes: c.downloaded_bytes || 0,
-      ulBytes: c.uploaded_bytes || 0,
-      ips: c.sample_ips || [],
+      code: c.country_code, name: c.country_name, peers: c.peer_count,
+      dlSpeed: c.download_speed_bps || 0, ulSpeed: c.upload_speed_bps || 0,
+      dlBytes: c.downloaded_bytes || 0, ulBytes: c.uploaded_bytes || 0, ips: c.sample_ips || [],
     }));
     if (countries.length > take) {
       const rest = countries.slice(take);
       rawItems.push({
-        code: `+${rest.length}`,
-        name: "Другие страны",
-        peers: rest.reduce((s, c) => s + c.peer_count, 0),
-        dlSpeed: rest.reduce((s, c) => s + (c.download_speed_bps || 0), 0),
-        ulSpeed: rest.reduce((s, c) => s + (c.upload_speed_bps || 0), 0),
-        dlBytes: rest.reduce((s, c) => s + (c.downloaded_bytes || 0), 0),
-        ulBytes: rest.reduce((s, c) => s + (c.uploaded_bytes || 0), 0),
-        ips: [],
+        code: `+${rest.length}`, name: tr("other_countries"), peers: rest.reduce((s, c) => s + c.peer_count, 0),
+        dlSpeed: rest.reduce((s, c) => s + (c.download_speed_bps || 0), 0), ulSpeed: rest.reduce((s, c) => s + (c.upload_speed_bps || 0), 0),
+        dlBytes: rest.reduce((s, c) => s + (c.downloaded_bytes || 0), 0), ulBytes: rest.reduce((s, c) => s + (c.uploaded_bytes || 0), 0), ips: [],
       });
     }
 
-    const nodeW = Math.min(138, Math.max(106, (w - hubW) * 0.25));
-    const nodeH = 30;
+    const nodeW = Math.min(138, Math.max(106, (w - hubW) * 0.25)), nodeH = 30;
     const marginX = Math.max(10, Math.min(20, (w - hubW) * 0.06));
-    const leftItems = rawItems.filter((_, i) => i % 2 === 0);
-    const rightItems = rawItems.filter((_, i) => i % 2 === 1);
     const hitboxes = [];
 
     const drawSide = (items, isLeft) => {
@@ -2021,158 +2076,76 @@
       items.forEach((c, idx) => {
         const key = `hub:${c.code}:${c.name}`;
         let sm = smooth.sankey.get(key);
-        if (!sm) {
-          sm = { dl: c.dlSpeed, ul: c.ulSpeed };
-          smooth.sankey.set(key, sm);
-        } else {
-          sm.dl = lerpExp(sm.dl, c.dlSpeed, 8.5, dt);
-          sm.ul = lerpExp(sm.ul, c.ulSpeed, 8.5, dt);
-        }
+        if (!sm) { sm = { dl: c.dlSpeed, ul: c.ulSpeed }; smooth.sankey.set(key, sm); }
+        else { sm.dl = lerpExp(sm.dl, c.dlSpeed, 8.5, dt); sm.ul = lerpExp(sm.ul, c.ulSpeed, 8.5, dt); }
 
         const nx = isLeft ? marginX : (w - marginX - nodeW);
         const ny = startY + idx * (nodeH + gap);
-        const pNodeX = isLeft ? nx + nodeW : nx;
-        const pNodeY = ny + nodeH * 0.5;
-        const spreadOffset = (idx - (count - 1) * 0.5) * 9;
+        const pNodeX = isLeft ? nx + nodeW : nx, pNodeY = ny + nodeH * 0.5;
         const pHubX = isLeft ? hubX : hubX + hubW;
-        const pHubY = cy + Math.max(-20, Math.min(20, spreadOffset));
+        const pHubY = cy + Math.max(-20, Math.min(20, (idx - (count - 1) * 0.5) * 9));
 
         const isSendingUp = sm.ul >= 8 || (sm.dl < 8 && c.ulBytes > c.dlBytes);
         const isGivingDown = sm.dl >= 8 || (!isSendingUp && (c.dlBytes > 0 || c.peers > 0));
-        const wireCol = isSendingUp && !isGivingDown
-          ? pal.seed[1]
-          : isSendingUp && isGivingDown
-            ? "#34d399"
-            : pal.dl[2];
+        const wireCol = isSendingUp && !isGivingDown ? pal.seed[1] : (isSendingUp && isGivingDown ? "#34d399" : pal.dl[2]);
 
         const globalIdx = isLeft ? idx * 2 : idx * 2 + 1;
         const badgeCol = CHART_COLORS[globalIdx % CHART_COLORS.length];
         const hovered = collectHitboxes && state.sankeyHoverIdx === hitboxes.length;
 
         hitboxes.push({
-          x0: nx - 2,
-          y0: ny - 2,
-          x1: nx + nodeW + 2,
-          y1: ny + nodeH + 2,
-          tooltip: `${c.name} [${c.code}]\nПиров: ${c.peers}\nСкачивание от страны: ↓ ${fmtSpeed(sm.dl)}\nРаздача в страну: ↑ ${fmtSpeed(sm.ul)}\nСкачано: ${fmtBytes(c.dlBytes)} · Отдано: ${fmtBytes(c.ulBytes)}${c.ips.length ? `\nIP: ${c.ips.join(", ")}` : ""}`
+          x0: nx - 2, y0: ny - 2, x1: nx + nodeW + 2, y1: ny + nodeH + 2,
+          tooltip: `${c.name} [${c.code}]\n${tr("peers_lbl")}: ${c.peers}\n↓ ${fmtSpeed(sm.dl)} · ↑ ${fmtSpeed(sm.ul)}\n${tr("kpi_downloaded")}: ${fmtBytes(c.dlBytes)} · ${tr("kpi_uploaded")}: ${fmtBytes(c.ulBytes)}${c.ips.length ? `\nIP: ${c.ips.join(", ")}` : ""}`
         });
 
-        // Curved wire
-        const span = Math.abs(pHubX - pNodeX);
-        const dx = span * 0.48;
-        const c1x = isLeft ? pNodeX + dx : pNodeX - dx;
-        const c2x = isLeft ? pHubX - dx : pHubX + dx;
+        const dx = Math.abs(pHubX - pNodeX) * 0.48;
+        const c1x = isLeft ? pNodeX + dx : pNodeX - dx, c2x = isLeft ? pHubX - dx : pHubX + dx;
 
         ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(pNodeX, pNodeY);
-        ctx.bezierCurveTo(c1x, pNodeY, c2x, pHubY, pHubX, pHubY);
+        ctx.beginPath(); ctx.moveTo(pNodeX, pNodeY); ctx.bezierCurveTo(c1x, pNodeY, c2x, pHubY, pHubX, pHubY);
         ctx.strokeStyle = colorWithAlpha(wireCol, hovered ? 0.92 : 0.56);
         ctx.lineWidth = hovered ? 2.1 : 1.5;
-        if (hovered || sm.dl >= 8 || sm.ul >= 8) {
-          ctx.shadowColor = wireCol;
-          ctx.shadowBlur = hovered ? 12 : 7;
-        }
-        ctx.stroke();
-        ctx.shadowBlur = 0;
+        if (hovered || sm.dl >= 8 || sm.ul >= 8) { ctx.shadowColor = wireCol; ctx.shadowBlur = hovered ? 12 : 7; }
+        ctx.stroke(); ctx.shadowBlur = 0;
 
-        // Animated pulses: Country -> Hub when downloading, Hub -> Country when uploading
         if (sm.dl >= 8 || (c.dlBytes > 0 && !isSendingUp)) {
-          const pulses = sm.dl >= 8 ? 2 : 1;
-          const spd = sm.dl >= 8 ? 0.58 : 0.18;
+          const pulses = sm.dl >= 8 ? 2 : 1, spd = sm.dl >= 8 ? 0.58 : 0.18;
           for (let k = 0; k < pulses; k++) {
             const pt = (timeSec * spd + k / pulses + globalIdx * 0.19) % 1;
-            const px = cubicPt(pNodeX, c1x, c2x, pHubX, pt);
-            const py = cubicPt(pNodeY, pNodeY, pHubY, pHubY, pt);
-            ctx.beginPath();
-            ctx.arc(px, py, 2.1, 0, Math.PI * 2);
-            ctx.fillStyle = "#ffffff";
-            ctx.shadowColor = pal.dl[2];
-            ctx.shadowBlur = 8;
-            ctx.fill();
-            ctx.shadowBlur = 0;
+            ctx.beginPath(); ctx.arc(cubicPt(pNodeX, c1x, c2x, pHubX, pt), cubicPt(pNodeY, pNodeY, pHubY, pHubY, pt), 2.1, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff"; ctx.shadowColor = pal.dl[2]; ctx.shadowBlur = 8; ctx.fill(); ctx.shadowBlur = 0;
           }
         }
         if (sm.ul >= 8 || (c.ulBytes > 0 && isSendingUp)) {
-          const pulses = sm.ul >= 8 ? 2 : 1;
-          const spd = sm.ul >= 8 ? 0.54 : 0.16;
+          const pulses = sm.ul >= 8 ? 2 : 1, spd = sm.ul >= 8 ? 0.54 : 0.16;
           for (let k = 0; k < pulses; k++) {
             const pt = 1 - ((timeSec * spd + k / pulses + globalIdx * 0.23) % 1);
-            const px = cubicPt(pNodeX, c1x, c2x, pHubX, pt);
-            const py = cubicPt(pNodeY, pNodeY, pHubY, pHubY, pt);
-            ctx.beginPath();
-            ctx.arc(px, py, 2.0, 0, Math.PI * 2);
-            ctx.fillStyle = "#fef3c7";
-            ctx.shadowColor = pal.seed[1];
-            ctx.shadowBlur = 8;
-            ctx.fill();
-            ctx.shadowBlur = 0;
+            ctx.beginPath(); ctx.arc(cubicPt(pNodeX, c1x, c2x, pHubX, pt), cubicPt(pNodeY, pNodeY, pHubY, pHubY, pt), 2.0, 0, Math.PI * 2);
+            ctx.fillStyle = "#fef3c7"; ctx.shadowColor = pal.seed[1]; ctx.shadowBlur = 8; ctx.fill(); ctx.shadowBlur = 0;
           }
         }
 
-        // Inline flow pill on midpoint of wire
-        const midX = cubicPt(pNodeX, c1x, c2x, pHubX, 0.52);
-        const midY = cubicPt(pNodeY, pNodeY, pHubY, pHubY, 0.52);
-        const wireLabel = sm.dl >= 8 && sm.ul >= 8
-          ? `↓${fmtSpeed(sm.dl)} ↑${fmtSpeed(sm.ul)}`
-          : sm.dl >= 8
-            ? `↓ ${fmtSpeed(sm.dl)}`
-            : sm.ul >= 8
-              ? `↑ ${fmtSpeed(sm.ul)}`
-              : c.dlBytes > 0
-                ? `↓ ${fmtBytes(c.dlBytes)}`
-                : `${c.peers} пир.`;
-
+        const midX = cubicPt(pNodeX, c1x, c2x, pHubX, 0.52), midY = cubicPt(pNodeY, pNodeY, pHubY, pHubY, 0.52);
+        const wireLabel = sm.dl >= 8 && sm.ul >= 8 ? `↓${fmtSpeed(sm.dl)} ↑${fmtSpeed(sm.ul)}`
+          : sm.dl >= 8 ? `↓ ${fmtSpeed(sm.dl)}` : sm.ul >= 8 ? `↑ ${fmtSpeed(sm.ul)}` : (c.dlBytes > 0 ? `↓ ${fmtBytes(c.dlBytes)}` : `${c.peers}`);
         ctx.font = "600 9.5px Segoe UI, sans-serif";
         const tw = ctx.measureText(wireLabel).width + 12;
-        ctx.fillStyle = colSurface;
-        ctx.strokeStyle = colorWithAlpha(wireCol, 0.48);
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(midX - tw * 0.5, midY - 8.5, tw, 17, 8.5);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = wireCol;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(wireLabel, midX, midY + 0.5);
+        ctx.fillStyle = colSurface; ctx.strokeStyle = colorWithAlpha(wireCol, 0.48); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(midX - tw * 0.5, midY - 8.5, tw, 17, 8.5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = wireCol; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(wireLabel, midX, midY + 0.5);
 
-        // Glowing node ports
-        ctx.beginPath();
-        ctx.arc(pNodeX, pNodeY, 3.3, 0, Math.PI * 2);
-        ctx.fillStyle = badgeCol;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(pHubX, pHubY, 3.6, 0, Math.PI * 2);
-        ctx.fillStyle = wireCol;
-        ctx.shadowColor = wireCol;
-        ctx.shadowBlur = 10;
-        ctx.fill();
-        ctx.shadowBlur = 0;
+        ctx.beginPath(); ctx.arc(pNodeX, pNodeY, 3.3, 0, Math.PI * 2); ctx.fillStyle = badgeCol; ctx.fill();
+        ctx.beginPath(); ctx.arc(pHubX, pHubY, 3.6, 0, Math.PI * 2); ctx.fillStyle = wireCol; ctx.shadowColor = wireCol; ctx.shadowBlur = 10; ctx.fill(); ctx.shadowBlur = 0;
 
-        // Country Node card
-        ctx.fillStyle = colSurface;
-        ctx.strokeStyle = hovered ? badgeCol : colorWithAlpha(badgeCol, 0.36);
-        ctx.lineWidth = hovered ? 1.5 : 1;
-        ctx.beginPath();
-        ctx.roundRect(nx, ny, nodeW, nodeH, 8);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = colSurface; ctx.strokeStyle = hovered ? badgeCol : colorWithAlpha(badgeCol, 0.36); ctx.lineWidth = hovered ? 1.5 : 1;
+        ctx.beginPath(); ctx.roundRect(nx, ny, nodeW, nodeH, 8); ctx.fill(); ctx.stroke();
 
-        // Country Badge
         ctx.fillStyle = colorWithAlpha(badgeCol, 0.18);
-        ctx.beginPath();
-        ctx.roundRect(nx + 6, ny + 6, 26, 18, 4.5);
-        ctx.fill();
-        ctx.fillStyle = badgeCol;
-        ctx.font = "700 9px Segoe UI, sans-serif";
-        ctx.textAlign = "center";
+        ctx.beginPath(); ctx.roundRect(nx + 6, ny + 6, 26, 18, 4.5); ctx.fill();
+        ctx.fillStyle = badgeCol; ctx.font = "700 9px Segoe UI, sans-serif"; ctx.textAlign = "center";
         ctx.fillText(c.code.slice(0, 3), nx + 19, ny + 15.5);
 
-        // Country Name + peer count
-        ctx.textAlign = "left";
-        ctx.fillStyle = colText;
-        ctx.font = "600 10.5px Segoe UI, sans-serif";
+        ctx.textAlign = "left"; ctx.fillStyle = colText; ctx.font = "600 10.5px Segoe UI, sans-serif";
         const maxChars = nodeW >= 128 ? 11 : 8;
         const shortName = c.name.length > maxChars ? `${c.name.slice(0, maxChars - 1)}…` : c.name;
         ctx.fillText(`${shortName} · ${c.peers}`, nx + 38, ny + 15.5);
@@ -2180,132 +2153,65 @@
       });
     };
 
-    drawSide(leftItems, true);
-    drawSide(rightItems, false);
+    drawSide(rawItems.filter((_, i) => i % 2 === 0), true);
+    drawSide(rawItems.filter((_, i) => i % 2 === 1), false);
 
-    // Central Hub Card (Your PC or Selected Torrent File)
     const hubHovered = collectHitboxes && state.sankeyHoverIdx === hitboxes.length;
-    const statusText = smooth.downBps >= 8
-      ? "Скачивание"
-      : smooth.upBps >= 8
-        ? "Раздача"
-        : peers.length > 0
-          ? "Подключён"
-          : "Ожидание";
-    const statusCol = smooth.downBps >= 8
-      ? pal.dl[2]
-      : smooth.upBps >= 8
-        ? pal.seed[1]
-        : peers.length > 0
-          ? "#34d399"
-          : colMuted;
+    const statusText = smooth.downBps >= 8 ? tr("st_downloading") : smooth.upBps >= 8 ? tr("st_seeding") : (peers.length > 0 ? tr("hub_connected") : tr("hub_waiting"));
+    const statusCol = smooth.downBps >= 8 ? pal.dl[2] : smooth.upBps >= 8 ? pal.seed[1] : (peers.length > 0 ? "#34d399" : colMuted);
 
     hitboxes.push({
-      x0: hubX,
-      y0: hubY,
-      x1: hubX + hubW,
-      y1: hubY + hubH,
-      tooltip: `${selected ? selected.name : "Твой ПК · Aether"}\nСтраны: ${countries.length} · Пиров: ${peers.length}\n↓ ${fmtSpeed(smooth.downBps)} · ↑ ${fmtSpeed(smooth.upBps)}`
+      x0: hubX, y0: hubY, x1: hubX + hubW, y1: hubY + hubH,
+      tooltip: `${selected ? selected.name : tr("hub_pc")}\n${tr("countries_lbl")}: ${countries.length} · ${tr("peers_lbl")}: ${peers.length}\n↓ ${fmtSpeed(smooth.downBps)} · ↑ ${fmtSpeed(smooth.upBps)}`
     });
 
     ctx.save();
-    ctx.fillStyle = colSurface;
-    ctx.strokeStyle = hubHovered ? pal.dl[2] : colorWithAlpha(statusCol, 0.5);
-    ctx.lineWidth = 1.4;
-    ctx.shadowColor = colorWithAlpha(statusCol, 0.28);
-    ctx.shadowBlur = 22;
-    ctx.beginPath();
-    ctx.roundRect(hubX, hubY, hubW, hubH, 12);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.stroke();
+    ctx.fillStyle = colSurface; ctx.strokeStyle = hubHovered ? pal.dl[2] : colorWithAlpha(statusCol, 0.5);
+    ctx.lineWidth = 1.4; ctx.shadowColor = colorWithAlpha(statusCol, 0.28); ctx.shadowBlur = 22;
+    ctx.beginPath(); ctx.roundRect(hubX, hubY, hubW, hubH, 12); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
 
-    // Top/Bottom glowing anchor gems matching reference image
     [hubY, hubY + hubH].forEach((py, idx) => {
       const gemCol = idx === 0 ? pal.dl[2] : pal.seed[1];
-      ctx.beginPath();
-      ctx.arc(cx, py, 3.6, 0, Math.PI * 2);
-      ctx.fillStyle = gemCol;
-      ctx.shadowColor = gemCol;
-      ctx.shadowBlur = 10;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(cx, py, 1.5, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, py, 3.6, 0, Math.PI * 2); ctx.fillStyle = gemCol; ctx.shadowColor = gemCol; ctx.shadowBlur = 10; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, py, 1.5, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
     });
     ctx.shadowBlur = 0;
 
-    // Hub Left Icon Box (Monitor for PC / File icon for selected torrent)
     ctx.fillStyle = colorWithAlpha(colMuted, 0.14);
-    ctx.beginPath();
-    ctx.roundRect(hubX + 10, hubY + 10, 26, 26, 7);
-    ctx.fill();
-    ctx.strokeStyle = pal.dl[2];
-    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(hubX + 10, hubY + 10, 26, 26, 7); ctx.fill();
+    ctx.strokeStyle = pal.dl[2]; ctx.lineWidth = 1.4;
     if (selected) {
       ctx.strokeRect(hubX + 17.5, hubY + 15.5, 11, 14);
-      ctx.beginPath();
-      ctx.moveTo(hubX + 20, hubY + 21);
-      ctx.lineTo(hubX + 26, hubY + 21);
-      ctx.moveTo(hubX + 20, hubY + 24.5);
-      ctx.lineTo(hubX + 26, hubY + 24.5);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(hubX + 20, hubY + 21); ctx.lineTo(hubX + 26, hubY + 21); ctx.moveTo(hubX + 20, hubY + 24.5); ctx.lineTo(hubX + 26, hubY + 24.5); ctx.stroke();
     } else {
       ctx.strokeRect(hubX + 16, hubY + 16.5, 14, 9.5);
-      ctx.beginPath();
-      ctx.moveTo(hubX + 20, hubY + 29);
-      ctx.lineTo(hubX + 26, hubY + 29);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(hubX + 20, hubY + 29); ctx.lineTo(hubX + 26, hubY + 29); ctx.stroke();
     }
 
-    // Hub Title & Speed Subtitle
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = colText;
-    ctx.font = "700 11.5px Segoe UI, sans-serif";
-    const hubName = selected ? selected.name : "Твой ПК";
+    ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillStyle = colText; ctx.font = "700 11.5px Segoe UI, sans-serif";
+    const hubName = selected ? selected.name : tr("hub_pc");
     const maxHubChars = hubW >= 170 ? 17 : 12;
     ctx.fillText(hubName.length > maxHubChars ? `${hubName.slice(0, maxHubChars - 1)}…` : hubName, hubX + 43, hubY + 18);
-
-    ctx.fillStyle = colMuted;
-    ctx.font = "500 10px Segoe UI, sans-serif";
+    ctx.fillStyle = colMuted; ctx.font = "500 10px Segoe UI, sans-serif";
     ctx.fillText(`↓ ${fmtSpeed(smooth.downBps)} · ↑ ${fmtSpeed(smooth.upBps)}`, hubX + 43, hubY + 31);
 
-    // Hub Footer: stacked mini dots + Status badge ("Connected")
     const dotCount = Math.min(3, Math.max(1, countries.length));
     for (let d = 0; d < dotCount; d++) {
-      ctx.beginPath();
-      ctx.arc(hubX + 16 + d * 8, hubY + 51, 5, 0, Math.PI * 2);
-      ctx.fillStyle = countries.length ? CHART_COLORS[d % CHART_COLORS.length] : colMuted;
-      ctx.fill();
-      ctx.strokeStyle = colSurface;
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(hubX + 16 + d * 8, hubY + 51, 5, 0, Math.PI * 2);
+      ctx.fillStyle = countries.length ? CHART_COLORS[d % CHART_COLORS.length] : colMuted; ctx.fill();
+      ctx.strokeStyle = colSurface; ctx.lineWidth = 1.4; ctx.stroke();
     }
-    ctx.fillStyle = colMuted;
-    ctx.font = "600 9.5px Segoe UI, sans-serif";
-    ctx.fillText(`${countries.length} стр · ${peers.length} п.`, hubX + 22 + dotCount * 8, hubY + 51.5);
+    ctx.fillStyle = colMuted; ctx.font = "600 9.5px Segoe UI, sans-serif";
+    ctx.fillText(`${countries.length} · ${peers.length}`, hubX + 22 + dotCount * 8, hubY + 51.5);
 
     ctx.font = "600 9.5px Segoe UI, sans-serif";
-    const stW = ctx.measureText(statusText).width + 12;
-    const stX = hubX + hubW - stW - 9;
-    const stY = hubY + 42.5;
-    ctx.fillStyle = colorWithAlpha(statusCol, 0.16);
-    ctx.strokeStyle = colorWithAlpha(statusCol, 0.45);
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(stX, stY, stW, 17, 5);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = statusCol;
-    ctx.textAlign = "center";
-    ctx.fillText(statusText, stX + stW * 0.5, stY + 8.8);
-
+    const stW = ctx.measureText(statusText).width + 12, stX = hubX + hubW - stW - 9, stY = hubY + 42.5;
+    ctx.fillStyle = colorWithAlpha(statusCol, 0.16); ctx.strokeStyle = colorWithAlpha(statusCol, 0.45); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(stX, stY, stW, 17, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = statusCol; ctx.textAlign = "center"; ctx.fillText(statusText, stX + stW * 0.5, stY + 8.8);
     ctx.restore();
-    if (collectHitboxes) {
-      state.sankeyHitboxes = hitboxes;
-    }
+
+    if (collectHitboxes) state.sankeyHitboxes = hitboxes;
   }
 
   function drawSpeedChart(now, dt) {
@@ -2318,33 +2224,20 @@
     const styles = getComputedStyle(document.documentElement);
     const colGrid = styles.getPropertyValue("--border-subtle").trim() || "rgba(255,255,255,0.08)";
     const colText = styles.getPropertyValue("--text-secondary").trim() || "#838ea3";
-
     const cutoff = now - SPEED_WINDOW_MS;
     const visiblePts = smooth.timeline.filter((pt) => pt.t >= cutoff - 600);
-    const rawPeak = Math.max(
-      64 * 1024,
-      smooth.downBps,
-      smooth.upBps,
-      ...visiblePts.map((p) => Math.max(state.showDown ? p.down : 0, state.showUp ? p.up : 0))
-    );
+    const rawPeak = Math.max(64 * 1024, smooth.downBps, smooth.upBps, ...visiblePts.map((p) => Math.max(state.showDown ? p.down : 0, state.showUp ? p.up : 0)));
     smooth.chartPeak = lerpExp(smooth.chartPeak, rawPeak * 1.22, 5.2, dt);
     const scaleMax = Math.max(64 * 1024, smooth.chartPeak);
-    const dlNorm = Math.min(1, smooth.downBps / scaleMax);
-    const ulNorm = Math.min(1, smooth.upBps / scaleMax);
+    const dlNorm = Math.min(1, smooth.downBps / scaleMax), ulNorm = Math.min(1, smooth.upBps / scaleMax);
     const pal = getActivePalette();
 
     const mode = state.config?.chart_style || "strings";
-    if (mode === "nodes") {
-      drawNodeHubGraph(ctx, w, h, now, dt, false);
-    } else if (mode === "aurora") {
-      drawAuroraViz(ctx, w, h, now, dlNorm, ulNorm, pal, colText);
-    } else if (mode === "harmonic") {
-      drawHarmonicViz(ctx, w, h, now, dlNorm, ulNorm, pal, colGrid, colText);
-    } else if (mode === "spline") {
-      drawSplineViz(ctx, w, h, now, scaleMax, rawPeak, pal, colGrid, colText);
-    } else {
-      drawStringsViz(ctx, w, h, now, dlNorm, ulNorm, pal, colText);
-    }
+    if (mode === "nodes") drawNodeHubGraph(ctx, w, h, now, dt, false);
+    else if (mode === "aurora") drawAuroraViz(ctx, w, h, now, dlNorm, ulNorm, pal, colText);
+    else if (mode === "harmonic") drawHarmonicViz(ctx, w, h, now, dlNorm, ulNorm, pal, colGrid, colText);
+    else if (mode === "spline") drawSplineViz(ctx, w, h, now, scaleMax, rawPeak, pal, colGrid, colText);
+    else drawStringsViz(ctx, w, h, now, dlNorm, ulNorm, pal, colText);
   }
 
   function buildSankeyNodes(selected, dt) {
@@ -2352,80 +2245,44 @@
     const peers = selected ? selected.peers : snap.all_peers;
     const countries = selected ? selected.countries : snap.all_countries;
     let rawNodes = [];
-
     if (state.peerMode === "country") {
       const take = countries.length > 6 ? 5 : countries.length;
       rawNodes = countries.slice(0, take).map((c) => ({
-        key: `c:${c.country_code}:${c.country_name}`,
-        badge: c.country_code,
-        title: c.country_name,
-        targetShare: c.share_fraction,
-        targetSpeed: c.download_speed_bps,
-        bytes: c.downloaded_bytes,
-        tooltip: `${c.country_name} [${c.country_code}]\nПиров: ${c.peer_count}\nСкорость: ↓ ${fmtSpeed(c.download_speed_bps)}\nСкачано: ${fmtBytes(c.downloaded_bytes)}${c.sample_ips.length ? `\nIP: ${c.sample_ips.join(", ")}` : ""}`
+        key: `c:${c.country_code}:${c.country_name}`, badge: c.country_code, title: c.country_name,
+        targetShare: c.share_fraction, targetSpeed: c.download_speed_bps, bytes: c.downloaded_bytes,
+        tooltip: `${c.country_name} [${c.country_code}]\n${tr("peers_lbl")}: ${c.peer_count}\n↓ ${fmtSpeed(c.download_speed_bps)}\n${fmtBytes(c.downloaded_bytes)}${c.sample_ips.length ? `\nIP: ${c.sample_ips.join(", ")}` : ""}`
       }));
       if (countries.length > take) {
         const rest = countries.slice(take);
-        const share = rest.reduce((s, c) => s + c.share_fraction, 0);
-        const speed = rest.reduce((s, c) => s + c.download_speed_bps, 0);
-        const bytes = rest.reduce((s, c) => s + c.downloaded_bytes, 0);
-        const pcount = rest.reduce((s, c) => s + c.peer_count, 0);
         rawNodes.push({
-          key: "c:other",
-          badge: "+",
-          title: `Другие (${rest.length})`,
-          targetShare: share,
-          targetSpeed: speed,
-          bytes,
-          tooltip: `Ещё ${rest.length} стран\nПиров: ${pcount}\nСкорость: ↓ ${fmtSpeed(speed)}\nСкачано: ${fmtBytes(bytes)}`
+          key: "c:other", badge: "+", title: `${tr("other_countries")} (${rest.length})`,
+          targetShare: rest.reduce((s, c) => s + c.share_fraction, 0),
+          targetSpeed: rest.reduce((s, c) => s + c.download_speed_bps, 0),
+          bytes: rest.reduce((s, c) => s + c.downloaded_bytes, 0),
+          tooltip: `${rest.length} ${tr("countries_lbl")}`
         });
       }
     } else {
       const totSpeed = peers.reduce((s, p) => s + p.download_speed_bps, 0);
       const totBytes = peers.reduce((s, p) => s + p.fetched_bytes, 0);
       rawNodes = peers.slice(0, 6).map((p) => {
-        const share = totSpeed > 0
-          ? p.download_speed_bps / totSpeed
-          : totBytes > 0
-            ? p.fetched_bytes / totBytes
-            : 1 / Math.max(1, Math.min(6, peers.length));
+        const share = totSpeed > 0 ? p.download_speed_bps / totSpeed : totBytes > 0 ? p.fetched_bytes / totBytes : 1 / Math.max(1, Math.min(6, peers.length));
         return {
-          key: `ip:${p.addr}`,
-          badge: p.country_code,
-          title: p.ip,
-          targetShare: share,
-          targetSpeed: p.download_speed_bps,
-          bytes: p.fetched_bytes,
-          tooltip: `${p.addr} (${p.country_name}${p.city ? `, ${p.city}` : ""})\nПровайдер: ${p.isp || "-"}\nКлиент: ${p.client_name || "-"}\nСкорость: ↓ ${fmtSpeed(p.download_speed_bps)}\nСкачано: ${fmtBytes(p.fetched_bytes)}`
+          key: `ip:${p.addr}`, badge: p.country_code, title: p.ip, targetShare: share, targetSpeed: p.download_speed_bps, bytes: p.fetched_bytes,
+          tooltip: `${p.addr} (${p.country_name}${p.city ? `, ${p.city}` : ""})\n${p.isp || "-"}\n↓ ${fmtSpeed(p.download_speed_bps)}`
         };
       });
     }
-
     return rawNodes.map((n) => {
       let s = smooth.sankey.get(n.key);
-      if (!s) {
-        s = { share: n.targetShare, speed: n.targetSpeed };
-        smooth.sankey.set(n.key, s);
-      } else {
-        s.share = lerpExp(s.share, n.targetShare, 8.0, dt);
-        s.speed = lerpExp(s.speed, n.targetSpeed, 8.0, dt);
-      }
-      const speedShown = s.speed >= 8 ? fmtSpeed(s.speed) : fmtBytes(n.bytes);
+      if (!s) { s = { share: n.targetShare, speed: n.targetSpeed }; smooth.sankey.set(n.key, s); }
+      else { s.share = lerpExp(s.share, n.targetShare, 8.0, dt); s.speed = lerpExp(s.speed, n.targetSpeed, 8.0, dt); }
       return {
-        badge: n.badge,
-        title: n.title,
-        sub: `${Math.round(s.share * 100)}% · ${speedShown}`,
-        share: s.share,
-        speed: s.speed,
-        bytes: n.bytes,
-        tooltip: n.tooltip,
+        badge: n.badge, title: n.title,
+        sub: `${Math.round(s.share * 100)}% · ${s.speed >= 8 ? fmtSpeed(s.speed) : fmtBytes(n.bytes)}`,
+        share: s.share, speed: s.speed, bytes: n.bytes, tooltip: n.tooltip,
       };
     });
-  }
-
-  function cubicPt(p0, p1, p2, p3, t) {
-    const u = 1 - t;
-    return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
   }
 
   function drawSankeyChart(nowMs, dt) {
@@ -2439,9 +2296,7 @@
       emptyEl.classList.add("hidden");
       const { ctx, w, h } = fitCanvas(canvas);
       ctx.clearRect(0, 0, w, h);
-      if (w >= 200 && h >= 60) {
-        drawNodeHubGraph(ctx, w, h, nowMs, dt, true);
-      }
+      if (w >= 200 && h >= 60) drawNodeHubGraph(ctx, w, h, nowMs, dt, true);
       return;
     }
 
@@ -2464,141 +2319,66 @@
     const colMuted = styles.getPropertyValue("--text-secondary").trim() || "#838ea3";
     const colAccent = styles.getPropertyValue("--accent").trim() || "#38bdf8";
 
-    const padY = 12;
-    const leftArea = Math.min(230, Math.max(165, w * 0.36));
-    const rightArea = Math.min(138, Math.max(100, w * 0.22));
-    const xSrc = leftArea;
-    const xDst = w - rightArea;
-    const usableH = Math.max(30, h - padY * 2);
-    const gap = 7;
-    const minH = 14;
+    const padY = 12, leftArea = Math.min(230, Math.max(165, w * 0.36)), rightArea = Math.min(138, Math.max(100, w * 0.22));
+    const xSrc = leftArea, xDst = w - rightArea, usableH = Math.max(30, h - padY * 2), gap = 7, minH = 14;
     const flexH = Math.max(0, usableH - gap * Math.max(0, nodes.length - 1) - minH * nodes.length);
     const sumShare = Math.max(0.01, nodes.reduce((s, n) => s + Math.max(0.01, n.share), 0));
+    const dstTop = padY + 4, dstH = Math.max(20, usableH - 8);
 
-    const dstTop = padY + 4;
-    const dstH = Math.max(20, usableH - 8);
+    ctx.save(); ctx.fillStyle = colAccent; ctx.shadowColor = colAccent; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.roundRect(xDst, dstTop, 6, dstH, 3); ctx.fill(); ctx.restore();
 
-    ctx.save();
-    ctx.fillStyle = colAccent;
-    ctx.shadowColor = colAccent;
-    ctx.shadowBlur = 10;
-    ctx.beginPath();
-    ctx.roundRect(xDst, dstTop, 6, dstH, 3);
-    ctx.fill();
-    ctx.restore();
-
-    const targetLabel = selected ? selected.name : "Ваш Aether";
-    const targetSpeed = smooth.downBps;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(xDst + 10, 0, rightArea - 14, h);
-    ctx.clip();
-    ctx.fillStyle = colText;
-    ctx.font = "600 11.5px Segoe UI, sans-serif";
+    const targetLabel = selected ? selected.name : tr("your_client");
+    ctx.save(); ctx.beginPath(); ctx.rect(xDst + 10, 0, rightArea - 14, h); ctx.clip();
+    ctx.fillStyle = colText; ctx.font = "600 11.5px Segoe UI, sans-serif";
     ctx.fillText(targetLabel.length > 14 ? `${targetLabel.slice(0, 13)}…` : targetLabel, xDst + 14, h * 0.5 - 4);
-    ctx.fillStyle = colAccent;
-    ctx.font = "600 11px Segoe UI, sans-serif";
-    ctx.fillText(`↓ ${fmtSpeed(targetSpeed)}`, xDst + 14, h * 0.5 + 12);
+    ctx.fillStyle = colAccent; ctx.font = "600 11px Segoe UI, sans-serif";
+    ctx.fillText(`↓ ${fmtSpeed(smooth.downBps)}`, xDst + 14, h * 0.5 + 12);
     ctx.restore();
 
-    let curY = padY;
-    let curDstY = dstTop;
-    const hitboxes = [];
-    const timeSec = nowMs / 1000;
-
+    let curY = padY, curDstY = dstTop;
+    const hitboxes = [], timeSec = nowMs / 1000;
     nodes.forEach((node, idx) => {
       const weight = Math.max(0.01, node.share) / sumShare;
-      const srcH = minH + flexH * weight;
-      const dstSliceH = Math.max(4, dstH * weight);
-      const y0 = curY;
-      const y1 = y0 + srcH;
-      const dy0 = curDstY;
-      const dy1 = dy0 + dstSliceH;
-      curY = y1 + gap;
-      curDstY = dy1;
-
-      const color = CHART_COLORS[idx % CHART_COLORS.length];
-      const hovered = state.sankeyHoverIdx === idx;
+      const srcH = minH + flexH * weight, dstSliceH = Math.max(4, dstH * weight);
+      const y0 = curY, y1 = y0 + srcH, dy0 = curDstY, dy1 = dy0 + dstSliceH;
+      curY = y1 + gap; curDstY = dy1;
+      const color = CHART_COLORS[idx % CHART_COLORS.length], hovered = state.sankeyHoverIdx === idx;
       hitboxes.push({ x0: 4, y0: y0 - 2, x1: xDst, y1: y1 + 2, tooltip: node.tooltip });
 
-      const dx = (xDst - (xSrc + 5)) * 0.48;
-      const xStart = xSrc + 5;
+      const dx = (xDst - (xSrc + 5)) * 0.48, xStart = xSrc + 5;
       const grad = ctx.createLinearGradient(xStart, 0, xDst, 0);
       grad.addColorStop(0, colorWithAlpha(color, hovered ? 0.47 : 0.25));
       grad.addColorStop(1, colorWithAlpha(colAccent, hovered ? 0.40 : 0.19));
-
-      ctx.beginPath();
-      ctx.moveTo(xStart, y0);
-      ctx.bezierCurveTo(xStart + dx, y0, xDst - dx, dy0, xDst, dy0);
-      ctx.lineTo(xDst, dy1);
-      ctx.bezierCurveTo(xDst - dx, dy1, xStart + dx, y1, xStart, y1);
-      ctx.closePath();
-      ctx.fillStyle = grad;
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(xStart, y0); ctx.bezierCurveTo(xStart + dx, y0, xDst - dx, dy0, xDst, dy0);
+      ctx.lineTo(xDst, dy1); ctx.bezierCurveTo(xDst - dx, dy1, xStart + dx, y1, xStart, y1); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
 
       if (node.speed > 0 || node.bytes > 0) {
-        const count = node.speed > 0 ? 3 : 1;
-        const hz = node.speed > 0 ? 0.55 : 0.16;
+        const count = node.speed > 0 ? 3 : 1, hz = node.speed > 0 ? 0.55 : 0.16;
         for (let p = 0; p < count; p++) {
           const t = (timeSec * hz + p / count + idx * 0.13) % 1;
-          const px = cubicPt(xStart, xStart + dx, xDst - dx, xDst, t);
-          const py = cubicPt((y0 + y1) * 0.5, (y0 + y1) * 0.5, (dy0 + dy1) * 0.5, (dy0 + dy1) * 0.5, t);
-          ctx.beginPath();
-          ctx.arc(px, py, 2.2, 0, Math.PI * 2);
-          ctx.fillStyle = "#ffffff";
-          ctx.shadowColor = color;
-          ctx.shadowBlur = 8;
-          ctx.fill();
-          ctx.shadowBlur = 0;
+          ctx.beginPath(); ctx.arc(cubicPt(xStart, xStart + dx, xDst - dx, xDst, t), cubicPt((y0 + y1) * 0.5, (y0 + y1) * 0.5, (dy0 + dy1) * 0.5, (dy0 + dy1) * 0.5, t), 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = "#ffffff"; ctx.shadowColor = color; ctx.shadowBlur = 8; ctx.fill(); ctx.shadowBlur = 0;
         }
       }
 
-      ctx.save();
-      ctx.fillStyle = color;
-      if (hovered) {
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 10;
-      }
-      ctx.beginPath();
-      ctx.roundRect(xSrc, y0, 5, srcH, 2.5);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, y0 - 4, xSrc - 8, srcH + 8);
-      ctx.clip();
-
+      ctx.save(); ctx.fillStyle = color; if (hovered) { ctx.shadowColor = color; ctx.shadowBlur = 10; }
+      ctx.beginPath(); ctx.roundRect(xSrc, y0, 5, srcH, 2.5); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(0, y0 - 4, xSrc - 8, srcH + 8); ctx.clip();
       const midY = (y0 + y1) * 0.5;
-      ctx.fillStyle = colorWithAlpha(color, 0.16);
-      ctx.strokeStyle = colorWithAlpha(color, 0.5);
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(8, midY - 8, 28, 16, 4);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = color;
-      ctx.font = "700 9.5px Segoe UI, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
+      ctx.fillStyle = colorWithAlpha(color, 0.16); ctx.strokeStyle = colorWithAlpha(color, 0.5); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(8, midY - 8, 28, 16, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color; ctx.font = "700 9.5px Segoe UI, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(node.badge, 22, midY + 0.5);
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = colText;
-      ctx.font = "600 11px Segoe UI, sans-serif";
+      ctx.textAlign = "left"; ctx.fillStyle = colText; ctx.font = "600 11px Segoe UI, sans-serif";
       const labelTitle = node.title.length > 15 ? `${node.title.slice(0, 14)}…` : node.title;
       if (srcH >= 24) {
-        ctx.fillText(labelTitle, 42, midY - 5.5);
-        ctx.fillStyle = colMuted;
-        ctx.font = "10px Segoe UI, sans-serif";
-        ctx.fillText(node.sub, 42, midY + 7);
+        ctx.fillText(labelTitle, 42, midY - 5.5); ctx.fillStyle = colMuted; ctx.font = "10px Segoe UI, sans-serif"; ctx.fillText(node.sub, 42, midY + 7);
       } else {
         ctx.fillText(`${labelTitle} · ${node.sub}`, 42, midY);
       }
       ctx.restore();
     });
-
     state.sankeyHitboxes = hitboxes;
   }
 
@@ -2606,8 +2386,7 @@
   const sankeyTip = document.getElementById("sankeyTooltip");
   sankeyCanvas.addEventListener("mousemove", (e) => {
     const rect = sankeyCanvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
     const idx = state.sankeyHitboxes.findIndex((b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
     state.sankeyHoverIdx = idx;
     if (idx >= 0) {
@@ -2615,20 +2394,16 @@
       sankeyTip.style.left = `${Math.min(rect.width - 210, x + 12)}px`;
       sankeyTip.style.top = `${Math.max(8, Math.min(rect.height - 80, y + 10))}px`;
       sankeyTip.classList.remove("hidden");
-    } else {
-      sankeyTip.classList.add("hidden");
-    }
+    } else sankeyTip.classList.add("hidden");
   });
   sankeyCanvas.addEventListener("mouseleave", () => {
     state.sankeyHoverIdx = -1;
     sankeyTip.classList.add("hidden");
   });
 
-  // Unified 60-144 FPS interpolation & rendering loop
   function animLoop(now) {
     const dt = Math.min(0.1, Math.max(0.001, (now - smooth.lastFrameMs) / 1000));
     smooth.lastFrameMs = now;
-
     updateSnowCanvas(dt);
 
     const snap = state.snapshot;
@@ -2641,36 +2416,25 @@
 
       const targetDown = selected ? selected.download_speed_bps : snap.total_download_bps;
       const targetUp = selected ? selected.upload_speed_bps : snap.total_upload_bps;
-      const targetDl = selected
-        ? selected.progress_bytes
-        : snap.torrents.reduce((s, t) => s + t.progress_bytes, 0);
-      const targetUl = selected
-        ? selected.uploaded_bytes
-        : snap.torrents.reduce((s, t) => s + t.uploaded_bytes, 0);
+      const targetDl = selected ? selected.progress_bytes : snap.torrents.reduce((s, t) => s + t.progress_bytes, 0);
+      const targetUl = selected ? selected.uploaded_bytes : snap.torrents.reduce((s, t) => s + t.uploaded_bytes, 0);
 
       smooth.downBps = lerpExp(smooth.downBps, targetDown || 0, 9.5, dt);
       smooth.upBps = lerpExp(smooth.upBps, targetUp || 0, 9.5, dt);
       smooth.downloadedBytes = lerpExp(smooth.downloadedBytes, targetDl || 0, 12.0, dt);
       smooth.uploadedBytes = lerpExp(smooth.uploadedBytes, targetUl || 0, 12.0, dt);
 
-      const capTag = (snap.download_limit_bps || snap.upload_limit_bps) ? " · Лимит" : "";
-      setText(
-        document.getElementById("headerSpeedBadge"),
-        `↓ ${fmtSpeed(smooth.globalDownBps)} · ↑ ${fmtSpeed(smooth.globalUpBps)}${capTag}`
-      );
+      const capTag = (snap.download_limit_bps || snap.upload_limit_bps) ? ` · ${tr("limit_tag")}` : "";
+      setText(document.getElementById("headerSpeedBadge"), `↓ ${fmtSpeed(smooth.globalDownBps)} · ↑ ${fmtSpeed(smooth.globalUpBps)}${capTag}`);
       setText(document.getElementById("kpiDownSpeed"), `↓ ${fmtSpeed(smooth.downBps)}`);
       setText(document.getElementById("kpiUpSpeed"), `↑ ${fmtSpeed(smooth.upBps)}`);
       setText(document.getElementById("kpiDownloaded"), fmtBytes(smooth.downloadedBytes));
       setText(document.getElementById("kpiUploaded"), fmtBytes(smooth.uploadedBytes));
-      setText(
-        document.getElementById("kpiRatio"),
-        smooth.downloadedBytes > 0 ? (smooth.uploadedBytes / smooth.downloadedBytes).toFixed(2) : "0.00"
-      );
+      setText(document.getElementById("kpiRatio"), smooth.downloadedBytes > 0 ? (smooth.uploadedBytes / smooth.downloadedBytes).toFixed(2) : "0.00");
 
       for (const t of snap.torrents) {
         const refs = domCache.torrents.get(t.id);
         if (!refs || refs.row.parentElement !== listEl) continue;
-
         let st = smooth.torrents.get(t.id);
         const targetPct = Math.max(0, Math.min(100, (t.progress_fraction || 0) * 100));
         if (!st) {
@@ -2681,13 +2445,11 @@
           st.downBps = lerpExp(st.downBps, t.download_speed_bps || 0, 9.5, dt);
           st.upBps = lerpExp(st.upBps, t.upload_speed_bps || 0, 9.5, dt);
         }
-
         setStyleWidth(refs.fill, st.pct);
         const pvis = computeProgressVisual(st.pct, t.status);
         if (refs.fill.style.background !== pvis.bg) refs.fill.style.background = pvis.bg;
         const targetGlow = st.pct > 0.2 ? `0 0 10px ${pvis.glow}` : "none";
         if (refs.fill.style.boxShadow !== targetGlow) refs.fill.style.boxShadow = targetGlow;
-
         const pctStr = st.pct >= 99.95 ? "100%" : (st.pct > 0 && st.pct < 1 ? `${st.pct.toFixed(1)}%` : `${Math.round(st.pct)}%`);
         setText(refs.pctText, pctStr);
         refs.track.title = `${st.pct.toFixed(1)}%`;
@@ -2701,14 +2463,9 @@
           const refs = domCache.peers.get(p.addr);
           if (!refs) continue;
           let ps = smooth.peers.get(p.addr);
-          if (!ps) {
-            ps = { downBps: p.download_speed_bps || 0 };
-            smooth.peers.set(p.addr, ps);
-          } else {
-            ps.downBps = lerpExp(ps.downBps, p.download_speed_bps || 0, 9.0, dt);
-          }
-          const pct = ps.downBps >= 8 ? Math.max(6, (ps.downBps / maxSpeed) * 100) : 0;
-          setStyleWidth(refs.fill, pct);
+          if (!ps) { ps = { downBps: p.download_speed_bps || 0 }; smooth.peers.set(p.addr, ps); }
+          else ps.downBps = lerpExp(ps.downBps, p.download_speed_bps || 0, 9.0, dt);
+          setStyleWidth(refs.fill, ps.downBps >= 8 ? Math.max(6, (ps.downBps / maxSpeed) * 100) : 0);
           setText(refs.speedSpan, `↓ ${fmtSpeed(ps.downBps)}`);
           refs.speedSpan.style.color = ps.downBps >= 8 ? "var(--accent)" : "var(--text-secondary)";
         }
@@ -2718,15 +2475,12 @@
         smooth.timeline.push({ t: now, down: smooth.downBps, up: smooth.upBps });
         smooth.lastSamplePush = now;
         const minKeep = now - SPEED_WINDOW_MS - 1000;
-        while (smooth.timeline.length > 2 && smooth.timeline[1].t < minKeep) {
-          smooth.timeline.shift();
-        }
+        while (smooth.timeline.length > 2 && smooth.timeline[1].t < minKeep) smooth.timeline.shift();
       }
 
       drawSpeedChart(now, dt);
       drawSankeyChart(now, dt);
     }
-
     requestAnimationFrame(animLoop);
   }
   requestAnimationFrame(animLoop);
@@ -2738,15 +2492,20 @@
     try {
       const data = await api("/api/state");
       const firstLoad = state.config === null;
-      const profileChanged = state.config && data.config && state.config.speed_profile !== data.config.speed_profile;
+      const cfgChanged = state.config && data.config && (
+        state.config.speed_profile !== data.config.speed_profile ||
+        state.config.widget_style !== data.config.widget_style ||
+        state.config.language !== data.config.language
+      );
       state.snapshot = data.snapshot;
       state.config = data.config;
       state.appMeta = data.app;
 
-      if (firstLoad || profileChanged) {
+      if (firstLoad || cfgChanged) {
         applyCssTheme(state.config);
       }
       if (firstLoad) {
+        applyTranslations(state.config?.language || "en");
         document.getElementById("sidebarVersion").textContent = `v${data.app.version}`;
       }
       if (data.toasts && data.toasts.length) {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="aether_dark">
+<html lang="en" data-theme="aether_dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -18,7 +18,6 @@
   <div class="resize-corner resize-se" data-dir="SouthEast"></div>
 
   <div id="appShell" class="app-shell">
-    <!-- Subtle ambient canvas (active for New Year snowfall / cosmic stars) -->
     <canvas id="ambientCanvas" class="ambient-canvas hidden"></canvas>
 
     <!-- Top Titlebar -->
@@ -36,9 +35,9 @@
         </div>
 
         <div class="toolbar-actions">
-          <button id="btnAddFile" class="ghost-btn" title="Открыть .torrent файл">+ Файл</button>
-          <button id="btnAddMagnet" class="ghost-btn" title="Добавить magnet-ссылку или URL">+ Magnet</button>
-          <button id="btnPasteMagnet" class="ghost-btn" title="Вставить magnet-ссылку из буфера (Ctrl+V)">Буфер</button>
+          <button id="btnAddFile" class="ghost-btn" data-i18n="add_file" data-i18n-title="add_file_tip" title="Open .torrent files">+ File</button>
+          <button id="btnAddMagnet" class="ghost-btn" data-i18n="add_magnet" data-i18n-title="add_magnet_tip" title="Add magnet link or URL">+ Magnet</button>
+          <button id="btnPasteMagnet" class="ghost-btn" data-i18n="paste_btn" data-i18n-title="paste_btn_tip" title="Paste magnet from clipboard (Ctrl+V)">Paste</button>
         </div>
       </div>
 
@@ -48,23 +47,23 @@
             <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.4"/>
             <path d="M10.7 10.7L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
           </svg>
-          <input id="searchInput" type="text" placeholder="Поиск в эфире..." autocomplete="off" />
+          <input id="searchInput" type="text" data-i18n-placeholder="search_placeholder" placeholder="Search torrents..." autocomplete="off" />
         </div>
       </div>
 
       <div class="titlebar-right">
-        <button id="btnGamingMode" class="gaming-pill" title="Игровой режим — оптимизация пинга и ограничение скорости">
+        <button id="btnGamingMode" class="gaming-pill" data-i18n-title="gaming_tip" title="Gaming Mode — prioritize low ping and cap speed">
           <span class="gaming-dot"></span>
-          <span>Игровой</span>
+          <span data-i18n="gaming_btn">Gaming</span>
         </button>
-        <button id="headerSpeedBadge" class="header-speed-badge" title="Настроить ограничение скорости">↓ 0 Б/с · ↑ 0 Б/с</button>
-        <button id="btnWinMin" class="win-btn" title="Свернуть" aria-label="Свернуть">
+        <button id="headerSpeedBadge" class="header-speed-badge" data-i18n-title="speed_badge_tip" title="Configure speed limits">↓ 0 B/s · ↑ 0 B/s</button>
+        <button id="btnWinMin" class="win-btn" data-i18n-title="win_min" title="Minimize" aria-label="Minimize">
           <svg viewBox="0 0 12 12"><line x1="2.2" y1="6" x2="9.8" y2="6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
         </button>
-        <button id="btnWinMax" class="win-btn" title="Развернуть" aria-label="Развернуть">
+        <button id="btnWinMax" class="win-btn" data-i18n-title="win_max" title="Maximize" aria-label="Maximize">
           <svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>
         </button>
-        <button id="btnWinClose" class="win-btn win-close" title="Свернуть в трей / Закрыть" aria-label="Закрыть">
+        <button id="btnWinClose" class="win-btn win-close" data-i18n-title="win_close" title="Close to tray / Exit" aria-label="Close">
           <svg viewBox="0 0 12 12"><path d="M2.6 2.6L9.4 9.4M9.4 2.6L2.6 9.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
         </button>
       </div>
@@ -75,40 +74,40 @@
       <!-- Left Sidebar -->
       <aside class="sidebar">
         <div class="sidebar-group">
-          <div class="sidebar-label">ОБЗОР</div>
+          <div class="sidebar-label" data-i18n="sec_overview">OVERVIEW</div>
           <nav id="filterNav" class="filter-nav">
             <button class="nav-item active" data-filter="all">
               <span class="nav-left">
                 <svg viewBox="0 0 16 16" fill="none"><path d="M2.5 7.5L8 2.8L13.5 7.5V13.2H9.8V9.5H6.2V13.2H2.5V7.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
-                <span>Все</span>
+                <span data-i18n="flt_all">All</span>
               </span>
               <span class="nav-count" data-count="all">0</span>
             </button>
             <button class="nav-item" data-filter="active">
               <span class="nav-left">
                 <svg viewBox="0 0 16 16" fill="none"><path d="M8 2.5V12M8 12L4.5 8.5M8 12L11.5 8.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>Активные</span>
+                <span data-i18n="flt_active">Active</span>
               </span>
               <span class="nav-count" data-count="active">0</span>
             </button>
             <button class="nav-item" data-filter="completed">
               <span class="nav-left">
                 <svg viewBox="0 0 16 16" fill="none"><path d="M3.2 8.4L6.4 11.6L12.8 4.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>Завершённые</span>
+                <span data-i18n="flt_completed">Completed</span>
               </span>
               <span class="nav-count" data-count="completed">0</span>
             </button>
             <button class="nav-item" data-filter="paused">
               <span class="nav-left">
                 <svg viewBox="0 0 16 16" fill="none"><rect x="4.5" y="3.5" width="2.2" height="9" rx="0.8" fill="currentColor"/><rect x="9.3" y="3.5" width="2.2" height="9" rx="0.8" fill="currentColor"/></svg>
-                <span>На паузе</span>
+                <span data-i18n="flt_paused">Paused</span>
               </span>
               <span class="nav-count" data-count="paused">0</span>
             </button>
             <button class="nav-item" data-filter="error">
               <span class="nav-left">
                 <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M8 5V8.5M8 11V11.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-                <span>Ошибки</span>
+                <span data-i18n="flt_error">Errors</span>
               </span>
               <span class="nav-count" data-count="error">0</span>
             </button>
@@ -116,58 +115,63 @@
         </div>
 
         <div class="sidebar-group">
-          <div class="sidebar-label">ПРОВОДНИК</div>
+          <div class="sidebar-label" data-i18n="sec_explorer">EXPLORER</div>
           <div class="folder-row">
-            <button id="btnOpenDownloads" class="folder-link" title="Открыть папку загрузок">
+            <button id="btnOpenDownloads" class="folder-link" data-i18n-title="open_downloads_tip" title="Open downloads folder">
               <svg viewBox="0 0 16 16" fill="none"><path d="M2.2 4.2C2.2 3.5 2.7 3 3.4 3H6.3L7.6 4.4H12.6C13.3 4.4 13.8 4.9 13.8 5.6V11.8C13.8 12.5 13.3 13 12.6 13H3.4C2.7 13 2.2 12.5 2.2 11.8V4.2Z" stroke="currentColor" stroke-width="1.25"/></svg>
-              <span>Загрузки</span>
+              <span data-i18n="downloads_dir">Downloads</span>
             </button>
-            <button id="btnChangeDownloads" class="mini-ghost">Изм.</button>
+            <button id="btnChangeDownloads" class="mini-ghost" data-i18n="change_short">Edit</button>
           </div>
           <div class="engine-status">
             <span id="statusDot" class="status-dot"></span>
-            <span id="statusText" class="status-text">Запуск сессии...</span>
+            <span id="statusText" class="status-text">Starting session...</span>
           </div>
         </div>
 
         <div class="sidebar-bottom">
-          <div class="sidebar-label">ОФОРМЛЕНИЕ И СИСТЕМА</div>
+          <div class="sidebar-label" data-i18n="sec_system">STYLE &amp; SYSTEM</div>
 
-          <div class="theme-select-wrap">
-            <select id="sidebarThemeSelect" class="theme-select" title="Тема и значок приложения">
-              <option value="aether_dark">✦ Aether Cosmic</option>
-              <option value="new_year">❄ Новогодняя</option>
-              <option value="flat_nord">▪ Nordic Flat</option>
-              <option value="flat_mocha">▪ Mocha Flat</option>
-              <option value="flat_solaris">▪ Solaris Flat</option>
-              <option value="flat_light">▪ Daylight Flat</option>
+          <div class="lang-theme-stack">
+            <select id="sidebarLangSelect" class="theme-select" title="Language / Язык / Langue">
+              <option value="en">🇬🇧 English</option>
+              <option value="ru">🇷🇺 Русский</option>
+              <option value="fr">🇫🇷 Français</option>
+            </select>
+            <select id="sidebarThemeSelect" class="theme-select" data-i18n-title="theme_select_tip" title="Theme & App Icon">
+              <option value="aether_dark" data-i18n="thm_cosmic">✦ Aether Cosmic</option>
+              <option value="new_year" data-i18n="thm_newyear">❄ New Year</option>
+              <option value="flat_nord" data-i18n="thm_nord">▪ Nordic Flat</option>
+              <option value="flat_mocha" data-i18n="thm_mocha">▪ Mocha Flat</option>
+              <option value="flat_solaris" data-i18n="thm_solaris">▪ Solaris Flat</option>
+              <option value="flat_light" data-i18n="thm_light">▪ Daylight Flat</option>
             </select>
           </div>
 
           <div class="switch-row">
-            <span class="switch-label">Прозрачность</span>
+            <span class="switch-label" data-i18n="transparency">Transparency</span>
             <label class="toggle">
               <input id="toggleGlass" type="checkbox" checked />
               <span class="toggle-track"></span>
             </label>
           </div>
           <div id="opacityRow" class="opacity-row">
-            <span class="opacity-label">Плотность</span>
+            <span class="opacity-label" data-i18n="opacity_label">Density</span>
             <input id="sliderOpacity" type="range" min="45" max="96" step="2" value="82" />
           </div>
 
           <button id="btnOpenSettings" class="nav-action">
             <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.3"/><path d="M8 2.2V3.6M8 12.4V13.8M2.2 8H3.6M12.4 8H13.8M3.9 3.9L4.9 4.9M11.1 11.1L12.1 12.1M12.1 3.9L11.1 4.9M4.9 11.1L3.9 12.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-            <span>Настройки</span>
+            <span data-i18n="nav_settings">Settings</span>
           </button>
           <button id="btnOpenAbout" class="nav-action">
             <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2V11.2M8 5.1V5.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-            <span>О программе</span>
-            <span id="sidebarVersion" class="version-chip">v2.1.0</span>
+            <span data-i18n="nav_about">About</span>
+            <span id="sidebarVersion" class="version-chip">v3.0.0</span>
           </button>
-          <button id="btnQuitApp" class="nav-action nav-quit" title="Полностью завершить работу Aether">
+          <button id="btnQuitApp" class="nav-action nav-quit" data-i18n-title="quit_tip" title="Completely exit Aether">
             <svg viewBox="0 0 16 16" fill="none"><path d="M8 2.5V8M5.2 4.3A5.2 5.2 0 1 0 10.8 4.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-            <span>Выход</span>
+            <span data-i18n="nav_quit">Quit</span>
           </button>
         </div>
       </aside>
@@ -176,12 +180,12 @@
       <main class="main-area">
         <section class="table-section">
           <div class="table-header">
-            <div>НАЗВАНИЕ</div>
-            <div>ПРОГРЕСС</div>
-            <div class="num">СКОРОСТЬ</div>
-            <div class="num">РАЗМЕР</div>
-            <div class="num">ОСТАЛОСЬ</div>
-            <div class="num">СИДЫ / ПИРЫ</div>
+            <div data-i18n="col_name">NAME</div>
+            <div data-i18n="col_progress">PROGRESS</div>
+            <div class="num" data-i18n="col_speed">SPEED</div>
+            <div class="num" data-i18n="col_size">SIZE</div>
+            <div class="num" data-i18n="col_eta">ETA</div>
+            <div class="num" data-i18n="col_seeds_peers">SEEDS / PEERS</div>
             <div></div>
           </div>
 
@@ -189,32 +193,32 @@
 
           <div id="emptyState" class="empty-state hidden">
             <div class="empty-card">
-              <h2 id="emptyTitle">Эфир чист — нет загрузок</h2>
-              <p>Перетащите <code>.torrent</code> файл прямо в окно, добавьте через панель сверху или вставьте magnet-ссылку (<code>Ctrl+V</code>).</p>
+              <h2 id="emptyTitle" data-i18n="empty_title">Aether is idle — no transfers</h2>
+              <p data-i18n="empty_desc">Drop a .torrent file directly into this window, add via top bar, or paste a magnet link (Ctrl+V).</p>
               <div class="empty-actions">
-                <button id="btnEmptyFile" class="primary-btn">Открыть .torrent</button>
-                <button id="btnEmptyMagnet" class="ghost-btn">Добавить Magnet</button>
+                <button id="btnEmptyFile" class="primary-btn" data-i18n="empty_open_file">Open .torrent</button>
+                <button id="btnEmptyMagnet" class="ghost-btn" data-i18n="empty_add_magnet">Add Magnet</button>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- Resizable Splitter -->
-        <div id="deckSplitter" class="deck-splitter" title="Потяните для изменения высоты панели"></div>
+        <div id="deckSplitter" class="deck-splitter"></div>
 
         <!-- Bottom Analytics & Inspector Deck -->
         <section id="inspectorDeck" class="inspector-deck">
           <div class="deck-header">
             <div class="deck-tabs">
-              <button class="tab-btn active" data-tab="speed">Визуализация и скорость</button>
-              <button class="tab-btn" data-tab="peers">Страны и IP <span id="tabPeerCount" class="tab-count">0</span></button>
-              <button id="tabFilesBtn" class="tab-btn hidden" data-tab="files">Файлы <span id="tabFileCount" class="tab-count">0</span></button>
-              <button id="tabInfoBtn" class="tab-btn hidden" data-tab="info">Сведения</button>
+              <button class="tab-btn active" data-tab="speed" data-i18n="tab_speed">Speed &amp; Visuals</button>
+              <button class="tab-btn" data-tab="peers"><span data-i18n="tab_peers">Countries &amp; IP</span> <span id="tabPeerCount" class="tab-count">0</span></button>
+              <button class="tab-btn" data-tab="bandwidth" data-i18n="tab_bandwidth">Bandwidth Usage</button>
+              <button id="tabFilesBtn" class="tab-btn hidden" data-tab="files"><span data-i18n="tab_files">Files</span> <span id="tabFileCount" class="tab-count">0</span></button>
+              <button id="tabInfoBtn" class="tab-btn hidden" data-tab="info" data-i18n="tab_info">Details</button>
               <span id="selectedScopeTitle" class="scope-title hidden"></span>
             </div>
             <div class="deck-actions">
-              <button id="btnResetScope" class="mini-ghost hidden">Весь эфир</button>
-              <button id="btnCollapseDeck" class="mini-ghost" title="Свернуть / развернуть">▼</button>
+              <button id="btnResetScope" class="mini-ghost hidden" data-i18n="all_torrents_btn">All Torrents</button>
+              <button id="btnCollapseDeck" class="mini-ghost">▼</button>
             </div>
           </div>
 
@@ -225,18 +229,18 @@
                 <div class="speed-chart-col">
                   <div class="pane-head">
                     <div class="viz-head-left">
-                      <span class="pane-title">СИГНАЛЫ ЭФИРА</span>
-                      <div class="viz-switcher" title="Выбор стиля визуализации графика">
-                        <button class="viz-btn active" data-viz="strings">Нити</button>
-                        <button class="viz-btn" data-viz="nodes">Узлы</button>
-                        <button class="viz-btn" data-viz="aurora">Сияние</button>
-                        <button class="viz-btn" data-viz="harmonic">Волны</button>
-                        <button class="viz-btn" data-viz="spline">Сплайн</button>
+                      <span class="pane-title" data-i18n="pane_signals">AETHER SIGNALS</span>
+                      <div class="viz-switcher">
+                        <button class="viz-btn active" data-viz="strings" data-i18n="viz_strings">Strings</button>
+                        <button class="viz-btn" data-viz="nodes" data-i18n="viz_nodes">Nodes</button>
+                        <button class="viz-btn" data-viz="aurora" data-i18n="viz_aurora">Aurora</button>
+                        <button class="viz-btn" data-viz="harmonic" data-i18n="viz_harmonic">Waves</button>
+                        <button class="viz-btn" data-viz="spline" data-i18n="viz_spline">Spline</button>
                       </div>
                     </div>
                     <div class="curve-toggles">
-                      <button id="btnCurveDown" class="curve-pill active-down"><i></i>СКАЧИВАНИЕ ↓</button>
-                      <button id="btnCurveUp" class="curve-pill active-up"><i></i>РАЗДАЧА ↑</button>
+                      <button id="btnCurveDown" class="curve-pill active-down"><i></i><span data-i18n="lbl_download_short">DOWNLOAD ↓</span></button>
+                      <button id="btnCurveUp" class="curve-pill active-up"><i></i><span data-i18n="lbl_upload_short">UPLOAD ↑</span></button>
                     </div>
                   </div>
                   <div class="canvas-box">
@@ -245,42 +249,42 @@
                 </div>
 
                 <div class="speed-kpi-col">
-                  <div class="pane-title">СКАЧИВАНИЕ / РАЗДАЧА В СЕК</div>
+                  <div class="pane-title" data-i18n="kpi_header">DOWNLOAD / UPLOAD PER SEC</div>
                   <div class="kpi-hero">
-                    <span id="kpiDownSpeed" class="kpi-big">↓ 0 Б/с</span>
-                    <span id="kpiUpSpeed" class="kpi-big kpi-up">↑ 0 Б/с</span>
+                    <span id="kpiDownSpeed" class="kpi-big">↓ 0 B/s</span>
+                    <span id="kpiUpSpeed" class="kpi-big kpi-up">↑ 0 B/s</span>
                   </div>
                   <div class="kpi-grid">
-                    <div class="kpi-cell"><span>Сиды</span><strong id="kpiSeeds">0</strong></div>
-                    <div class="kpi-cell"><span>Рейтинг</span><strong id="kpiRatio">0.00</strong></div>
-                    <div class="kpi-cell"><span>Скачано</span><strong id="kpiDownloaded">0 Б</strong></div>
-                    <div class="kpi-cell"><span>Отдано</span><strong id="kpiUploaded">0 Б</strong></div>
-                    <div class="kpi-cell"><span>Пиры / Страны</span><strong id="kpiPeersCountries">0 / 0</strong></div>
-                    <div class="kpi-cell"><span id="kpiLastLabel">Лимит</span><strong id="kpiLastValue">Без лимита</strong></div>
+                    <div class="kpi-cell"><span data-i18n="kpi_seeds">Seeds</span><strong id="kpiSeeds">0</strong></div>
+                    <div class="kpi-cell"><span data-i18n="kpi_ratio">Ratio</span><strong id="kpiRatio">0.00</strong></div>
+                    <div class="kpi-cell"><span data-i18n="kpi_downloaded">Downloaded</span><strong id="kpiDownloaded">0 B</strong></div>
+                    <div class="kpi-cell"><span data-i18n="kpi_uploaded">Uploaded</span><strong id="kpiUploaded">0 B</strong></div>
+                    <div class="kpi-cell"><span data-i18n="kpi_peers_countries">Peers / Countries</span><strong id="kpiPeersCountries">0 / 0</strong></div>
+                    <div class="kpi-cell"><span id="kpiLastLabel" data-i18n="kpi_limit">Limit</span><strong id="kpiLastValue">Unlimited</strong></div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- Tab: Peers & Countries Sankey -->
+            <!-- Tab: Peers, Countries Node-Topology & Sankey -->
             <div id="tabPeers" class="tab-pane">
               <div class="pane-head">
                 <div class="peers-head-left">
-                  <span class="pane-title">ПОТОКИ ТРАФИКА ПО СТРАНАМ И IP</span>
+                  <span class="pane-title" data-i18n="pane_peer_flows">PEER TRAFFIC &amp; COUNTRY TOPOLOGY</span>
                   <div class="seg-group">
-                    <button id="btnModeHub" class="seg-btn active">Узлы (ПК в центре)</button>
-                    <button id="btnModeCountry" class="seg-btn">Потоки Sankey</button>
-                    <button id="btnModeIp" class="seg-btn">По IP-адресам</button>
+                    <button id="btnModeHub" class="seg-btn active" data-i18n="mode_hub">Nodes (PC Center)</button>
+                    <button id="btnModeCountry" class="seg-btn" data-i18n="mode_sankey">Sankey Flow</button>
+                    <button id="btnModeIp" class="seg-btn" data-i18n="mode_ip">By IP</button>
                   </div>
                 </div>
-                <span id="peersSummary" class="pane-meta">Подключено: 0 • Стран: 0</span>
+                <span id="peersSummary" class="pane-meta">Connected: 0 • Countries: 0</span>
               </div>
 
               <div class="peers-layout">
                 <div class="canvas-box sankey-box">
                   <canvas id="sankeyCanvas"></canvas>
-                  <div id="sankeyEmpty" class="canvas-empty hidden">
-                    Нет активных подключений к пирам — диаграмма стран и IP оживёт автоматически во время скачивания или раздачи.
+                  <div id="sankeyEmpty" class="canvas-empty hidden" data-i18n="sankey_empty">
+                    No active peer connections yet — country flows animate automatically during downloads or seeding.
                   </div>
                   <div id="sankeyTooltip" class="sankey-tooltip hidden"></div>
                 </div>
@@ -290,12 +294,56 @@
               </div>
             </div>
 
+            <!-- Tab: Bandwidth Usage (Day, Week, Month, All-Time) -->
+            <div id="tabBandwidth" class="tab-pane">
+              <div class="pane-head">
+                <div class="peers-head-left">
+                  <span class="pane-title" data-i18n="pane_bw_usage">BANDWIDTH USAGE ANALYTICS</span>
+                  <div class="seg-group">
+                    <button id="btnBw7D" class="seg-btn" data-i18n="bw_7d">7 Days</button>
+                    <button id="btnBw30D" class="seg-btn active" data-i18n="bw_30d">30 Days</button>
+                  </div>
+                </div>
+                <button id="btnResetBandwidth" class="mini-ghost" data-i18n="bw_reset">Reset Stats</button>
+              </div>
+
+              <div class="bw-layout">
+                <div class="bw-cards">
+                  <div class="bw-card">
+                    <div class="bw-label" data-i18n="bw_today">Today (24h)</div>
+                    <div id="bwTodayTotal" class="bw-total">0 B</div>
+                    <div id="bwTodaySplit" class="bw-split">↓ 0 B · ↑ 0 B</div>
+                  </div>
+                  <div class="bw-card">
+                    <div class="bw-label" data-i18n="bw_week">Last 7 Days (Week)</div>
+                    <div id="bwWeekTotal" class="bw-total">0 B</div>
+                    <div id="bwWeekSplit" class="bw-split">↓ 0 B · ↑ 0 B</div>
+                  </div>
+                  <div class="bw-card">
+                    <div class="bw-label" data-i18n="bw_month">Last 30 Days (Month)</div>
+                    <div id="bwMonthTotal" class="bw-total">0 B</div>
+                    <div id="bwMonthSplit" class="bw-split">↓ 0 B · ↑ 0 B</div>
+                  </div>
+                  <div class="bw-card bw-card-accent">
+                    <div class="bw-label" data-i18n="bw_all">All Time</div>
+                    <div id="bwAllTotal" class="bw-total">0 B</div>
+                    <div id="bwAllSplit" class="bw-split">↓ 0 B · ↑ 0 B</div>
+                  </div>
+                </div>
+
+                <div class="canvas-box bw-chart-box">
+                  <canvas id="bandwidthCanvas"></canvas>
+                  <div id="bwTooltip" class="sankey-tooltip hidden"></div>
+                </div>
+              </div>
+            </div>
+
             <!-- Tab: Files -->
             <div id="tabFiles" class="tab-pane">
               <div class="pane-head">
                 <div class="files-actions">
-                  <button id="btnFilesSelectAll" class="mini-ghost">Выбрать все</button>
-                  <button id="btnFilesClearAll" class="mini-ghost">Снять все</button>
+                  <button id="btnFilesSelectAll" class="mini-ghost" data-i18n="files_select_all">Select All</button>
+                  <button id="btnFilesClearAll" class="mini-ghost" data-i18n="files_clear_all">Unselect All</button>
                   <span id="filesSummary" class="pane-meta"></span>
                 </div>
               </div>
@@ -317,39 +365,39 @@
 
   <!-- Drag & Drop Overlay -->
   <div id="dropOverlay" class="drop-overlay hidden">
-    <div class="drop-box">Отпустите <code>.torrent</code> файл для добавления в Aether</div>
+    <div class="drop-box" data-i18n="drop_hint">Drop .torrent file to add to Aether</div>
   </div>
 
   <!-- Modal: Add Magnet -->
   <div id="modalMagnet" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>Добавить Magnet-ссылку или URL</h3>
+        <h3 data-i18n="modal_magnet_title">Add Magnet Link or URL</h3>
         <button class="modal-close" data-close="modalMagnet">✕</button>
       </div>
       <div class="modal-body">
-        <label class="field-label">Magnet-ссылка, HTTP(S) URL или 40-символьный InfoHash</label>
+        <label class="field-label" data-i18n="modal_magnet_label">Magnet Link, HTTP(S) URL or 40-char InfoHash</label>
         <div class="input-row">
           <input id="magnetInput" type="text" placeholder="magnet:?xt=urn:btih:..." />
-          <button id="btnModalPaste" class="ghost-btn">Вставить</button>
+          <button id="btnModalPaste" class="ghost-btn" data-i18n="paste_btn">Paste</button>
         </div>
 
-        <label class="field-label">Папка сохранения</label>
+        <label class="field-label" data-i18n="save_folder">Save Folder</label>
         <div class="input-row">
           <input id="magnetFolderInput" type="text" readonly />
-          <button id="btnModalPickFolder" class="ghost-btn">Обзор...</button>
+          <button id="btnModalPickFolder" class="ghost-btn" data-i18n="browse_btn">Browse...</button>
         </div>
 
         <label class="check-row">
           <input id="magnetStartPaused" type="checkbox" />
-          <span>Добавить на паузе (не начинать загрузку сразу)</span>
+          <span data-i18n="start_paused">Add in paused state</span>
         </label>
 
         <div id="magnetError" class="form-error hidden"></div>
       </div>
       <div class="modal-foot">
-        <button class="ghost-btn" data-close="modalMagnet">Отмена</button>
-        <button id="btnSubmitMagnet" class="primary-btn">Добавить</button>
+        <button class="ghost-btn" data-close="modalMagnet" data-i18n="cancel_btn">Cancel</button>
+        <button id="btnSubmitMagnet" class="primary-btn" data-i18n="add_btn">Add</button>
       </div>
     </div>
   </div>
@@ -358,20 +406,20 @@
   <div id="modalDelete" class="modal-backdrop hidden">
     <div class="modal-card modal-sm">
       <div class="modal-head">
-        <h3>Удаление торрента</h3>
+        <h3 data-i18n="modal_delete_title">Remove Torrent</h3>
         <button class="modal-close" data-close="modalDelete">✕</button>
       </div>
       <div class="modal-body">
         <p id="deletePrompt" class="modal-text"></p>
         <label class="check-row">
           <input id="deleteWithFiles" type="checkbox" />
-          <span>Также удалить скачанные файлы с диска</span>
+          <span data-i18n="delete_with_files">Also delete downloaded files from disk</span>
         </label>
-        <p id="deleteWarn" class="form-error hidden">Внимание: файлы на диске будут удалены безвозвратно.</p>
+        <p id="deleteWarn" class="form-error hidden" data-i18n="delete_warn">Warning: files on disk will be permanently deleted.</p>
       </div>
       <div class="modal-foot">
-        <button class="ghost-btn" data-close="modalDelete">Отмена</button>
-        <button id="btnConfirmDelete" class="danger-btn">Удалить</button>
+        <button class="ghost-btn" data-close="modalDelete" data-i18n="cancel_btn">Cancel</button>
+        <button id="btnConfirmDelete" class="danger-btn" data-i18n="delete_btn">Delete</button>
       </div>
     </div>
   </div>
@@ -380,135 +428,156 @@
   <div id="modalSettings" class="modal-backdrop hidden">
     <div class="modal-card modal-lg">
       <div class="modal-head">
-        <h3>Настройки Aether</h3>
+        <h3 data-i18n="modal_settings_title">Aether Settings</h3>
         <button class="modal-close" data-close="modalSettings">✕</button>
       </div>
       <div class="modal-body settings-scroll">
-        <label class="field-label">Папка загрузки по умолчанию</label>
+        <label class="field-label" data-i18n="default_download_folder">Default Download Folder</label>
         <div class="input-row">
           <input id="setDownloadDir" type="text" readonly />
-          <button id="btnSetPickDir" class="ghost-btn">Обзор...</button>
+          <button id="btnSetPickDir" class="ghost-btn" data-i18n="browse_btn">Browse...</button>
         </div>
 
-        <div class="settings-section-title">Тема, стекло и поведение окна</div>
+        <div class="settings-section-title" data-i18n="set_sec_appearance">Language, Theme &amp; Desktop Widget</div>
         <div class="grid-2">
           <div>
-            <label class="field-label">Тема и значок приложения</label>
-            <select id="setTheme" class="field-select">
-              <option value="aether_dark">✦ Aether Cosmic</option>
-              <option value="new_year">❄ Новогодняя (праздничная)</option>
-              <option value="flat_nord">▪ Nordic Slate Flat</option>
-              <option value="flat_mocha">▪ Nebula Mocha Flat</option>
-              <option value="flat_solaris">▪ Solaris Carbon Flat</option>
-              <option value="flat_light">▪ Daylight Minimal Flat</option>
+            <label class="field-label" data-i18n="set_language">Language</label>
+            <select id="setLanguage" class="field-select">
+              <option value="en">🇬🇧 English (Default)</option>
+              <option value="ru">🇷🇺 Русский</option>
+              <option value="fr">🇫🇷 Français</option>
             </select>
           </div>
           <div>
-            <label class="field-label">Плотность стекла: <strong id="setOpacityVal">82%</strong></label>
+            <label class="field-label" data-i18n="set_theme">Theme &amp; App Icon</label>
+            <select id="setTheme" class="field-select">
+              <option value="aether_dark" data-i18n="thm_cosmic">✦ Aether Cosmic</option>
+              <option value="new_year" data-i18n="thm_newyear">❄ New Year (Festive)</option>
+              <option value="flat_nord" data-i18n="thm_nord">▪ Nordic Slate Flat</option>
+              <option value="flat_mocha" data-i18n="thm_mocha">▪ Nebula Mocha Flat</option>
+              <option value="flat_solaris" data-i18n="thm_solaris">▪ Solaris Carbon Flat</option>
+              <option value="flat_light" data-i18n="thm_light">▪ Daylight Minimal Flat</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" data-i18n="set_widget_style">Minimized Widget Style</label>
+            <select id="setWidgetStyle" class="field-select">
+              <option value="island" data-i18n="wstyle_island">Dynamic Island (Top-Center)</option>
+              <option value="corner_card" data-i18n="wstyle_card">HUD Card (Bottom-Right)</option>
+              <option value="cyber_bar" data-i18n="wstyle_bar">Slim Speed Bar (Bottom-Right)</option>
+              <option value="orb" data-i18n="wstyle_orb">Cosmic Orb (Bottom-Right)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label"><span data-i18n="set_glass_density">Glass Density:</span> <strong id="setOpacityVal">82%</strong></label>
             <input id="setOpacity" type="range" min="45" max="96" step="2" style="width:100%;margin-top:7px;" />
           </div>
         </div>
-        <label class="check-row"><input id="setGlassEffect" type="checkbox" /><span>Аппаратное стекло Windows (DWM Mica / Acrylic)</span></label>
-        <label class="check-row"><input id="setCloseToTray" type="checkbox" /><span>Сворачивать в трей (фоновая работа) при закрытии окна</span></label>
-        <label class="check-row"><input id="setShowMiniWidget" type="checkbox" /><span>Показывать мини-виджет статистики справа внизу при сворачивании</span></label>
-        <label class="check-row"><input id="setConfirmDelete" type="checkbox" /><span>Спрашивать подтверждение перед удалением</span></label>
 
-        <div class="settings-section-title">Визуализация графика и палитра прогресса</div>
+        <label class="check-row"><input id="setGlassEffect" type="checkbox" /><span data-i18n="set_glass_chk">Windows Hardware Glass (DWM Mica / Acrylic)</span></label>
+        <label class="check-row"><input id="setCloseToTray" type="checkbox" /><span data-i18n="set_tray_chk">Minimize to System Tray (background mode) on close</span></label>
+        <label class="check-row"><input id="setShowMiniWidget" type="checkbox" /><span data-i18n="set_widget_chk">Show floating stats widget when minimized or in tray</span></label>
+        <label class="check-row"><input id="setConfirmDelete" type="checkbox" /><span data-i18n="set_confirm_chk">Confirm before removing torrents</span></label>
+
+        <div class="settings-section-title" data-i18n="set_sec_visuals">Speed Visualizer &amp; 3-Stage Progress Palette</div>
         <div class="grid-2">
           <div>
-            <label class="field-label">Стиль визуализации (Слева ↓ · Справа ↑)</label>
+            <label class="field-label" data-i18n="set_chart_style">Chart Style (Left ↓ · Right ↑)</label>
             <select id="setChartStyle" class="field-select">
-              <option value="strings">Нити эфира (Data Strings)</option>
-              <option value="nodes">Узлы и страны (ПК / Файл в центре)</option>
-              <option value="aurora">Спектральное сияние (Aurora)</option>
-              <option value="harmonic">Гармонические волны</option>
-              <option value="spline">Временной сплайн</option>
+              <option value="strings" data-i18n="opt_viz_strings">Data Strings (Aether Fibers)</option>
+              <option value="nodes" data-i18n="opt_viz_nodes">Country Nodes (PC / File Hub)</option>
+              <option value="aurora" data-i18n="opt_viz_aurora">Spectral Aurora Plumes</option>
+              <option value="harmonic" data-i18n="opt_viz_harmonic">Harmonic Multi-Wave Grid</option>
+              <option value="spline" data-i18n="opt_viz_spline">Timeline Spline</option>
             </select>
           </div>
           <div>
-            <label class="field-label">Палитра 3 стадий прогресса (0→50→100% / Раздача)</label>
+            <label class="field-label" data-i18n="set_palette">Progress Stages Palette (0→50→100% / Seed)</label>
             <select id="setProgressPalette" class="field-select">
-              <option value="cosmic">Aether Cosmic (Фиолет → Синий → Циан)</option>
-              <option value="warm">Сверхновая (Коралл → Пурпур → Голубой)</option>
-              <option value="cool">Крио-поток (Синий → Циан → Изумруд)</option>
-              <option value="festive">Новогодний (Рубин → Золото → Изумруд)</option>
-              <option value="custom">Своя палитра...</option>
+              <option value="cosmic" data-i18n="pal_cosmic">Aether Cosmic (Violet → Blue → Cyan)</option>
+              <option value="warm" data-i18n="pal_warm">Supernova (Coral → Purple → Sky)</option>
+              <option value="cool" data-i18n="pal_cool">Cryo Stream (Blue → Cyan → Emerald)</option>
+              <option value="festive" data-i18n="pal_festive">Festive (Ruby → Gold → Emerald)</option>
+              <option value="custom" data-i18n="pal_custom">Custom Palette...</option>
             </select>
           </div>
         </div>
 
         <div id="customPaletteRow" class="custom-palette-grid hidden">
-          <label class="color-swatch"><span>Начало 0%</span><input id="setColDlStart" type="color" /></label>
-          <label class="color-swatch"><span>Середина 50%</span><input id="setColDlMid" type="color" /></label>
-          <label class="color-swatch"><span>Финал 100%</span><input id="setColDlEnd" type="color" /></label>
-          <label class="color-swatch"><span>Раздача 1</span><input id="setColSeedStart" type="color" /></label>
-          <label class="color-swatch"><span>Раздача 2</span><input id="setColSeedEnd" type="color" /></label>
+          <label class="color-swatch"><span data-i18n="pal_c1">Start 0%</span><input id="setColDlStart" type="color" /></label>
+          <label class="color-swatch"><span data-i18n="pal_c2">Mid 50%</span><input id="setColDlMid" type="color" /></label>
+          <label class="color-swatch"><span data-i18n="pal_c3">End 100%</span><input id="setColDlEnd" type="color" /></label>
+          <label class="color-swatch"><span data-i18n="pal_s1">Seed 1</span><input id="setColSeedStart" type="color" /></label>
+          <label class="color-swatch"><span data-i18n="pal_s2">Seed 2</span><input id="setColSeedEnd" type="color" /></label>
         </div>
 
         <div class="palette-preview-box">
           <div class="preview-item">
-            <span>Скачивание:</span>
+            <span data-i18n="preview_dl">Downloading:</span>
             <div class="preview-track"><div id="previewDlBar" class="preview-fill"></div></div>
           </div>
           <div class="preview-item">
-            <span>Раздача:</span>
+            <span data-i18n="preview_seed">Seeding:</span>
             <div class="preview-track"><div id="previewSeedBar" class="preview-fill"></div></div>
           </div>
         </div>
 
-        <div id="speedLimitSection" class="settings-section-title">Ограничение скорости и Игровой режим (применяется сразу)</div>
+        <div id="speedLimitSection" class="settings-section-title" data-i18n="set_sec_limits">Bandwidth Limits &amp; Gaming Mode (Applied Instantly)</div>
         <div>
-          <label class="field-label">Профиль трафика</label>
+          <label class="field-label" data-i18n="set_speed_profile">Traffic Profile</label>
           <select id="setSpeedProfile" class="field-select">
-            <option value="unlimited">Без ограничений (максимальная скорость)</option>
-            <option value="gaming">🎮 Игровой режим (приоритет низкого пинга)</option>
-            <option value="stream">💼 Стриминг и работа (до 8 МБ/с ↓ / 1 МБ/с ↑)</option>
-            <option value="custom">⚙️ Вручную (свои лимиты в КБ/с)</option>
+            <option value="unlimited" data-i18n="prof_unlimited">Unlimited (Full Speed)</option>
+            <option value="gaming" data-i18n="prof_gaming">🎮 Gaming Mode (Low Ping Priority)</option>
+            <option value="stream" data-i18n="prof_stream">💼 Work &amp; Streaming (8 MB/s ↓ / 1 MB/s ↑)</option>
+            <option value="custom" data-i18n="prof_custom">⚙️ Custom Manual Limits (KB/s)</option>
           </select>
         </div>
         <div class="grid-2">
           <div>
-            <label class="field-label">Игровой режим: Скачивание (КБ/с)</label>
+            <label class="field-label" data-i18n="set_gaming_dl">Gaming Mode: Download (KB/s)</label>
             <input id="setGamingDlKbps" type="number" min="0" max="1000000" step="64" />
           </div>
           <div>
-            <label class="field-label">Игровой режим: Отдача (КБ/с)</label>
+            <label class="field-label" data-i18n="set_gaming_ul">Gaming Mode: Upload (KB/s)</label>
             <input id="setGamingUlKbps" type="number" min="0" max="1000000" step="32" />
           </div>
         </div>
         <div class="grid-2">
           <div>
-            <label class="field-label">Ручной лимит: Скачивание (КБ/с, 0 = ∞)</label>
+            <label class="field-label" data-i18n="set_custom_dl">Manual Cap: Download (KB/s, 0 = ∞)</label>
             <input id="setCustomDlKbps" type="number" min="0" max="1000000" step="64" />
           </div>
           <div>
-            <label class="field-label">Ручной лимит: Отдача (КБ/с, 0 = ∞)</label>
+            <label class="field-label" data-i18n="set_custom_ul">Manual Cap: Upload (KB/s, 0 = ∞)</label>
             <input id="setCustomUlKbps" type="number" min="0" max="1000000" step="32" />
           </div>
         </div>
 
-        <div class="settings-section-title">Протоколы BitTorrent и сеть</div>
-        <label class="check-row"><input id="setUtp" type="checkbox" /><span>uTP (BEP-29) + TCP Dual-Stack — быстрый и стабильный транспорт</span></label>
-        <label class="check-row"><input id="setDht" type="checkbox" /><span>DHT (BEP-5) — децентрализованный поиск пиров без трекеров</span></label>
-        <label class="check-row"><input id="setLsd" type="checkbox" /><span>LSD (BEP-14) — локальное обнаружение пиров в сети</span></label>
-        <label class="check-row"><input id="setUpnp" type="checkbox" /><span>UPnP / NAT-проброс входящего порта</span></label>
-        <label class="check-row"><input id="setExtraTrackers" type="checkbox" /><span>Автоподключение резервных публичных трекеров</span></label>
+        <div class="settings-section-title" data-i18n="set_sec_network">BitTorrent Protocols &amp; Network</div>
+        <label class="check-row"><input id="setUtp" type="checkbox" /><span data-i18n="net_utp">uTP (BEP-29) + TCP Dual-Stack — fast congestion-aware transport</span></label>
+        <label class="check-row"><input id="setDht" type="checkbox" /><span data-i18n="net_dht">DHT (BEP-5) — trackerless distributed peer discovery</span></label>
+        <label class="check-row"><input id="setLsd" type="checkbox" /><span data-i18n="net_lsd">LSD (BEP-14) — local area peer discovery</span></label>
+        <label class="check-row"><input id="setUpnp" type="checkbox" /><span data-i18n="net_upnp">UPnP / NAT automatic port forwarding</span></label>
+        <label class="check-row"><input id="setExtraTrackers" type="checkbox" /><span data-i18n="net_trackers">Auto-append fallback public bootstrap trackers</span></label>
 
         <div class="grid-2">
           <div>
-            <label class="field-label">Макс. пиров на торрент</label>
+            <label class="field-label" data-i18n="net_max_peers">Max Peers per Torrent</label>
             <input id="setMaxPeers" type="number" min="16" max="512" />
           </div>
           <div>
-            <label class="field-label">Порт (пусто = авто)</label>
+            <label class="field-label" data-i18n="net_port">Listen Port (empty = auto)</label>
             <input id="setPort" type="number" min="1" max="65535" placeholder="4240" />
           </div>
         </div>
-        <p class="hint-text">Темы, значки, палитры, визуализация и лимиты скорости применяются мгновенно; сетевой порт — при следующем запуске.</p>
+        <p class="hint-text" data-i18n="set_hint">Language, themes, icons, widgets, visualizers, and speed limits apply instantly; port/protocol changes take effect on restart.</p>
       </div>
       <div class="modal-foot">
-        <button class="ghost-btn" data-close="modalSettings">Отмена</button>
-        <button id="btnSaveSettings" class="primary-btn">Сохранить</button>
+        <button class="ghost-btn" data-close="modalSettings" data-i18n="cancel_btn">Cancel</button>
+        <button id="btnSaveSettings" class="primary-btn" data-i18n="save_btn">Save</button>
       </div>
     </div>
   </div>
@@ -517,7 +586,7 @@
   <div id="modalAbout" class="modal-backdrop hidden">
     <div class="modal-card modal-sm">
       <div class="modal-head">
-        <h3>О программе Aether</h3>
+        <h3 data-i18n="modal_about_title">About Aether</h3>
         <button class="modal-close" data-close="modalAbout">✕</button>
       </div>
       <div class="modal-body about-body">
@@ -531,29 +600,30 @@
           </div>
           <div>
             <div class="about-title">Aether</div>
-            <div id="aboutVersion" class="about-sub">Версия 2.1.0 • Windows x64</div>
+            <div id="aboutVersion" class="about-sub">Version 3.0.0 • Windows</div>
           </div>
         </div>
 
-        <p class="modal-text">
-          Космический эфир для ваших данных: нативный BitTorrent-клиент на Rust с аппаратным стеклом Windows, фоновой работой в трее и визуализацией сигналов в реальном времени.
+        <p class="modal-text" data-i18n="about_desc">
+          Cosmic native BitTorrent client built in Rust with hardware Windows glass, Dynamic Island HUD, multi-language interface, and real-time bandwidth analytics.
         </p>
 
         <div class="about-meta-box">
-          <div><span>Ядро:</span> <strong id="aboutEngine">librqbit 9.1.0 (Rust / Tokio)</strong></div>
-          <div><span>Интерфейс:</span> <strong id="aboutUi">WebView2 + Windows DWM Aether Engine</strong></div>
-          <div><span>Лицензия:</span> <strong>MIT License</strong></div>
+          <div><span data-i18n="about_engine_lbl">Engine:</span> <strong id="aboutEngine">librqbit 9.1.0 (Rust / Tokio)</strong></div>
+          <div><span data-i18n="about_ui_lbl">UI Stack:</span> <strong id="aboutUi">WebView2 + Windows DWM Aether Engine</strong></div>
+          <div><span data-i18n="about_arch_lbl">Platform:</span> <strong id="aboutArch">Windows x64 / x86</strong></div>
+          <div><span data-i18n="about_lic_lbl">License:</span> <strong>MIT License</strong></div>
         </div>
 
         <div id="aboutProtocols" class="protocol-pills"></div>
 
         <div class="update-box">
           <div class="update-row">
-            <button id="btnCheckUpdates" class="primary-btn">Проверить обновления</button>
+            <button id="btnCheckUpdates" class="primary-btn" data-i18n="check_updates_btn">Check for Updates</button>
             <button id="btnOpenGitHub" class="ghost-btn">GitHub</button>
           </div>
           <div id="updateStatus" class="update-status hidden"></div>
-          <a id="updateDownloadBtn" class="update-link hidden" href="#">Скачать новую версию</a>
+          <a id="updateDownloadBtn" class="update-link hidden" href="#">Download Release</a>
         </div>
       </div>
     </div>

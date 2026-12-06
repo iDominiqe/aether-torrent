@@ -334,9 +334,100 @@ mod tests {
 
     #[test]
     #[ignore]
-    fn export_installer_ico() {
-        let bytes = build_multi_size_ico("aether_dark");
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("installer").join("aether.ico");
-        std::fs::write(path, bytes).unwrap();
+    fn export_installer_assets() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("installer");
+        let ico_bytes = build_multi_size_ico("aether_dark");
+        std::fs::write(dir.join("aether.ico"), ico_bytes).unwrap();
+
+        let banner = build_wizard_banner_bmp(240, 459);
+        std::fs::write(dir.join("wizard-banner.bmp"), banner).unwrap();
+
+        let small = build_wizard_small_bmp(110, 110);
+        std::fs::write(dir.join("wizard-small.bmp"), small).unwrap();
+    }
+
+    fn build_wizard_banner_bmp(width: usize, height: usize) -> Vec<u8> {
+        build_bmp_24(width, height, |fx, fy| {
+            let base = lerp_rgb((8.0, 11.0, 24.0), (22.0, 16.0, 46.0), (fx * 0.4 + fy * 0.6).clamp(0.0, 1.0));
+            let glow_cx = fx - 0.5;
+            let glow_cy = fy - 0.68;
+            let r = (glow_cx * glow_cx + glow_cy * glow_cy).sqrt();
+            let nebula = (-r * 4.5).exp() * 0.48;
+            let mut col = lerp_rgb(base, (56.0, 189.0, 248.0), nebula);
+
+            // Cosmic orbital rings
+            let (fg, fa) = draw_orbital_emblem((fx - 0.5) * 0.72, (fy - 0.68) * 1.18, 0.004, (56.0, 189.0, 248.0), (167.0, 139.0, 250.0));
+            if fa > 0.0 {
+                col = lerp_rgb(col, fg, fa * 0.9);
+            }
+
+            // Crisp subtle stars
+            let hx = ((fx * 97.0).sin() * 43_758.547).fract().abs();
+            let hy = ((fy * 131.0).cos() * 24_634.635).fract().abs();
+            if hx > 0.994 && hy > 0.96 {
+                col = lerp_rgb(col, (240.0, 248.0, 255.0), 0.75);
+            }
+            col
+        })
+    }
+
+    fn build_wizard_small_bmp(width: usize, height: usize) -> Vec<u8> {
+        let rgba = render_theme_rgba("aether_dark", width as u32);
+        build_bmp_24(width, height, |fx, fy| {
+            let x = ((fx * (width - 1) as f32).round() as usize).min(width - 1);
+            let y = ((fy * (height - 1) as f32).round() as usize).min(height - 1);
+            let idx = (y * width + x) * 4;
+            let a = rgba[idx + 3] as f32 / 255.0;
+            let bg = (255.0, 255.0, 255.0);
+            let fg = (rgba[idx] as f32, rgba[idx + 1] as f32, rgba[idx + 2] as f32);
+            lerp_rgb(bg, fg, a)
+        })
+    }
+
+    fn build_bmp_24<F>(width: usize, height: usize, pixel_fn: F) -> Vec<u8>
+    where
+        F: Fn(f32, f32) -> Rgb,
+    {
+        let row_bytes = (width * 3).div_ceil(4) * 4;
+        let img_bytes = row_bytes * height;
+        let total_bytes = 54 + img_bytes;
+        let mut out = Vec::with_capacity(total_bytes);
+
+        // BITMAPFILEHEADER (14 bytes)
+        out.extend_from_slice(b"BM");
+        out.extend_from_slice(&(total_bytes as u32).to_le_bytes());
+        out.extend_from_slice(&0u32.to_le_bytes());
+        out.extend_from_slice(&54u32.to_le_bytes());
+
+        // BITMAPINFOHEADER (40 bytes)
+        out.extend_from_slice(&40u32.to_le_bytes());
+        out.extend_from_slice(&(width as i32).to_le_bytes());
+        out.extend_from_slice(&(height as i32).to_le_bytes());
+        out.extend_from_slice(&1u16.to_le_bytes());
+        out.extend_from_slice(&24u16.to_le_bytes());
+        out.extend_from_slice(&0u32.to_le_bytes());
+        out.extend_from_slice(&(img_bytes as u32).to_le_bytes());
+        out.extend_from_slice(&2835i32.to_le_bytes());
+        out.extend_from_slice(&2835i32.to_le_bytes());
+        out.extend_from_slice(&0u32.to_le_bytes());
+        out.extend_from_slice(&0u32.to_le_bytes());
+
+        let inv_w = 1.0 / (width.saturating_sub(1).max(1) as f32);
+        let inv_h = 1.0 / (height.saturating_sub(1).max(1) as f32);
+        for y in (0..height).rev() {
+            let fy = y as f32 * inv_h;
+            for x in 0..width {
+                let fx = x as f32 * inv_w;
+                let (r, g, b) = pixel_fn(fx, fy);
+                out.push(b.clamp(0.0, 255.0) as u8);
+                out.push(g.clamp(0.0, 255.0) as u8);
+                out.push(r.clamp(0.0, 255.0) as u8);
+            }
+            let pad = row_bytes.saturating_sub(width * 3);
+            if pad > 0 {
+                out.resize(out.len() + pad, 0);
+            }
+        }
+        out
     }
 }

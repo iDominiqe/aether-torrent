@@ -71,6 +71,7 @@ pub fn start_server(
         .route("/api/torrent/{id}/files", post(update_torrent_files))
         .route("/api/torrent/pause-all", post(pause_all_torrents))
         .route("/api/torrent/resume-all", post(resume_all_torrents))
+        .route("/api/bandwidth/reset", post(reset_bandwidth))
         .route("/api/app/quit", post(quit_app))
         .route("/api/instance/activate", post(activate_instance))
         .route("/api/system/open-file", post(open_file))
@@ -117,6 +118,7 @@ async fn serve_js() -> impl IntoResponse {
 #[derive(Serialize)]
 struct AppMeta {
     version: &'static str,
+    arch: &'static str,
     repo_url: &'static str,
     engine: &'static str,
     ui_stack: &'static str,
@@ -146,6 +148,11 @@ async fn get_state(State(state): State<ServerState>) -> Json<StateResponse> {
         toasts,
         app: AppMeta {
             version: env!("CARGO_PKG_VERSION"),
+            arch: if cfg!(target_arch = "x86") {
+                "Windows x86 (32-bit)"
+            } else {
+                "Windows x64 (64-bit)"
+            },
             repo_url: "https://github.com/iDominiqe/aether-torrent",
             engine: "librqbit 9.1.0 (Rust / Tokio)",
             ui_stack: "WebView2 + Windows DWM Aether Engine",
@@ -323,6 +330,11 @@ async fn pause_all_torrents(State(state): State<ServerState>) -> (StatusCode, Js
 
 async fn resume_all_torrents(State(state): State<ServerState>) -> (StatusCode, Json<ActionResp>) {
     state.engine.send(EngineCommand::ResumeAll);
+    ActionResp::success()
+}
+
+async fn reset_bandwidth(State(state): State<ServerState>) -> (StatusCode, Json<ActionResp>) {
+    state.engine.send(EngineCommand::ResetBandwidthStats);
     ActionResp::success()
 }
 
@@ -509,12 +521,14 @@ async fn pick_folder(Json(req): Json<PickFolderReq>) -> Json<PickFolderResp> {
 #[derive(Deserialize)]
 struct ConfigPatchReq {
     download_dir: Option<PathBuf>,
+    language: Option<String>,
     theme: Option<String>,
     dark_mode: Option<bool>,
     glass_effect: Option<bool>,
     glass_opacity: Option<f32>,
     close_to_tray: Option<bool>,
     show_mini_widget: Option<bool>,
+    widget_style: Option<String>,
     speed_profile: Option<String>,
     custom_download_kbps: Option<u32>,
     custom_upload_kbps: Option<u32>,
@@ -561,6 +575,11 @@ async fn update_config(
         {
             guard.download_dir = dir;
         }
+        if let Some(lang) = patch.language
+            && matches!(lang.as_str(), "en" | "ru" | "fr")
+        {
+            guard.language = lang;
+        }
         if let Some(theme) = patch.theme {
             guard.theme = theme;
             guard.dark_mode = guard.is_dark_theme();
@@ -583,6 +602,11 @@ async fn update_config(
         }
         if let Some(v) = patch.show_mini_widget {
             guard.show_mini_widget = v;
+        }
+        if let Some(ws) = patch.widget_style
+            && matches!(ws.as_str(), "island" | "corner_card" | "cyber_bar" | "orb")
+        {
+            guard.widget_style = ws;
         }
         if let Some(v) = patch.speed_profile {
             guard.speed_profile = v;

@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![deny(clippy::unwrap_used, clippy::expect_used)]
 
+mod bandwidth;
 mod config;
 mod engine;
 mod error;
@@ -43,7 +44,7 @@ fn main() {
     {
         Ok(rt) => rt,
         Err(err) => {
-            eprintln!("Не удалось запустить Tokio runtime: {err}");
+            eprintln!("Failed to start Tokio runtime: {err}");
             return;
         }
     };
@@ -65,7 +66,7 @@ fn main() {
     let port = match server::start_server(&runtime, engine.clone(), Arc::clone(&config_arc), proxy) {
         Ok(p) => p,
         Err(err) => {
-            eprintln!("Не удалось запустить локальный интерфейс Aether: {err}");
+            eprintln!("Failed to start embedded Aether server: {err}");
             return;
         }
     };
@@ -73,13 +74,50 @@ fn main() {
     write_instance_port(port);
 
     if let Err(err) = window::run_gui(event_loop, port, engine.clone(), config_arc) {
-        eprintln!("Не удалось запустить окно Aether: {err}");
+        eprintln!("Failed to launch Aether GUI: {err}");
+        show_runtime_prereq_dialog(&err.to_string());
     }
 
     remove_instance_port();
     engine.shutdown();
     runtime.shutdown_timeout(Duration::from_secs(2));
 }
+
+#[cfg(target_os = "windows")]
+fn show_runtime_prereq_dialog(error_detail: &str) {
+    use std::ptr::null_mut;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        IDYES, MB_ICONWARNING, MB_YESNO, MessageBoxW,
+    };
+
+    let title: Vec<u16> = "Aether — Missing System Components"
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let msg_text = format!(
+        "Aether could not initialize its graphical interface.\n\n\
+         Required Windows components:\n\
+         • Microsoft Edge WebView2 Runtime\n\
+         • Microsoft Visual C++ 2015–2022 Redistributable\n\n\
+         Details: {error_detail}\n\n\
+         Open the official Microsoft WebView2 Runtime download page now?"
+    );
+    let body: Vec<u16> = msg_text.encode_utf16().chain(std::iter::once(0)).collect();
+
+    // SAFETY: Displays a standard native Win32 warning MessageBox on GUI init failure.
+    let res = unsafe { MessageBoxW(null_mut(), body.as_ptr(), title.as_ptr(), MB_ICONWARNING | MB_YESNO) };
+    if res == IDYES {
+        let _ = std::process::Command::new("rundll32.exe")
+            .args([
+                "url.dll,FileProtocolHandler",
+                "https://go.microsoft.com/fwlink/p/?LinkId=2124703",
+            ])
+            .spawn();
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn show_runtime_prereq_dialog(_error_detail: &str) {}
 
 fn try_activate_existing_instance(runtime: &tokio::runtime::Runtime, args: &[String]) -> bool {
     let Some(port_path) = instance_port_file() else {

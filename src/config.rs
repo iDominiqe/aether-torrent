@@ -11,12 +11,14 @@ use crate::error::AppError;
 #[serde(default)]
 pub struct AppConfig {
     pub download_dir: PathBuf,
+    pub language: String,
     pub theme: String,
     pub dark_mode: bool,
     pub glass_effect: bool,
     pub glass_opacity: f32,
     pub close_to_tray: bool,
     pub show_mini_widget: bool,
+    pub widget_style: String,
     pub speed_profile: String,
     pub custom_download_kbps: u32,
     pub custom_upload_kbps: u32,
@@ -43,12 +45,14 @@ impl Default for AppConfig {
     fn default() -> Self {
         Self {
             download_dir: default_download_dir(),
+            language: "en".to_string(),
             theme: "aether_dark".to_string(),
             dark_mode: true,
             glass_effect: true,
             glass_opacity: 0.82,
             close_to_tray: true,
             show_mini_widget: true,
+            widget_style: "island".to_string(),
             speed_profile: "unlimited".to_string(),
             custom_download_kbps: 0,
             custom_upload_kbps: 0,
@@ -110,22 +114,29 @@ impl AppConfig {
         }
     }
 
-    /// Loads configuration from disk, gracefully migrating from legacy Ferrite paths if present.
+    /// Loads configuration from disk, gracefully falling back to defaults if missing or invalid.
     pub fn load() -> Self {
-        let primary = config_file_path();
-        let path = match primary {
-            Some(ref p) if p.exists() => p.clone(),
-            _ => match legacy_config_file_path() {
-                Some(lp) if lp.exists() => lp,
-                _ => return Self::default(),
-            },
+        let Some(path) = config_file_path() else {
+            return Self::default();
         };
+        if !path.exists() {
+            return Self::default();
+        }
 
         match std::fs::read_to_string(&path) {
             Ok(raw) => match serde_json::from_str::<Self>(&raw) {
                 Ok(mut cfg) => {
                     if cfg.download_dir.as_os_str().is_empty() {
                         cfg.download_dir = default_download_dir();
+                    }
+                    if !matches!(cfg.language.as_str(), "en" | "ru" | "fr") {
+                        cfg.language = "en".to_string();
+                    }
+                    if !matches!(
+                        cfg.widget_style.as_str(),
+                        "island" | "corner_card" | "cyber_bar" | "orb"
+                    ) {
+                        cfg.widget_style = "island".to_string();
                     }
                     if cfg.theme.trim().is_empty() {
                         cfg.theme = if cfg.dark_mode {
@@ -154,16 +165,16 @@ impl AppConfig {
     /// Saves configuration to disk.
     pub fn save(&self) -> Result<(), AppError> {
         let path = config_file_path().ok_or_else(|| {
-            AppError::Config("Не удалось определить системную папку конфигурации".to_string())
+            AppError::Config("Could not resolve system configuration directory".to_string())
         })?;
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)
-                .map_err(|e| AppError::Config(format!("не удалось создать папку: {e}")))?;
+                .map_err(|e| AppError::Config(format!("failed to create directory: {e}")))?;
         }
         let json = serde_json::to_string_pretty(self)
-            .map_err(|e| AppError::Config(format!("не удалось сериализовать JSON: {e}")))?;
+            .map_err(|e| AppError::Config(format!("failed to serialize JSON: {e}")))?;
         std::fs::write(&path, json)
-            .map_err(|e| AppError::Config(format!("не удалось записать файл: {e}")))?;
+            .map_err(|e| AppError::Config(format!("failed to write config file: {e}")))?;
         Ok(())
     }
 }
@@ -184,17 +195,7 @@ pub fn default_download_dir() -> PathBuf {
 /// Resolves the directory used by `librqbit` for JSON session persistence and DHT state.
 pub fn session_persistence_dir() -> PathBuf {
     if let Some(dirs) = ProjectDirs::from("io", "aether", "AetherTorrent") {
-        let dir = dirs.data_local_dir().join("session");
-        if dir.exists() {
-            return dir;
-        }
-        if let Some(legacy) = ProjectDirs::from("io", "ferrite", "FerriteTorrent") {
-            let legacy_dir = legacy.data_local_dir().join("session");
-            if legacy_dir.exists() {
-                return legacy_dir;
-            }
-        }
-        return dir;
+        return dirs.data_local_dir().join("session");
     }
     PathBuf::from("aether-session")
 }
@@ -203,6 +204,12 @@ pub fn session_persistence_dir() -> PathBuf {
 pub fn geoip_cache_path() -> Option<PathBuf> {
     ProjectDirs::from("io", "aether", "AetherTorrent")
         .map(|dirs| dirs.data_local_dir().join("geoip_cache.json"))
+}
+
+/// Resolves the persistent bandwidth statistics ledger JSON path.
+pub fn bandwidth_stats_path() -> Option<PathBuf> {
+    ProjectDirs::from("io", "aether", "AetherTorrent")
+        .map(|dirs| dirs.data_local_dir().join("bandwidth_stats.json"))
 }
 
 /// Resolves the single-instance lock/port file path so `.torrent` / `magnet:` launches activate the running tray instance.
@@ -216,11 +223,6 @@ fn config_file_path() -> Option<PathBuf> {
         .map(|dirs| dirs.config_dir().join("config.json"))
 }
 
-fn legacy_config_file_path() -> Option<PathBuf> {
-    ProjectDirs::from("io", "ferrite", "FerriteTorrent")
-        .map(|dirs| dirs.config_dir().join("config.json"))
-}
-
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
@@ -230,11 +232,14 @@ mod tests {
     fn config_round_trip_json() {
         let cfg = AppConfig {
             download_dir: PathBuf::from(r"C:\Users\Tester\Downloads"),
+            language: "fr".to_string(),
             theme: "new_year".to_string(),
             dark_mode: true,
             glass_effect: true,
             glass_opacity: 0.75,
             close_to_tray: true,
+            show_mini_widget: true,
+            widget_style: "orb".to_string(),
             speed_profile: "gaming".to_string(),
             custom_download_kbps: 4096,
             custom_upload_kbps: 512,
@@ -265,6 +270,8 @@ mod tests {
         let raw = r#"{"dark_mode": false, "theme": "flat_light"}"#;
         let decoded: AppConfig = serde_json::from_str(raw).unwrap();
         assert!(!decoded.is_dark_theme());
+        assert_eq!(decoded.language, "en");
+        assert_eq!(decoded.widget_style, "island");
         assert_eq!(decoded.theme, "flat_light");
         assert!(decoded.glass_effect);
         assert!(decoded.close_to_tray);
