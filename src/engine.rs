@@ -1,6 +1,7 @@
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     net::{IpAddr, SocketAddr},
+    num::NonZeroU32,
     path::PathBuf,
     sync::{Arc, Mutex},
     time::{Duration, Instant},
@@ -10,7 +11,7 @@ use librqbit::{
     AddTorrent, AddTorrentOptions, AddTorrentResponse, ConnectionOptions, DhtSessionConfig,
     ListenerMode, ListenerOptions, PeerConnectionOptions, Session, SessionOptions,
     SessionPersistenceConfig, TorrentStatsState, api::TorrentIdOrHash,
-    http_api_types::PeerStatsFilter,
+    http_api_types::PeerStatsFilter, limits::LimitsConfig,
 };
 use tokio::sync::{mpsc, watch};
 use tracing::{error, info, warn};
@@ -58,6 +59,12 @@ pub enum EngineCommand {
         id: usize,
         included_indices: HashSet<usize>,
     },
+    SetSpeedLimits {
+        download_bps: Option<NonZeroU32>,
+        upload_bps: Option<NonZeroU32>,
+    },
+    PauseAll,
+    ResumeAll,
     Shutdown,
 }
 
@@ -229,6 +236,7 @@ async fn init_session(
         }
     }
 
+    let (init_dl_limit, init_ul_limit) = config.effective_limits_bps();
     let build_opts = |port: u16| SessionOptions {
         dht: if config.enable_dht {
             Some(DhtSessionConfig::default())
@@ -259,6 +267,10 @@ async fn init_session(
                 max_request_window: Some(256),
             }),
         }),
+        ratelimits: LimitsConfig {
+            download_bps: init_dl_limit,
+            upload_bps: init_ul_limit,
+        },
         concurrent_init_limit: Some(6),
         peer_limit: Some(config.max_peers_per_torrent.clamp(16, 512)),
         disable_local_service_discovery: !config.enable_lsd,
@@ -403,6 +415,27 @@ async fn handle_command(
                     toasts,
                 );
             }
+        }
+        EngineCommand::SetSpeedLimits {
+            download_bps,
+            upload_bps,
+        } => {
+            session.ratelimits.set_download_bps(download_bps);
+            session.ratelimits.set_upload_bps(upload_bps);
+        }
+        EngineCommand::PauseAll => {
+            let handles: Vec<_> = session.with_torrents(|iter| iter.map(|(_, h)| h.clone()).collect());
+            for h in handles {
+                let _ = session.pause(&h).await;
+            }
+            queue_toast(toasts, "Все загрузки приостановлены".to_string(), false);
+        }
+        EngineCommand::ResumeAll => {
+            let handles: Vec<_> = session.with_torrents(|iter| iter.map(|(_, h)| h.clone()).collect());
+            for h in handles {
+                let _ = session.unpause(&h).await;
+            }
+            queue_toast(toasts, "Все загрузки возобновлены".to_string(), false);
         }
         EngineCommand::Shutdown => {}
     }
@@ -823,6 +856,16 @@ fn build_snapshot(
         torrents,
         total_download_bps,
         total_upload_bps,
+        download_limit_bps: session
+            .ratelimits
+            .get_download_bps()
+            .map(|v| u64::from(v.get()))
+            .unwrap_or(0),
+        upload_limit_bps: session
+            .ratelimits
+            .get_upload_bps()
+            .map(|v| u64::from(v.get()))
+            .unwrap_or(0),
         dht_enabled: config.enable_dht,
         utp_enabled: config.enable_utp,
         lsd_enabled: config.enable_lsd,

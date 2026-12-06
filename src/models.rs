@@ -149,6 +149,8 @@ pub struct EngineSnapshot {
     pub torrents: Vec<TorrentItemView>,
     pub total_download_bps: u64,
     pub total_upload_bps: u64,
+    pub download_limit_bps: u64,
+    pub upload_limit_bps: u64,
     pub dht_enabled: bool,
     pub utp_enabled: bool,
     pub lsd_enabled: bool,

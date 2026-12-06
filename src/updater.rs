@@ -3,9 +3,9 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 const GITHUB_RELEASES_LATEST_URL: &str =
-    "https://api.github.com/repos/iDominiqe/ferrite-torrent/releases/latest";
+    "https://api.github.com/repos/iDominiqe/aether-torrent/releases/latest";
 
-/// Result of checking GitHub Releases for a newer Ferrite Torrent version.
+/// Result of checking GitHub Releases for a newer Aether version.
 #[derive(Debug, Clone, Serialize)]
 pub struct UpdateCheckResult {
     pub current_version: String,
@@ -37,11 +37,11 @@ struct GitHubAsset {
 /// Checks GitHub Releases API asynchronously without ever panicking.
 pub async fn check_for_updates() -> UpdateCheckResult {
     let current = env!("CARGO_PKG_VERSION").to_string();
-    let fallback_url = "https://github.com/iDominiqe/ferrite-torrent/releases".to_string();
+    let fallback_url = "https://github.com/iDominiqe/aether-torrent/releases".to_string();
 
     let client = match reqwest::Client::builder()
         .timeout(Duration::from_secs(6))
-        .user_agent(format!("FerriteTorrent/{current}"))
+        .user_agent(format!("AetherTorrent/{current}"))
         .build()
     {
         Ok(c) => c,

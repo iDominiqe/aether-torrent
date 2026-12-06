@@ -1,10 +1,10 @@
 [package]
-name = "ferrite-torrent"
-version = "1.1.0"
+name = "aether-torrent"
+version = "2.0.0"
 edition = "2024"
 authors = ["iDominiqe"]
 license = "MIT"
-description = "Fast, glassmorphic native BitTorrent client for Windows built with Rust, librqbit, and WebView2"
+description = "Aether — cosmic glassmorphic & flat native BitTorrent client for Windows built with Rust, librqbit, and WebView2"
 
 [dependencies]
 librqbit = { version = "9.1.0", default-features = false, features = ["default-tls", "http-api-client"] }
@@ -27,7 +27,14 @@ window-vibrancy = "0.8"
 raw-window-handle = "0.6"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Dwm",
+  "Win32_System_LibraryLoader",
+  "Win32_UI_Controls",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
 
 [profile.release]
 opt-level = 3

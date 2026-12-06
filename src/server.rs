@@ -68,6 +68,10 @@ pub fn start_server(
         .route("/api/torrent/{id}/resume", post(resume_torrent))
         .route("/api/torrent/{id}/delete", post(delete_torrent))
         .route("/api/torrent/{id}/files", post(update_torrent_files))
+        .route("/api/torrent/pause-all", post(pause_all_torrents))
+        .route("/api/torrent/resume-all", post(resume_all_torrents))
+        .route("/api/app/quit", post(quit_app))
+        .route("/api/instance/activate", post(activate_instance))
         .route("/api/system/open-file", post(open_file))
         .route("/api/system/reveal", post(reveal_file))
         .route("/api/system/open-folder", post(open_folder))
@@ -137,9 +141,9 @@ async fn get_state(State(state): State<ServerState>) -> Json<StateResponse> {
         toasts,
         app: AppMeta {
             version: env!("CARGO_PKG_VERSION"),
-            repo_url: "https://github.com/iDominiqe/ferrite-torrent",
+            repo_url: "https://github.com/iDominiqe/aether-torrent",
             engine: "librqbit 9.1.0 (Rust / Tokio)",
-            ui_stack: "WebView2 + Windows DWM Mica / Acrylic",
+            ui_stack: "WebView2 + Windows DWM Aether Engine",
             protocols: [
                 "uTP (BEP-29)",
                 "TCP Dual-Stack",
@@ -307,6 +311,55 @@ async fn resume_torrent(
     ActionResp::success()
 }
 
+async fn pause_all_torrents(State(state): State<ServerState>) -> (StatusCode, Json<ActionResp>) {
+    state.engine.send(EngineCommand::PauseAll);
+    ActionResp::success()
+}
+
+async fn resume_all_torrents(State(state): State<ServerState>) -> (StatusCode, Json<ActionResp>) {
+    state.engine.send(EngineCommand::ResumeAll);
+    ActionResp::success()
+}
+
+async fn quit_app(State(state): State<ServerState>) -> (StatusCode, Json<ActionResp>) {
+    let _ = state.proxy.send_event(UserEvent::QuitApp);
+    ActionResp::success()
+}
+
+#[derive(Deserialize)]
+struct ActivateInstanceReq {
+    #[serde(default)]
+    args: Vec<String>,
+}
+
+async fn activate_instance(
+    State(state): State<ServerState>,
+    Json(req): Json<ActivateInstanceReq>,
+) -> (StatusCode, Json<ActionResp>) {
+    for raw in req.args {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let path = PathBuf::from(trimmed);
+        if path.exists() && path.is_file() {
+            state.engine.send(EngineCommand::AddTorrentFile {
+                path,
+                output_folder: None,
+                start_paused: false,
+            });
+        } else if let Ok(url) = validate_magnet_or_url(trimmed) {
+            state.engine.send(EngineCommand::AddMagnetOrUrl {
+                url,
+                output_folder: None,
+                start_paused: false,
+            });
+        }
+    }
+    let _ = state.proxy.send_event(UserEvent::ShowWindow);
+    ActionResp::success()
+}
+
 #[derive(Deserialize)]
 struct DeleteReq {
     #[serde(default)]
@@ -451,9 +504,23 @@ async fn pick_folder(Json(req): Json<PickFolderReq>) -> Json<PickFolderResp> {
 #[derive(Deserialize)]
 struct ConfigPatchReq {
     download_dir: Option<PathBuf>,
+    theme: Option<String>,
     dark_mode: Option<bool>,
     glass_effect: Option<bool>,
     glass_opacity: Option<f32>,
+    close_to_tray: Option<bool>,
+    speed_profile: Option<String>,
+    custom_download_kbps: Option<u32>,
+    custom_upload_kbps: Option<u32>,
+    gaming_download_kbps: Option<u32>,
+    gaming_upload_kbps: Option<u32>,
+    chart_style: Option<String>,
+    progress_palette: Option<String>,
+    custom_dl_start: Option<String>,
+    custom_dl_mid: Option<String>,
+    custom_dl_end: Option<String>,
+    custom_seed_start: Option<String>,
+    custom_seed_end: Option<String>,
     enable_dht: Option<bool>,
     enable_upnp: Option<bool>,
     enable_utp: Option<bool>,
@@ -475,6 +542,12 @@ async fn update_config(
     State(state): State<ServerState>,
     Json(patch): Json<ConfigPatchReq>,
 ) -> (StatusCode, Json<ConfigUpdateResp>) {
+    let speed_changed = patch.speed_profile.is_some()
+        || patch.custom_download_kbps.is_some()
+        || patch.custom_upload_kbps.is_some()
+        || patch.gaming_download_kbps.is_some()
+        || patch.gaming_upload_kbps.is_some();
+
     let updated = {
         let mut guard = state.config.write().unwrap_or_else(|e| e.into_inner());
         if let Some(dir) = patch.download_dir
@@ -482,14 +555,61 @@ async fn update_config(
         {
             guard.download_dir = dir;
         }
-        if let Some(v) = patch.dark_mode {
+        if let Some(theme) = patch.theme {
+            guard.theme = theme;
+            guard.dark_mode = guard.is_dark_theme();
+        } else if let Some(v) = patch.dark_mode {
             guard.dark_mode = v;
+            guard.theme = if v {
+                "aether_dark".to_string()
+            } else {
+                "flat_light".to_string()
+            };
         }
         if let Some(v) = patch.glass_effect {
             guard.glass_effect = v;
         }
         if let Some(v) = patch.glass_opacity {
-            guard.glass_opacity = v.clamp(0.50, 0.98);
+            guard.glass_opacity = v.clamp(0.45, 0.98);
+        }
+        if let Some(v) = patch.close_to_tray {
+            guard.close_to_tray = v;
+        }
+        if let Some(v) = patch.speed_profile {
+            guard.speed_profile = v;
+        }
+        if let Some(v) = patch.custom_download_kbps {
+            guard.custom_download_kbps = v;
+        }
+        if let Some(v) = patch.custom_upload_kbps {
+            guard.custom_upload_kbps = v;
+        }
+        if let Some(v) = patch.gaming_download_kbps {
+            guard.gaming_download_kbps = v;
+        }
+        if let Some(v) = patch.gaming_upload_kbps {
+            guard.gaming_upload_kbps = v;
+        }
+        if let Some(v) = patch.chart_style {
+            guard.chart_style = v;
+        }
+        if let Some(v) = patch.progress_palette {
+            guard.progress_palette = v;
+        }
+        if let Some(v) = patch.custom_dl_start {
+            guard.custom_dl_start = v;
+        }
+        if let Some(v) = patch.custom_dl_mid {
+            guard.custom_dl_mid = v;
+        }
+        if let Some(v) = patch.custom_dl_end {
+            guard.custom_dl_end = v;
+        }
+        if let Some(v) = patch.custom_seed_start {
+            guard.custom_seed_start = v;
+        }
+        if let Some(v) = patch.custom_seed_end {
+            guard.custom_seed_end = v;
         }
         if let Some(v) = patch.enable_dht {
             guard.enable_dht = v;
@@ -529,7 +649,15 @@ async fn update_config(
         );
     }
 
-    let _ = state.proxy.send_event(UserEvent::ApplyGlass);
+    if speed_changed {
+        let (download_bps, upload_bps) = updated.effective_limits_bps();
+        state.engine.send(EngineCommand::SetSpeedLimits {
+            download_bps,
+            upload_bps,
+        });
+    }
+
+    let _ = state.proxy.send_event(UserEvent::ApplyThemeAndGlass);
     (
         StatusCode::OK,
         Json(ConfigUpdateResp {

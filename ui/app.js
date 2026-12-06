@@ -1,10 +1,24 @@
 (() => {
   const CHART_COLORS = [
-    "#5ac8fa", "#4ade80", "#a78bfa", "#f472b6",
+    "#38bdf8", "#34d399", "#a78bfa", "#f472b6",
     "#fbbf24", "#60a5fa", "#fb923c", "#2dd4bf"
   ];
   const SPEED_WINDOW_MS = 18000;
   const ENGINE_SAMPLE_MS = 100;
+
+  const PALETTE_PRESETS = {
+    cosmic: { dl: ["#a855f7", "#3b82f6", "#22d3ee"], seed: ["#10b981", "#34d399"] },
+    warm:   { dl: ["#fb7185", "#a855f7", "#38bdf8"], seed: ["#f59e0b", "#fb7185"] },
+    cool:   { dl: ["#3b82f6", "#22d3ee", "#34d399"], seed: ["#2dd4bf", "#38bdf8"] },
+    festive:{ dl: ["#ef4444", "#f59e0b", "#10b981"], seed: ["#fbbf24", "#34d399"] },
+  };
+
+  const BRAND_SVGS = {
+    new_year: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5V21.5M3.8 7.2L20.2 16.8M20.2 7.2L3.8 16.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>`,
+    flat_nord: `<svg viewBox="0 0 24 24" fill="none"><polygon points="12,3 21,12 12,21 3,12" stroke="currentColor" stroke-width="1.7" fill="none"/><polygon points="12,8 16,12 12,16 8,12" fill="currentColor"/></svg>`,
+    flat_solaris: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/></svg>`,
+    default: `<svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(-28 12 12)" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="7.2" ry="4.5" transform="rotate(34 12 12)" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.3"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>`,
+  };
 
   const state = {
     snapshot: null,
@@ -21,6 +35,7 @@
     sankeyHitboxes: [],
     sankeyHoverIdx: -1,
     latestUpdateUrl: null,
+    snowParticles: [],
   };
 
   const smooth = {
@@ -35,15 +50,15 @@
     timelineScopeKey: "",
     lastSamplePush: 0,
     lastFrameMs: performance.now(),
-    torrents: new Map(), // id -> { pct, downBps, upBps }
-    peers: new Map(),    // addr -> { downBps }
-    sankey: new Map(),   // key -> { share, speed }
+    torrents: new Map(),
+    peers: new Map(),
+    sankey: new Map(),
   };
 
   const domCache = {
-    torrents: new Map(), // id -> refs
-    peers: new Map(),    // addr -> refs
-    files: new Map(),    // `${tid}:${idx}` -> refs
+    torrents: new Map(),
+    peers: new Map(),
+    files: new Map(),
     infoBuilt: false,
     infoRefs: null,
   };
@@ -89,34 +104,99 @@
     return next;
   }
 
-  const colorParseCache = new Map();
-  function colorWithAlpha(colorStr, alpha) {
-    const raw = String(colorStr || "#5ac8fa").trim();
-    let rgb = colorParseCache.get(raw);
-    if (!rgb) {
-      if (raw.startsWith("#")) {
-        let hex = raw.slice(1);
-        if (hex.length === 3) {
-          hex = hex.split("").map((c) => c + c).join("");
-        }
-        if (hex.length >= 6) {
-          const r = parseInt(hex.slice(0, 2), 16);
-          const g = parseInt(hex.slice(2, 4), 16);
-          const b = parseInt(hex.slice(4, 6), 16);
-          if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
-            rgb = `${r}, ${g}, ${b}`;
-          }
-        }
-      } else {
-        const m = raw.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i);
-        if (m) {
-          rgb = `${m[1]}, ${m[2]}, ${m[3]}`;
+  const rgbCache = new Map();
+  function parseRgbTuple(colorStr) {
+    const raw = String(colorStr || "#38bdf8").trim();
+    const cached = rgbCache.get(raw);
+    if (cached) return cached;
+
+    let res = [56, 189, 248];
+    if (raw.startsWith("#")) {
+      let hex = raw.slice(1);
+      if (hex.length === 3) hex = hex.split("").map((c) => c + c).join("");
+      if (hex.length >= 6) {
+        const r = parseInt(hex.slice(0, 2), 16);
+        const g = parseInt(hex.slice(2, 4), 16);
+        const b = parseInt(hex.slice(4, 6), 16);
+        if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
+          res = [r, g, b];
         }
       }
-      if (!rgb) rgb = "90, 200, 250";
-      colorParseCache.set(raw, rgb);
+    } else {
+      const m = raw.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i);
+      if (m) res = [Number(m[1]), Number(m[2]), Number(m[3])];
     }
-    return `rgba(${rgb}, ${Math.max(0, Math.min(1, alpha)).toFixed(3)})`;
+    rgbCache.set(raw, res);
+    return res;
+  }
+
+  function colorWithAlpha(colorStr, alpha) {
+    const [r, g, b] = parseRgbTuple(colorStr);
+    return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha)).toFixed(3)})`;
+  }
+
+  function lerpHexColor(cA, cB, t) {
+    const a = parseRgbTuple(cA);
+    const b = parseRgbTuple(cB);
+    const u = Math.max(0, Math.min(1, t));
+    const r = Math.round(a[0] + (b[0] - a[0]) * u);
+    const g = Math.round(a[1] + (b[1] - a[1]) * u);
+    const bl = Math.round(a[2] + (b[2] - a[2]) * u);
+    return `rgb(${r}, ${g}, ${bl})`;
+  }
+
+  function getActivePalette(cfg = state.config) {
+    const key = cfg?.progress_palette || "cosmic";
+    if (key === "custom" && cfg) {
+      return {
+        dl: [cfg.custom_dl_start || "#a855f7", cfg.custom_dl_mid || "#3b82f6", cfg.custom_dl_end || "#22d3ee"],
+        seed: [cfg.custom_seed_start || "#10b981", cfg.custom_seed_end || "#34d399"],
+      };
+    }
+    return PALETTE_PRESETS[key] || PALETTE_PRESETS.cosmic;
+  }
+
+  function computeProgressVisual(pct, status) {
+    const pal = getActivePalette();
+    if (status === "paused") {
+      return {
+        bg: "var(--text-secondary)",
+        glow: "var(--text-secondary)",
+      };
+    }
+    if (status === "initializing") {
+      return {
+        bg: "var(--warning)",
+        glow: "var(--warning)",
+      };
+    }
+    if (status === "error") {
+      return {
+        bg: "var(--danger)",
+        glow: "var(--danger)",
+      };
+    }
+    if (status === "seeding" || pct >= 99.95) {
+      const [s0, s1] = pal.seed;
+      return {
+        bg: `linear-gradient(90deg, ${s0}, ${s1})`,
+        glow: s1,
+      };
+    }
+    const [c0, c1, c2] = pal.dl;
+    const f = Math.max(0, Math.min(1, pct / 100));
+    if (f <= 0.5) {
+      const tip = lerpHexColor(c0, c1, f * 2);
+      return {
+        bg: `linear-gradient(90deg, ${c0}, ${tip})`,
+        glow: tip,
+      };
+    }
+    const tip = lerpHexColor(c1, c2, (f - 0.5) * 2);
+    return {
+      bg: `linear-gradient(90deg, ${c0}, ${c1}, ${tip})`,
+      glow: tip,
+    };
   }
 
   function fmtBytes(bytes) {
@@ -134,6 +214,16 @@
 
   function fmtSpeed(bps) {
     return `${fmtBytes(bps)}/с`;
+  }
+
+  function formatLimitSummary(snap) {
+    if (!snap) return "Без лимита";
+    const dl = snap.download_limit_bps || 0;
+    const ul = snap.upload_limit_bps || 0;
+    if (dl === 0 && ul === 0) return "Без лимита";
+    const dlStr = dl > 0 ? `↓${fmtSpeed(dl)}` : "↓∞";
+    const ulStr = ul > 0 ? `↑${fmtSpeed(ul)}` : "↑∞";
+    return `${dlStr} ${ulStr}`;
   }
 
   function escHtml(str) {
@@ -166,16 +256,14 @@
     document.body.classList.toggle("is-maximized", max);
     document.getElementById("appShell").classList.toggle("is-maximized", max);
     const maxBtn = document.getElementById("btnWinMax");
-    if (maxBtn) {
-      maxBtn.title = max ? "Восстановить" : "Развернуть";
-    }
+    if (maxBtn) maxBtn.title = max ? "Восстановить" : "Развернуть";
   };
 
-  // Native window drag across entire titlebar (excluding interactive controls)
+  // Native window drag across entire titlebar
   const titlebar = document.getElementById("titlebar");
   titlebar.addEventListener("mousedown", (e) => {
     if (e.button !== 0) return;
-    if (e.target.closest("button, input, a, label, .no-drag")) return;
+    if (e.target.closest("button, input, select, a, label, .no-drag")) return;
     e.preventDefault();
     if (e.detail === 2) {
       postIpc("toggle_maximize");
@@ -196,6 +284,7 @@
   document.getElementById("btnWinMin").addEventListener("click", () => postIpc("minimize"));
   document.getElementById("btnWinMax").addEventListener("click", () => postIpc("toggle_maximize"));
   document.getElementById("btnWinClose").addEventListener("click", () => postIpc("close"));
+  document.getElementById("btnQuitApp").addEventListener("click", () => postIpc("quit"));
 
   // Topbar & Empty state actions
   document.getElementById("btnAddFile").addEventListener("click", () => api("/api/torrent/pick-file", "POST"));
@@ -296,23 +385,55 @@
     }
   });
 
-  // Theme & Glass live controls
+  // Theme, Glass & Visualizer Sync
   function applyCssTheme(cfg) {
     if (!cfg) return;
-    document.documentElement.dataset.theme = cfg.dark_mode ? "dark" : "light";
-    const alpha = cfg.glass_effect ? cfg.glass_opacity : 1.0;
-    const sideAlpha = cfg.glass_effect ? Math.max(0.45, cfg.glass_opacity - 0.05) : 1.0;
+    const theme = cfg.theme || "aether_dark";
+    document.documentElement.dataset.theme = theme;
+    const alpha = cfg.glass_effect ? (cfg.glass_opacity || 0.82) : 1.0;
+    const sideAlpha = cfg.glass_effect ? Math.max(0.42, (cfg.glass_opacity || 0.82) - 0.05) : 1.0;
     document.documentElement.style.setProperty("--glass-alpha", alpha.toFixed(2));
     document.documentElement.style.setProperty("--glass-side", sideAlpha.toFixed(2));
-    document.getElementById("toggleDark").checked = !!cfg.dark_mode;
+
     document.getElementById("toggleGlass").checked = !!cfg.glass_effect;
     document.getElementById("sliderOpacity").value = Math.round((cfg.glass_opacity || 0.82) * 100);
     document.getElementById("opacityRow").classList.toggle("hidden", !cfg.glass_effect);
+    document.getElementById("sidebarThemeSelect").value = theme;
+
+    const emblem = document.getElementById("brandEmblem");
+    emblem.innerHTML = BRAND_SVGS[theme] || BRAND_SVGS.default;
+
+    // Ambient snowfall on New Year theme
+    const amb = document.getElementById("ambientCanvas");
+    amb.classList.toggle("hidden", theme !== "new_year");
+    if (theme === "new_year" && state.snowParticles.length === 0) {
+      state.snowParticles = Array.from({ length: 42 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1.0 + Math.random() * 2.0,
+        v: 0.025 + Math.random() * 0.045,
+        drift: (Math.random() - 0.5) * 0.02,
+        a: 0.25 + Math.random() * 0.5,
+      }));
+    }
+
+    // Gaming pill state
+    const isGaming = cfg.speed_profile === "gaming";
+    document.getElementById("btnGamingMode").classList.toggle("active", isGaming);
+
+    // Sync visualizer pills
+    const viz = cfg.chart_style || "strings";
+    document.querySelectorAll(".viz-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.viz === viz);
+    });
   }
 
-  document.getElementById("toggleDark").addEventListener("change", async (e) => {
-    const res = await api("/api/config", "POST", { dark_mode: e.target.checked });
-    if (res.ok) { state.config = res.config; applyCssTheme(state.config); }
+  document.getElementById("sidebarThemeSelect").addEventListener("change", async (e) => {
+    const res = await api("/api/config", "POST", { theme: e.target.value });
+    if (res.ok) {
+      state.config = res.config;
+      applyCssTheme(state.config);
+    }
   });
 
   document.getElementById("toggleGlass").addEventListener("change", async (e) => {
@@ -323,36 +444,113 @@
   document.getElementById("sliderOpacity").addEventListener("input", (e) => {
     const val = Number(e.target.value) / 100;
     document.documentElement.style.setProperty("--glass-alpha", val.toFixed(2));
-    document.documentElement.style.setProperty("--glass-side", Math.max(0.45, val - 0.05).toFixed(2));
+    document.documentElement.style.setProperty("--glass-side", Math.max(0.42, val - 0.05).toFixed(2));
   });
   document.getElementById("sliderOpacity").addEventListener("change", async (e) => {
     const res = await api("/api/config", "POST", { glass_opacity: Number(e.target.value) / 100 });
     if (res.ok) { state.config = res.config; applyCssTheme(state.config); }
   });
 
-  // Settings Modal
-  document.getElementById("btnOpenSettings").addEventListener("click", () => {
+  // 1-click Gaming Mode toggle in Titlebar
+  document.getElementById("btnGamingMode").addEventListener("click", async () => {
+    if (!state.config) return;
+    const nextProfile = state.config.speed_profile === "gaming" ? "unlimited" : "gaming";
+    const res = await api("/api/config", "POST", { speed_profile: nextProfile });
+    if (res.ok) {
+      state.config = res.config;
+      applyCssTheme(state.config);
+      showToast(
+        nextProfile === "gaming"
+          ? `Игровой режим включён (↓ ${state.config.gaming_download_kbps} КБ/с · ↑ ${state.config.gaming_upload_kbps} КБ/с)`
+          : "Игровой режим выключен — сняты лимиты скорости"
+      );
+      refreshState();
+    }
+  });
+
+  // Visualizer switcher pills
+  document.querySelectorAll(".viz-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const viz = btn.dataset.viz;
+      if (!state.config) return;
+      state.config.chart_style = viz;
+      applyCssTheme(state.config);
+      const res = await api("/api/config", "POST", { chart_style: viz });
+      if (res.ok) state.config = res.config;
+    });
+  });
+
+  // Settings Modal helpers & live preview
+  function updateSettingsPalettePreview() {
+    const key = document.getElementById("setProgressPalette").value;
+    document.getElementById("customPaletteRow").classList.toggle("hidden", key !== "custom");
+    const pal = key === "custom"
+      ? {
+          dl: [
+            document.getElementById("setColDlStart").value,
+            document.getElementById("setColDlMid").value,
+            document.getElementById("setColDlEnd").value,
+          ],
+          seed: [
+            document.getElementById("setColSeedStart").value,
+            document.getElementById("setColSeedEnd").value,
+          ],
+        }
+      : (PALETTE_PRESETS[key] || PALETTE_PRESETS.cosmic);
+    document.getElementById("previewDlBar").style.background = `linear-gradient(90deg, ${pal.dl[0]}, ${pal.dl[1]}, ${pal.dl[2]})`;
+    document.getElementById("previewSeedBar").style.background = `linear-gradient(90deg, ${pal.seed[0]}, ${pal.seed[1]})`;
+  }
+
+  function openSettingsModal(scrollToSpeed = false) {
     const cfg = state.config;
     if (!cfg) return;
     document.getElementById("setDownloadDir").value = cfg.download_dir;
-    document.getElementById("setDarkMode").checked = cfg.dark_mode;
-    document.getElementById("setGlassEffect").checked = cfg.glass_effect;
-    const pct = Math.round(cfg.glass_opacity * 100);
+    document.getElementById("setTheme").value = cfg.theme || "aether_dark";
+    document.getElementById("setGlassEffect").checked = !!cfg.glass_effect;
+    const pct = Math.round((cfg.glass_opacity || 0.82) * 100);
     document.getElementById("setOpacity").value = pct;
     document.getElementById("setOpacityVal").textContent = `${pct}%`;
-    document.getElementById("setConfirmDelete").checked = cfg.confirm_delete;
-    document.getElementById("setUtp").checked = cfg.enable_utp;
-    document.getElementById("setDht").checked = cfg.enable_dht;
-    document.getElementById("setLsd").checked = cfg.enable_lsd;
-    document.getElementById("setUpnp").checked = cfg.enable_upnp;
-    document.getElementById("setExtraTrackers").checked = cfg.enable_extra_trackers;
+    document.getElementById("setCloseToTray").checked = !!cfg.close_to_tray;
+    document.getElementById("setConfirmDelete").checked = !!cfg.confirm_delete;
+
+    document.getElementById("setChartStyle").value = cfg.chart_style || "strings";
+    document.getElementById("setProgressPalette").value = cfg.progress_palette || "cosmic";
+    document.getElementById("setColDlStart").value = cfg.custom_dl_start || "#a855f7";
+    document.getElementById("setColDlMid").value = cfg.custom_dl_mid || "#3b82f6";
+    document.getElementById("setColDlEnd").value = cfg.custom_dl_end || "#22d3ee";
+    document.getElementById("setColSeedStart").value = cfg.custom_seed_start || "#10b981";
+    document.getElementById("setColSeedEnd").value = cfg.custom_seed_end || "#34d399";
+    updateSettingsPalettePreview();
+
+    document.getElementById("setSpeedProfile").value = cfg.speed_profile || "unlimited";
+    document.getElementById("setGamingDlKbps").value = cfg.gaming_download_kbps ?? 2048;
+    document.getElementById("setGamingUlKbps").value = cfg.gaming_upload_kbps ?? 256;
+    document.getElementById("setCustomDlKbps").value = cfg.custom_download_kbps ?? 0;
+    document.getElementById("setCustomUlKbps").value = cfg.custom_upload_kbps ?? 0;
+
+    document.getElementById("setUtp").checked = !!cfg.enable_utp;
+    document.getElementById("setDht").checked = !!cfg.enable_dht;
+    document.getElementById("setLsd").checked = !!cfg.enable_lsd;
+    document.getElementById("setUpnp").checked = !!cfg.enable_upnp;
+    document.getElementById("setExtraTrackers").checked = !!cfg.enable_extra_trackers;
     document.getElementById("setMaxPeers").value = cfg.max_peers_per_torrent;
     document.getElementById("setPort").value = cfg.listen_port || "";
+
     document.getElementById("modalSettings").classList.remove("hidden");
-  });
+    if (scrollToSpeed) {
+      setTimeout(() => document.getElementById("speedLimitSection").scrollIntoView({ behavior: "smooth" }), 30);
+    }
+  }
+
+  document.getElementById("btnOpenSettings").addEventListener("click", () => openSettingsModal(false));
+  document.getElementById("headerSpeedBadge").addEventListener("click", () => openSettingsModal(true));
 
   document.getElementById("setOpacity").addEventListener("input", (e) => {
     document.getElementById("setOpacityVal").textContent = `${e.target.value}%`;
+  });
+  ["setProgressPalette", "setColDlStart", "setColDlMid", "setColDlEnd", "setColSeedStart", "setColSeedEnd"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", updateSettingsPalettePreview);
+    document.getElementById(id).addEventListener("change", updateSettingsPalettePreview);
   });
 
   document.getElementById("btnSetPickDir").addEventListener("click", async () => {
@@ -369,10 +567,23 @@
 
     const payload = {
       download_dir: document.getElementById("setDownloadDir").value,
-      dark_mode: document.getElementById("setDarkMode").checked,
+      theme: document.getElementById("setTheme").value,
       glass_effect: document.getElementById("setGlassEffect").checked,
       glass_opacity: Number(document.getElementById("setOpacity").value) / 100,
+      close_to_tray: document.getElementById("setCloseToTray").checked,
       confirm_delete: document.getElementById("setConfirmDelete").checked,
+      chart_style: document.getElementById("setChartStyle").value,
+      progress_palette: document.getElementById("setProgressPalette").value,
+      custom_dl_start: document.getElementById("setColDlStart").value,
+      custom_dl_mid: document.getElementById("setColDlMid").value,
+      custom_dl_end: document.getElementById("setColDlEnd").value,
+      custom_seed_start: document.getElementById("setColSeedStart").value,
+      custom_seed_end: document.getElementById("setColSeedEnd").value,
+      speed_profile: document.getElementById("setSpeedProfile").value,
+      gaming_download_kbps: Math.max(0, Number(document.getElementById("setGamingDlKbps").value) || 0),
+      gaming_upload_kbps: Math.max(0, Number(document.getElementById("setGamingUlKbps").value) || 0),
+      custom_download_kbps: Math.max(0, Number(document.getElementById("setCustomDlKbps").value) || 0),
+      custom_upload_kbps: Math.max(0, Number(document.getElementById("setCustomUlKbps").value) || 0),
       enable_utp: document.getElementById("setUtp").checked,
       enable_dht: document.getElementById("setDht").checked,
       enable_lsd: document.getElementById("setLsd").checked,
@@ -387,7 +598,8 @@
       state.config = res.config;
       applyCssTheme(state.config);
       document.getElementById("modalSettings").classList.add("hidden");
-      showToast("Настройки сохранены");
+      showToast("Настройки сохранены и применены");
+      refreshState();
     } else {
       showToast(res.message || "Ошибка сохранения настроек", true);
     }
@@ -411,7 +623,7 @@
 
   document.getElementById("btnOpenGitHub").addEventListener("click", () => {
     api("/api/system/open-url", "POST", {
-      url: state.appMeta?.repo_url || "https://github.com/iDominiqe/ferrite-torrent"
+      url: state.appMeta?.repo_url || "https://github.com/iDominiqe/aether-torrent"
     });
   });
 
@@ -652,8 +864,8 @@
     return state.snapshot.torrents.find((t) => t.id === id) || null;
   }
 
-  function getStatusVisual(t) {
-    if (t.status === "seeding") return { glyph: "↑", color: "var(--success)" };
+  function getStatusGlyph(t) {
+    if (t.status === "seeding") return { glyph: "↑", color: getActivePalette().seed[1] };
     if (t.status === "paused") return { glyph: "⏸", color: "var(--text-secondary)" };
     if (t.status === "initializing") return { glyph: "◌", color: "var(--warning)" };
     if (t.status === "error") return { glyph: "!", color: "var(--danger)" };
@@ -696,7 +908,7 @@
     }
   }
 
-  // Delegated listeners for Torrent List (zero loss across live updates)
+  // Delegated listeners for Torrent List
   const listEl = document.getElementById("torrentList");
   listEl.addEventListener("click", (e) => {
     const row = e.target.closest(".torrent-row");
@@ -949,7 +1161,7 @@
       Array.from(listEl.children).forEach((el) => el.remove());
       setText(
         document.getElementById("emptyTitle"),
-        snap.ready ? "Нет активных загрузок" : "Запуск BitTorrent-сессии..."
+        snap.ready ? "Эфир чист — нет загрузок" : "Запуск BitTorrent-сессии..."
       );
       emptyEl.classList.remove("hidden");
       return;
@@ -971,13 +1183,12 @@
       const targetClass = `torrent-row${isSelected ? " selected" : ""}${isPaused ? " paused" : ""}`;
       if (refs.row.className !== targetClass) refs.row.className = targetClass;
 
-      const vis = getStatusVisual(t);
+      const vis = getStatusGlyph(t);
       setText(refs.glyph, vis.glyph);
       refs.glyph.style.color = vis.color;
       setText(refs.title, t.name);
       refs.cellName.title = t.name;
 
-      refs.fill.style.background = vis.color;
       const sizeStr = t.total_bytes > 0 ? fmtBytes(t.total_bytes) : "—";
       const etaStr = t.error_message ? "Ошибка" : t.eta_label;
       setText(refs.sizeCell, sizeStr);
@@ -1169,7 +1380,8 @@
       refs.nameEl.title = f.name;
       setText(refs.sizeEl, fmtBytes(f.length));
       setStyleWidth(refs.fill, pct);
-      refs.fill.style.background = pct >= 99.9 ? "var(--success)" : "var(--accent)";
+      const pvis = computeProgressVisual(pct, pct >= 99.95 ? "seeding" : "downloading");
+      if (refs.fill.style.background !== pvis.bg) refs.fill.style.background = pvis.bg;
       setText(refs.pctEl, `${pct.toFixed(0)}%`);
 
       const targetChild = filesListEl.children[idx];
@@ -1266,12 +1478,10 @@
 
     setText(document.getElementById("kpiSeeds"), String(seeds));
     setText(document.getElementById("kpiPeersCountries"), `${peers} / ${countries}`);
-    setText(document.getElementById("kpiLastLabel"), selected ? "Осталось" : "Активно");
+    setText(document.getElementById("kpiLastLabel"), selected ? "Осталось" : "Лимит");
     setText(
       document.getElementById("kpiLastValue"),
-      selected
-        ? selected.eta_label
-        : (snap.torrents.length ? `${snap.torrents.length} торр.` : "—")
+      selected ? selected.eta_label : formatLimitSummary(snap)
     );
   }
 
@@ -1279,7 +1489,6 @@
     const snap = state.snapshot;
     if (!snap) return;
 
-    // Sidebar status & counts
     const dot = document.getElementById("statusDot");
     const stText = document.getElementById("statusText");
     const dotClass = snap.init_error
@@ -1303,7 +1512,6 @@
       if (el) setText(el, snap.torrents.filter((t) => matchesFilter(t, key)).length);
     });
 
-    // Validate selectedId
     let selected = getSelectedTorrent();
     if (state.selectedId !== null && !selected) {
       state.selectedId = null;
@@ -1313,7 +1521,6 @@
     ensureTimelineScope(snap, selected, performance.now());
     renderTorrentList(snap);
 
-    // Inspector Deck header & static KPIs
     const peerCount = selected ? selected.peers.length : snap.all_peers.length;
     setText(document.getElementById("tabPeerCount"), peerCount);
     document.getElementById("tabFilesBtn").classList.toggle("hidden", !selected);
@@ -1352,29 +1559,288 @@
     return { ctx, w, h };
   }
 
-  function drawSpeedChart(now, dt) {
-    if (state.activeTab !== "speed" || !state.snapshot || deck.classList.contains("collapsed")) return;
-    const canvas = document.getElementById("speedCanvas");
+  function updateSnowCanvas(dt) {
+    if (state.config?.theme !== "new_year" || !state.snowParticles.length) return;
+    const canvas = document.getElementById("ambientCanvas");
     const { ctx, w, h } = fitCanvas(canvas);
     ctx.clearRect(0, 0, w, h);
-    if (w < 60 || h < 48) return;
+    state.snowParticles.forEach((p) => {
+      p.y += p.v * dt;
+      p.x += p.drift * dt;
+      if (p.y > 1.02) { p.y = -0.02; p.x = Math.random(); }
+      if (p.x < 0) p.x += 1;
+      if (p.x > 1) p.x -= 1;
+      ctx.beginPath();
+      ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 250, 235, ${p.a})`;
+      ctx.fill();
+    });
+  }
 
-    const styles = getComputedStyle(document.documentElement);
-    const colDown = styles.getPropertyValue("--accent").trim() || "#5ac8fa";
-    const colUp = styles.getPropertyValue("--accent-violet").trim() || "#a78bfa";
-    const colGrid = styles.getPropertyValue("--border-subtle").trim() || "rgba(255,255,255,0.08)";
-    const colText = styles.getPropertyValue("--text-secondary").trim() || "#767d8b";
+  // Visualizer 1: Data Strings (Left = Скачивание ↓, Right = Раздача ↑, Center = Aether Core)
+  function drawStringsViz(ctx, w, h, now, dlNorm, ulNorm, pal, colText) {
+    const t = now * 0.0012;
+    const cx = w * 0.5;
+    const cy = h * 0.52;
+    const numStrings = 42;
 
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.clip();
+
+    // Subtle vertical center axis line
+    const axisGrad = ctx.createLinearGradient(0, 12, 0, h - 12);
+    axisGrad.addColorStop(0, "rgba(255,255,255,0)");
+    axisGrad.addColorStop(0.5, colorWithAlpha(pal.dl[2], 0.38));
+    axisGrad.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.strokeStyle = axisGrad;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, 12);
+    ctx.lineTo(cx, h - 12);
+    ctx.stroke();
+
+    // Left Side: Скачивание (Download) fiber bundle converging to center
+    if (state.showDown) {
+      const spread = 0.24 + dlNorm * 0.72;
+      const dlGrad = ctx.createLinearGradient(0, 0, cx, 0);
+      dlGrad.addColorStop(0, colorWithAlpha(pal.dl[0], 0.16 + dlNorm * 0.45));
+      dlGrad.addColorStop(0.55, colorWithAlpha(pal.dl[1], 0.35 + dlNorm * 0.5));
+      dlGrad.addColorStop(1, colorWithAlpha(pal.dl[2], 0.78));
+
+      ctx.strokeStyle = dlGrad;
+      for (let i = 0; i < numStrings; i++) {
+        const frac = (i / (numStrings - 1)) * 2 - 1; // -1 .. 1
+        const wave = Math.sin(t * 1.45 + i * 0.38) * (4 + dlNorm * 14);
+        const startY = cy + frac * (h * 0.46 * spread) + wave;
+        const c1x = cx * 0.38;
+        const c1y = cy + frac * (h * 0.34 * spread) + Math.cos(t * 1.1 + i * 0.25) * (6 + dlNorm * 10);
+        const c2x = cx * 0.78;
+        const c2y = cy + frac * (h * 0.08 * spread);
+
+        ctx.lineWidth = 0.75 + dlNorm * 0.65;
+        ctx.beginPath();
+        ctx.moveTo(-6, startY);
+        ctx.bezierCurveTo(c1x, c1y, c2x, c2y, cx, cy + frac * 3);
+        ctx.stroke();
+
+        // Streaming photon dots moving Left -> Center when downloading
+        if (dlNorm > 0.015 && i % 3 === 0) {
+          const speedHz = 0.25 + dlNorm * 1.15;
+          const pt = (t * speedHz + i * 0.17) % 1;
+          const u = 1 - pt;
+          const px = u*u*u*(-6) + 3*u*u*pt*c1x + 3*u*pt*pt*c2x + pt*pt*pt*cx;
+          const py = u*u*u*startY + 3*u*u*pt*c1y + 3*u*pt*pt*c2y + pt*pt*pt*(cy + frac * 3);
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(px, py, 1.3 + dlNorm * 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Right Side: Раздача (Upload) fiber bundle radiating from center
+    if (state.showUp) {
+      const spread = 0.22 + ulNorm * 0.74;
+      const ulGrad = ctx.createLinearGradient(cx, 0, w, 0);
+      ulGrad.addColorStop(0, colorWithAlpha(pal.dl[2], 0.65));
+      ulGrad.addColorStop(0.45, colorWithAlpha(pal.seed[0], 0.38 + ulNorm * 0.5));
+      ulGrad.addColorStop(1, colorWithAlpha(pal.seed[1], 0.16 + ulNorm * 0.45));
+
+      ctx.strokeStyle = ulGrad;
+      for (let i = 0; i < numStrings; i++) {
+        const frac = (i / (numStrings - 1)) * 2 - 1;
+        const wave = Math.cos(t * 1.35 + i * 0.42) * (4 + ulNorm * 14);
+        const endY = cy + frac * (h * 0.46 * spread) + wave;
+        const c1x = cx + (w - cx) * 0.24;
+        const c1y = cy + frac * (h * 0.09 * spread);
+        const c2x = cx + (w - cx) * 0.64;
+        const c2y = cy + frac * (h * 0.34 * spread) + Math.sin(t * 1.1 + i * 0.27) * (6 + ulNorm * 10);
+
+        ctx.lineWidth = 0.75 + ulNorm * 0.65;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + frac * 3);
+        ctx.bezierCurveTo(c1x, c1y, c2x, c2y, w + 6, endY);
+        ctx.stroke();
+
+        if (ulNorm > 0.015 && i % 3 === 0) {
+          const speedHz = 0.25 + ulNorm * 1.15;
+          const pt = (t * speedHz + i * 0.21) % 1;
+          const u = 1 - pt;
+          const px = u*u*u*cx + 3*u*u*pt*c1x + 3*u*pt*pt*c2x + pt*pt*pt*(w + 6);
+          const py = u*u*u*(cy + frac * 3) + 3*u*u*pt*c1y + 3*u*pt*pt*c2y + pt*pt*pt*endY;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(px, py, 1.3 + ulNorm * 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Center Aether Singularity Orb
+    const orbR = 16 + (dlNorm + ulNorm) * 14;
+    const orbGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, orbR);
+    orbGrad.addColorStop(0, "rgba(255,255,255,0.92)");
+    orbGrad.addColorStop(0.28, colorWithAlpha(pal.dl[2], 0.55));
+    orbGrad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = orbGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, orbR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Side HUD captions
+    ctx.font = "600 10.5px Segoe UI, sans-serif";
+    ctx.fillStyle = colText;
+    ctx.textAlign = "left";
+    ctx.fillText(`↓ СКАЧИВАНИЕ · ${fmtSpeed(smooth.downBps)}`, 12, 16);
+    ctx.textAlign = "right";
+    ctx.fillText(`${fmtSpeed(smooth.upBps)} · РАЗДАЧА ↑`, w - 12, 16);
+    ctx.restore();
+  }
+
+  // Visualizer 2: Spectral Aurora Plumes (Left = Download Start/Mid/End, Right = Upload Seed)
+  function drawAuroraViz(ctx, w, h, now, dlNorm, ulNorm, pal, colText) {
+    const t = now * 0.0014;
+    const base = h - 10;
+    const cx = w * 0.52;
+
+    const plumes = [];
+    if (state.showDown) {
+      plumes.push(
+        { x: w * 0.13, col: pal.dl[0], amp: 0.25 + dlNorm * 0.68, phase: 0.0 },
+        { x: w * 0.29, col: pal.dl[1], amp: 0.22 + dlNorm * 0.62, phase: 1.5 },
+        { x: w * 0.44, col: pal.dl[2], amp: 0.20 + dlNorm * 0.58, phase: 3.1 }
+      );
+    }
+    if (state.showUp) {
+      plumes.push(
+        { x: w * 0.69, col: pal.seed[0], amp: 0.20 + ulNorm * 0.64, phase: 0.8 },
+        { x: w * 0.86, col: pal.seed[1], amp: 0.22 + ulNorm * 0.68, phase: 2.3 }
+      );
+    }
+
+    ctx.save();
+    plumes.forEach((p) => {
+      const pulse = 0.88 + 0.12 * Math.sin(t + p.phase);
+      const height = Math.max(26, (h - 30) * p.amp * pulse);
+      const rx = w * 0.19;
+      const g = ctx.createRadialGradient(p.x, base, 4, p.x, base - height * 0.28, Math.max(rx, height));
+      g.addColorStop(0, colorWithAlpha(p.col, 0.58));
+      g.addColorStop(0.45, colorWithAlpha(p.col, 0.26));
+      g.addColorStop(1, colorWithAlpha(p.col, 0.0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(p.x, base, rx, height, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Subtle glowing horizon floor
+    const floorGrad = ctx.createLinearGradient(0, 0, w, 0);
+    floorGrad.addColorStop(0, pal.dl[0]);
+    floorGrad.addColorStop(0.3, pal.dl[1]);
+    floorGrad.addColorStop(0.52, pal.dl[2]);
+    floorGrad.addColorStop(0.75, pal.seed[0]);
+    floorGrad.addColorStop(1, pal.seed[1]);
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, base - 1.5, w, 2);
+
+    // Subtle divider
+    ctx.strokeStyle = colorWithAlpha(colText, 0.16);
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.moveTo(cx, 22);
+    ctx.lineTo(cx, base - 4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = "600 10.5px Segoe UI, sans-serif";
+    ctx.fillStyle = colText;
+    ctx.textAlign = "left";
+    ctx.fillText(`↓ ВХОДЯЩИЙ СПЕКТР · ${fmtSpeed(smooth.downBps)}`, 12, 16);
+    ctx.textAlign = "right";
+    ctx.fillText(`${fmtSpeed(smooth.upBps)} · ИСХОДЯЩИЙ ↑`, w - 12, 16);
+    ctx.restore();
+  }
+
+  // Visualizer 3: Harmonic Multi-Wave Oscilloscope Grid (Image 2 Right)
+  function drawHarmonicViz(ctx, w, h, now, dlNorm, ulNorm, pal, colGrid, colText) {
+    const t = now * 0.0018;
+    const padTop = 24;
+    const padBot = 14;
+    const usableH = Math.max(20, h - padTop - padBot);
+
+    ctx.save();
+    // Crisp technical XY grid
+    ctx.strokeStyle = colorWithAlpha(pal.dl[1], 0.18);
+    ctx.lineWidth = 1;
+    const cols = 10;
+    for (let c = 1; c < cols; c++) {
+      const x = Math.round((w * c) / cols) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(x, padTop - 4);
+      ctx.lineTo(x, h - padBot + 4);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = colGrid;
+    [0.2, 0.4, 0.6, 0.8].forEach((f) => {
+      const y = Math.round(h - padBot - usableH * f) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    });
+
+    const waves = [];
+    if (state.showDown) {
+      waves.push(
+        { col: pal.dl[2], freq: 3.1, spd: 1.4, focus: 0.25, norm: dlNorm, width: 1.9 },
+        { col: pal.dl[0], freq: 4.4, spd: -1.1, focus: 0.30, norm: dlNorm * 0.72, width: 1.35 }
+      );
+    }
+    if (state.showUp) {
+      waves.push(
+        { col: pal.seed[1], freq: 3.5, spd: 1.25, focus: 0.76, norm: ulNorm, width: 1.8 }
+      );
+    }
+
+    const steps = Math.max(48, Math.floor(w / 4));
+    waves.forEach((wv) => {
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const x = u * w;
+        const dist = (u - wv.focus) / 0.28;
+        const env = Math.exp(-dist * dist);
+        const carrier = 0.5 + 0.5 * Math.sin(u * Math.PI * wv.freq - t * wv.spd);
+        const harmonic = 0.5 + 0.5 * Math.cos(u * Math.PI * (wv.freq * 1.9) + t * 0.9);
+        const amp = (0.04 + wv.norm * 0.84) * env * (0.45 + 0.35 * carrier + 0.2 * harmonic);
+        const y = h - padBot - Math.min(1, amp) * usableH;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = wv.col;
+      ctx.lineWidth = wv.width;
+      ctx.shadowColor = wv.col;
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    });
+
+    ctx.font = "600 10.5px Segoe UI, sans-serif";
+    ctx.fillStyle = colText;
+    ctx.textAlign = "left";
+    ctx.fillText(`↓ СКАЧИВАНИЕ: ${fmtSpeed(smooth.downBps)}`, 10, 15);
+    ctx.textAlign = "right";
+    ctx.fillText(`РАЗДАЧА: ${fmtSpeed(smooth.upBps)} ↑`, w - 10, 15);
+    ctx.restore();
+  }
+
+  // Visualizer 4: Classic Continuous Scrolling Spline
+  function drawSplineViz(ctx, w, h, now, scaleMax, rawPeak, pal, colGrid, colText) {
     const cutoff = now - SPEED_WINDOW_MS;
     const visiblePts = smooth.timeline.filter((pt) => pt.t >= cutoff - 600);
     if (visiblePts.length < 2) return;
-
-    const rawPeak = Math.max(
-      64 * 1024,
-      ...visiblePts.map((p) => Math.max(state.showDown ? p.down : 0, state.showUp ? p.up : 0))
-    );
-    smooth.chartPeak = lerpExp(smooth.chartPeak, rawPeak * 1.22, 5.2, dt);
-    const scaleMax = Math.max(64 * 1024, smooth.chartPeak);
 
     const padTop = 24;
     const padBot = 12;
@@ -1383,7 +1849,6 @@
     const plotW = Math.max(20, w - padLeft - padRight);
     const usableH = Math.max(14, h - padTop - padBot);
 
-    // Subtle continuously scrolling vertical gridlines every 3 seconds
     const gridInterval = 3000;
     const firstTick = Math.floor(cutoff / gridInterval) * gridInterval;
     ctx.strokeStyle = colorWithAlpha(colText, 0.12);
@@ -1398,7 +1863,6 @@
       }
     }
 
-    // Horizontal gridlines
     ctx.strokeStyle = colGrid;
     [0.25, 0.5, 0.75].forEach((f) => {
       const y = Math.round(h - padBot - usableH * f) + 0.5;
@@ -1412,7 +1876,7 @@
     ctx.font = "10.5px Segoe UI, sans-serif";
     ctx.fillText(`Пик: ${fmtSpeed(rawPeak)}`, 10, 15);
 
-    function drawSpline(extractor, color) {
+    function drawSpline(extractor, strokeColors, glowColor) {
       const pts = visiblePts.map((p) => ({
         x: padLeft + Math.max(-0.04, Math.min(1.0, (p.t - cutoff) / SPEED_WINDOW_MS)) * plotW,
         y: h - padBot - Math.min(1, Math.max(0, extractor(p) / scaleMax)) * usableH,
@@ -1420,12 +1884,8 @@
       const liveVal = extractor({ down: smooth.downBps, up: smooth.upBps });
       const endY = h - padBot - Math.min(1, Math.max(0, liveVal / scaleMax)) * usableH;
       const endX = padLeft + plotW;
-      if (endX - pts[pts.length - 1].x > 0.5) {
-        pts.push({ x: endX, y: endY });
-      } else {
-        pts[pts.length - 1].x = endX;
-        pts[pts.length - 1].y = endY;
-      }
+      if (endX - pts[pts.length - 1].x > 0.5) pts.push({ x: endX, y: endY });
+      else { pts[pts.length - 1].x = endX; pts[pts.length - 1].y = endY; }
 
       ctx.save();
       ctx.beginPath();
@@ -1438,9 +1898,11 @@
       const last = pts[pts.length - 1];
       ctx.lineTo(last.x, last.y);
 
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
-      ctx.shadowColor = color;
+      const lineGrad = ctx.createLinearGradient(0, 0, w, 0);
+      strokeColors.forEach((c, idx) => lineGrad.addColorStop(idx / Math.max(1, strokeColors.length - 1), c));
+      ctx.strokeStyle = lineGrad;
+      ctx.lineWidth = 2.1;
+      ctx.shadowColor = glowColor;
       ctx.shadowBlur = 12;
       ctx.stroke();
 
@@ -1449,16 +1911,15 @@
       ctx.lineTo(pts[0].x, h);
       ctx.closePath();
       const grad = ctx.createLinearGradient(0, padTop, 0, h);
-      grad.addColorStop(0, colorWithAlpha(color, 0.28));
-      grad.addColorStop(1, colorWithAlpha(color, 0.0));
+      grad.addColorStop(0, colorWithAlpha(glowColor, 0.28));
+      grad.addColorStop(1, colorWithAlpha(glowColor, 0.0));
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // Glowing live endpoint pinned cleanly on the right edge
       ctx.beginPath();
       ctx.arc(last.x - 1, last.y, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.shadowColor = color;
+      ctx.fillStyle = glowColor;
+      ctx.shadowColor = glowColor;
       ctx.shadowBlur = 14;
       ctx.fill();
       ctx.beginPath();
@@ -1468,8 +1929,45 @@
       ctx.restore();
     }
 
-    if (state.showUp) drawSpline((p) => p.up, colUp);
-    if (state.showDown) drawSpline((p) => p.down, colDown);
+    if (state.showUp) drawSpline((p) => p.up, pal.seed, pal.seed[1]);
+    if (state.showDown) drawSpline((p) => p.down, pal.dl, pal.dl[2]);
+  }
+
+  function drawSpeedChart(now, dt) {
+    if (state.activeTab !== "speed" || !state.snapshot || deck.classList.contains("collapsed")) return;
+    const canvas = document.getElementById("speedCanvas");
+    const { ctx, w, h } = fitCanvas(canvas);
+    ctx.clearRect(0, 0, w, h);
+    if (w < 60 || h < 48) return;
+
+    const styles = getComputedStyle(document.documentElement);
+    const colGrid = styles.getPropertyValue("--border-subtle").trim() || "rgba(255,255,255,0.08)";
+    const colText = styles.getPropertyValue("--text-secondary").trim() || "#838ea3";
+
+    const cutoff = now - SPEED_WINDOW_MS;
+    const visiblePts = smooth.timeline.filter((pt) => pt.t >= cutoff - 600);
+    const rawPeak = Math.max(
+      64 * 1024,
+      smooth.downBps,
+      smooth.upBps,
+      ...visiblePts.map((p) => Math.max(state.showDown ? p.down : 0, state.showUp ? p.up : 0))
+    );
+    smooth.chartPeak = lerpExp(smooth.chartPeak, rawPeak * 1.22, 5.2, dt);
+    const scaleMax = Math.max(64 * 1024, smooth.chartPeak);
+    const dlNorm = Math.min(1, smooth.downBps / scaleMax);
+    const ulNorm = Math.min(1, smooth.upBps / scaleMax);
+    const pal = getActivePalette();
+
+    const mode = state.config?.chart_style || "strings";
+    if (mode === "aurora") {
+      drawAuroraViz(ctx, w, h, now, dlNorm, ulNorm, pal, colText);
+    } else if (mode === "harmonic") {
+      drawHarmonicViz(ctx, w, h, now, dlNorm, ulNorm, pal, colGrid, colText);
+    } else if (mode === "spline") {
+      drawSplineViz(ctx, w, h, now, scaleMax, rawPeak, pal, colGrid, colText);
+    } else {
+      drawStringsViz(ctx, w, h, now, dlNorm, ulNorm, pal, colText);
+    }
   }
 
   function buildSankeyNodes(selected, dt) {
@@ -1575,9 +2073,9 @@
 
     const nodes = buildSankeyNodes(selected, dt);
     const styles = getComputedStyle(document.documentElement);
-    const colText = styles.getPropertyValue("--text-primary").trim() || "#edf1f5";
-    const colMuted = styles.getPropertyValue("--text-secondary").trim() || "#767d8b";
-    const colAccent = styles.getPropertyValue("--accent").trim() || "#5ac8fa";
+    const colText = styles.getPropertyValue("--text-primary").trim() || "#eef2f9";
+    const colMuted = styles.getPropertyValue("--text-secondary").trim() || "#838ea3";
+    const colAccent = styles.getPropertyValue("--accent").trim() || "#38bdf8";
 
     const padY = 12;
     const leftArea = Math.min(230, Math.max(165, w * 0.36));
@@ -1602,7 +2100,7 @@
     ctx.fill();
     ctx.restore();
 
-    const targetLabel = selected ? selected.name : "Ваш клиент";
+    const targetLabel = selected ? selected.name : "Ваш Aether";
     const targetSpeed = smooth.downBps;
     ctx.save();
     ctx.beginPath();
@@ -1744,6 +2242,8 @@
     const dt = Math.min(0.1, Math.max(0.001, (now - smooth.lastFrameMs) / 1000));
     smooth.lastFrameMs = now;
 
+    updateSnowCanvas(dt);
+
     const snap = state.snapshot;
     if (snap) {
       const selected = getSelectedTorrent();
@@ -1766,9 +2266,10 @@
       smooth.downloadedBytes = lerpExp(smooth.downloadedBytes, targetDl || 0, 12.0, dt);
       smooth.uploadedBytes = lerpExp(smooth.uploadedBytes, targetUl || 0, 12.0, dt);
 
+      const capTag = (snap.download_limit_bps || snap.upload_limit_bps) ? " · Лимит" : "";
       setText(
         document.getElementById("headerSpeedBadge"),
-        `↓ ${fmtSpeed(smooth.globalDownBps)} · ↑ ${fmtSpeed(smooth.globalUpBps)}`
+        `↓ ${fmtSpeed(smooth.globalDownBps)} · ↑ ${fmtSpeed(smooth.globalUpBps)}${capTag}`
       );
       setText(document.getElementById("kpiDownSpeed"), `↓ ${fmtSpeed(smooth.downBps)}`);
       setText(document.getElementById("kpiUpSpeed"), `↑ ${fmtSpeed(smooth.upBps)}`);
@@ -1779,7 +2280,6 @@
         smooth.downloadedBytes > 0 ? (smooth.uploadedBytes / smooth.downloadedBytes).toFixed(2) : "0.00"
       );
 
-      // Smoothly interpolate torrent rows
       for (const t of snap.torrents) {
         const refs = domCache.torrents.get(t.id);
         if (!refs || refs.row.parentElement !== listEl) continue;
@@ -1796,8 +2296,9 @@
         }
 
         setStyleWidth(refs.fill, st.pct);
-        const vis = getStatusVisual(t);
-        const targetGlow = st.pct > 0.2 ? `0 0 10px ${vis.color}` : "none";
+        const pvis = computeProgressVisual(st.pct, t.status);
+        if (refs.fill.style.background !== pvis.bg) refs.fill.style.background = pvis.bg;
+        const targetGlow = st.pct > 0.2 ? `0 0 10px ${pvis.glow}` : "none";
         if (refs.fill.style.boxShadow !== targetGlow) refs.fill.style.boxShadow = targetGlow;
 
         const pctStr = st.pct >= 99.95 ? "100%" : (st.pct > 0 && st.pct < 1 ? `${st.pct.toFixed(1)}%` : `${Math.round(st.pct)}%`);
@@ -1806,7 +2307,6 @@
         setText(refs.speedCell, formatTorrentSpeed(t, st.downBps, st.upBps));
       }
 
-      // Smoothly interpolate peer bars when Peers tab is open
       if (state.activeTab === "peers" && !deck.classList.contains("collapsed")) {
         const peers = selected ? selected.peers : snap.all_peers;
         const maxSpeed = Math.max(1, ...peers.map((p) => p.download_speed_bps));
@@ -1827,13 +2327,8 @@
         }
       }
 
-      // Append smooth sample to timeline (~60 Hz max)
       if (now - smooth.lastSamplePush >= 16) {
-        smooth.timeline.push({
-          t: now,
-          down: smooth.downBps,
-          up: smooth.upBps,
-        });
+        smooth.timeline.push({ t: now, down: smooth.downBps, up: smooth.upBps });
         smooth.lastSamplePush = now;
         const minKeep = now - SPEED_WINDOW_MS - 1000;
         while (smooth.timeline.length > 2 && smooth.timeline[1].t < minKeep) {
@@ -1856,12 +2351,15 @@
     try {
       const data = await api("/api/state");
       const firstLoad = state.config === null;
+      const profileChanged = state.config && data.config && state.config.speed_profile !== data.config.speed_profile;
       state.snapshot = data.snapshot;
       state.config = data.config;
       state.appMeta = data.app;
 
-      if (firstLoad) {
+      if (firstLoad || profileChanged) {
         applyCssTheme(state.config);
+      }
+      if (firstLoad) {
         document.getElementById("sidebarVersion").textContent = `v${data.app.version}`;
       }
       if (data.toasts && data.toasts.length) {

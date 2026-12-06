@@ -135,7 +135,7 @@ struct IpWhoIsConnection {
 async fn run_geoip_worker(resolver: Arc<GeoIpResolver>, mut rx: mpsc::UnboundedReceiver<IpAddr>) {
     let client = match reqwest::Client::builder()
         .timeout(Duration::from_secs(6))
-        .user_agent("FerriteTorrent/1.0")
+        .user_agent("AetherTorrent/2.0")
         .build()
     {
         Ok(c) => c,

@@ -9,6 +9,31 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
+name = "aether-torrent"
+version = "2.0.0"
+dependencies = [
+ "anyhow",
+ "arboard",
+ "axum",
+ "directories",
+ "librqbit",
+ "raw-window-handle",
+ "reqwest",
+ "rfd",
+ "serde",
+ "serde_json",
+ "tao",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "window-vibrancy",
+ "windows-sys 0.61.2",
+ "wry",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1065,31 +1090,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c"
 dependencies = [
  "simd-adler32",
-]
-
-[[package]]
-name = "ferrite-torrent"
-version = "1.1.0"
-dependencies = [
- "anyhow",
- "arboard",
- "axum",
- "directories",
- "librqbit",
- "raw-window-handle",
- "reqwest",
- "rfd",
- "serde",
- "serde_json",
- "tao",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
- "window-vibrancy",
- "windows-sys 0.61.2",
- "wry",
 ]
 
 [[package]]

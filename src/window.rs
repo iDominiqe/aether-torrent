@@ -1,30 +1,36 @@
 use std::sync::{Arc, RwLock};
 
+#[cfg(target_os = "windows")]
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use tao::{
     dpi::LogicalSize,
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoop, EventLoopProxy},
-    window::{Icon, ResizeDirection, Window, WindowBuilder},
+    window::{ResizeDirection, Window, WindowBuilder},
 };
 use wry::{DragDropEvent, WebViewBuilder};
 
 use crate::{
     config::AppConfig,
     engine::{EngineCommand, EngineHandle},
+    icon,
+    tray::SystemTray,
 };
 
-#[cfg(target_os = "windows")]
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-
-/// Custom events routed from the WebView IPC / HTTP server to the native `tao` window loop.
+/// Custom events routed from the WebView IPC / HTTP server / Tray to the native `tao` window loop.
 #[derive(Debug, Clone)]
 pub enum UserEvent {
     DragWindow,
     Minimize,
     ToggleMaximize,
     Close,
+    QuitApp,
+    ShowWindow,
     Resize(ResizeDirection),
-    ApplyGlass,
+    ApplyThemeAndGlass,
+    ToggleGamingMode,
+    PauseAll,
+    ResumeAll,
     SetDropOverlay(bool),
 }
 
@@ -34,20 +40,25 @@ pub fn run_gui(
     engine: EngineHandle,
     config: Arc<RwLock<AppConfig>>,
 ) -> anyhow::Result<()> {
-    let icon = build_window_icon()?;
+    let initial_cfg = config.read().unwrap_or_else(|e| e.into_inner()).clone();
+    let initial_icon = icon::build_tao_icon(&initial_cfg.theme).ok();
+    let initial_bg = if initial_cfg.glass_effect {
+        (0, 0, 0, 0)
+    } else {
+        initial_cfg.theme_solid_bg()
+    };
+
     let window = WindowBuilder::new()
-        .with_title("Ferrite Torrent")
+        .with_title("Aether")
         .with_inner_size(LogicalSize::new(1240.0, 780.0))
         .with_min_inner_size(LogicalSize::new(940.0, 600.0))
         .with_decorations(false)
         .with_transparent(true)
-        .with_window_icon(Some(icon))
+        .with_background_color(initial_bg)
+        .with_window_icon(initial_icon)
         .build(&event_loop)?;
 
-    {
-        let cfg = config.read().unwrap_or_else(|e| e.into_inner());
-        apply_window_effects(&window, &cfg);
-    }
+    apply_window_effects(&window, &initial_cfg);
 
     let proxy: EventLoopProxy<UserEvent> = event_loop.create_proxy();
     let ipc_proxy = proxy.clone();
@@ -57,6 +68,7 @@ pub fn run_gui(
     let url = format!("http://127.0.0.1:{port}/");
     let webview = WebViewBuilder::new()
         .with_transparent(true)
+        .with_background_color((0, 0, 0, 0))
         .with_url(&url)
         .with_ipc_handler(move |req| {
             let msg = req.body();
@@ -72,6 +84,9 @@ pub fn run_gui(
                 }
                 "close" => {
                     let _ = ipc_proxy.send_event(UserEvent::Close);
+                }
+                "quit" => {
+                    let _ = ipc_proxy.send_event(UserEvent::QuitApp);
                 }
                 _ => {
                     if let Some(dir_str) = msg.strip_prefix("resize:")
@@ -122,8 +137,10 @@ pub fn run_gui(
         })
         .build(&window)?;
 
+    let mut tray = Some(SystemTray::new(proxy, Arc::clone(&config)));
     let mut drop_overlay_shown = false;
     let mut was_maximized = window.is_maximized();
+    let mut tray_hint_shown = false;
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -132,9 +149,28 @@ pub fn run_gui(
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
                 ..
-            } => {
-                engine.shutdown();
-                *control_flow = ControlFlow::Exit;
+            }
+            | Event::UserEvent(UserEvent::Close) => {
+                let close_to_tray = config
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .close_to_tray;
+                if close_to_tray {
+                    window.set_visible(false);
+                    if !tray_hint_shown {
+                        tray_hint_shown = true;
+                        if let Some(t) = tray.as_ref() {
+                            t.show_balloon(
+                                "Aether работает в фоне",
+                                "Загрузки продолжаются. Нажмите на значок в трее, чтобы открыть окно.",
+                            );
+                        }
+                    }
+                } else {
+                    engine.shutdown();
+                    tray.take();
+                    *control_flow = ControlFlow::Exit;
+                }
             }
             Event::WindowEvent {
                 event: WindowEvent::Resized(_),
@@ -162,18 +198,59 @@ pub fn run_gui(
                 UserEvent::ToggleMaximize => {
                     window.set_maximized(!window.is_maximized());
                 }
-                UserEvent::Close => {
+                UserEvent::Close => {}
+                UserEvent::QuitApp => {
                     engine.shutdown();
+                    tray.take();
                     *control_flow = ControlFlow::Exit;
+                }
+                UserEvent::ShowWindow => {
+                    window.set_visible(true);
+                    window.set_minimized(false);
+                    window.set_focus();
                 }
                 UserEvent::Resize(dir) => {
                     if !window.is_maximized() {
                         let _ = window.drag_resize_window(dir);
                     }
                 }
-                UserEvent::ApplyGlass => {
-                    let cfg = config.read().unwrap_or_else(|e| e.into_inner());
+                UserEvent::ApplyThemeAndGlass => {
+                    let cfg = config.read().unwrap_or_else(|e| e.into_inner()).clone();
                     apply_window_effects(&window, &cfg);
+                    if let Some(t) = tray.as_mut() {
+                        t.update_theme_icon(&cfg.theme);
+                    }
+                }
+                UserEvent::ToggleGamingMode => {
+                    let (new_profile, dl, ul) = {
+                        let mut guard = config.write().unwrap_or_else(|e| e.into_inner());
+                        guard.speed_profile = if guard.speed_profile == "gaming" {
+                            "unlimited".to_string()
+                        } else {
+                            "gaming".to_string()
+                        };
+                        let _ = guard.save();
+                        let (dl, ul) = guard.effective_limits_bps();
+                        (guard.speed_profile.clone(), dl, ul)
+                    };
+                    engine.send(EngineCommand::SetSpeedLimits {
+                        download_bps: dl,
+                        upload_bps: ul,
+                    });
+                    if new_profile == "gaming" {
+                        engine.push_toast(
+                            "Игровой режим включён (лимит скорости для стабильного пинга)",
+                            false,
+                        );
+                    } else {
+                        engine.push_toast("Игровой режим выключен — ограничения сняты", false);
+                    }
+                }
+                UserEvent::PauseAll => {
+                    engine.send(EngineCommand::PauseAll);
+                }
+                UserEvent::ResumeAll => {
+                    engine.send(EngineCommand::ResumeAll);
                 }
                 UserEvent::SetDropOverlay(visible) => {
                     if visible != drop_overlay_shown {
@@ -219,8 +296,7 @@ fn win32_hwnd(window: &Window) -> Option<windows_sys::Win32::Foundation::HWND> {
 
 #[cfg(target_os = "windows")]
 fn set_dwm_attr(hwnd: windows_sys::Win32::Foundation::HWND, attr: u32, value: i32) {
-    // SAFETY: `hwnd` is a valid top-level Win32 window handle from `tao::window::Window`
-    // and `value` is a 4-byte integer attribute value.
+    // SAFETY: `hwnd` is a valid top-level Win32 window handle from `tao::window::Window`.
     unsafe {
         let _ = windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(
             hwnd,
@@ -252,6 +328,13 @@ fn set_window_corner_preference(window: &Window, maximized: bool) {
 }
 
 fn apply_window_effects(window: &Window, config: &AppConfig) {
+    window.set_background_color(Some(if config.glass_effect {
+        (0, 0, 0, 0)
+    } else {
+        config.theme_solid_bg()
+    }));
+    window.set_window_icon(icon::build_tao_icon(&config.theme).ok());
+
     #[cfg(target_os = "windows")]
     {
         const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
@@ -259,22 +342,38 @@ fn apply_window_effects(window: &Window, config: &AppConfig) {
         const DWMSBT_NONE: i32 = 1;
         const DWMSBT_TRANSIENTWINDOW: i32 = 3;
 
-        // Clear legacy SetWindowCompositionAttribute Acrylic so dragging never stutters on Win10/11.
-        let _ = window_vibrancy::clear_acrylic(window);
+        let is_dark = config.is_dark_theme();
         set_window_corner_preference(window, window.is_maximized());
 
         if let Some(hwnd) = win32_hwnd(window) {
-            set_dwm_attr(
-                hwnd,
-                DWMWA_USE_IMMERSIVE_DARK_MODE,
-                i32::from(config.dark_mode),
-            );
+            set_dwm_attr(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, i32::from(is_dark));
+
+            let margins = if config.glass_effect {
+                windows_sys::Win32::UI::Controls::MARGINS {
+                    cxLeftWidth: -1,
+                    cxRightWidth: -1,
+                    cyTopHeight: -1,
+                    cyBottomHeight: -1,
+                }
+            } else {
+                windows_sys::Win32::UI::Controls::MARGINS {
+                    cxLeftWidth: 0,
+                    cxRightWidth: 0,
+                    cyTopHeight: 0,
+                    cyBottomHeight: 0,
+                }
+            };
+            // SAFETY: Extends or clears DWM client frame across whole HWND so resize never reveals white GDI tiles.
+            unsafe {
+                let _ = windows_sys::Win32::Graphics::Dwm::DwmExtendFrameIntoClientArea(
+                    hwnd, &margins,
+                );
+            }
         }
 
         if config.glass_effect {
-            let _ = window_vibrancy::apply_mica(window, Some(config.dark_mode));
+            let _ = window_vibrancy::apply_mica(window, Some(is_dark));
             if let Some(hwnd) = win32_hwnd(window) {
-                // Upgrade to Windows 11 22H2+ hardware Desktop Acrylic (lag-free DWM backdrop).
                 set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_TRANSIENTWINDOW);
             }
         } else {
@@ -284,54 +383,4 @@ fn apply_window_effects(window: &Window, config: &AppConfig) {
             let _ = window_vibrancy::clear_mica(window);
         }
     }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (window, config);
-    }
-}
-
-fn build_window_icon() -> anyhow::Result<Icon> {
-    let size = 64usize;
-    let mut rgba = vec![0u8; size * size * 4];
-
-    for y in 0..size {
-        for x in 0..size {
-            let fx = x as f32 / (size - 1) as f32;
-            let fy = y as f32 / (size - 1) as f32;
-
-            let cx = (fx - 0.5).abs();
-            let cy = (fy - 0.5).abs();
-            let half = 0.44;
-            let radius = 0.16;
-            let dx = (cx - (half - radius)).max(0.0);
-            let dy = (cy - (half - radius)).max(0.0);
-            let dist = (dx * dx + dy * dy).sqrt() - radius;
-
-            if dist <= 0.0 {
-                let t = (fx * 0.55 + fy * 0.45).clamp(0.0, 1.0);
-                let mut r = (14.0 + t * 42.0) as u8;
-                let mut g = (116.0 + t * 76.0) as u8;
-                let mut b = (224.0 + t * 28.0) as u8;
-
-                let in_stem = (fx - 0.5).abs() <= 0.085 && (0.24..=0.56).contains(&fy);
-                let in_head = (0.48..=0.72).contains(&fy) && (fx - 0.5).abs() <= (0.72 - fy) * 0.95;
-                let in_bar = (fx - 0.5).abs() <= 0.24 && (0.76..=0.82).contains(&fy);
-
-                if in_stem || in_head || in_bar {
-                    r = 248;
-                    g = 252;
-                    b = 255;
-                }
-
-                let idx = (y * size + x) * 4;
-                rgba[idx] = r;
-                rgba[idx + 1] = g;
-                rgba[idx + 2] = b;
-                rgba[idx + 3] = 255;
-            }
-        }
-    }
-
-    Ok(Icon::from_rgba(rgba, size as u32, size as u32)?)
 }
