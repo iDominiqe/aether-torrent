@@ -16,6 +16,8 @@ const SETUP_UI_DEFLATE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/setup_
 const WV2_LOADER_DEFLATE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/wv2loader.deflate"));
 const INNER_SETUP_EXE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/inner_setup.exe"));
 const FALLBACK_EXIT_CODE: i32 = 42;
+const RRF_SUBKEY_WOW6464KEY: u32 = 0x0001_0000;
+const RRF_SUBKEY_WOW6432KEY: u32 = 0x0002_0000;
 
 struct TempDirGuard(PathBuf);
 
@@ -29,10 +31,18 @@ fn to_wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
 
+fn is_os_64bit() -> bool {
+    cfg!(target_pointer_width = "64")
+        || std::env::var_os("PROCESSOR_ARCHITEW6432").is_some()
+        || std::env::var("PROCESSOR_ARCHITECTURE")
+            .is_ok_and(|a| a.eq_ignore_ascii_case("AMD64") || a.eq_ignore_ascii_case("ARM64"))
+}
+
 fn reg_read_string(
     hive: windows_sys::Win32::System::Registry::HKEY,
     subkey: &str,
     value: &str,
+    extra_flags: u32,
 ) -> Option<String> {
     let key_w = to_wide(subkey);
     let val_w = to_wide(value);
@@ -44,7 +54,7 @@ fn reg_read_string(
             hive,
             key_w.as_ptr(),
             val_w.as_ptr(),
-            RRF_RT_REG_SZ,
+            RRF_RT_REG_SZ | extra_flags,
             std::ptr::null_mut(),
             buf.as_mut_ptr().cast(),
             &mut len,
@@ -63,12 +73,16 @@ fn has_webview2_runtime() -> bool {
         r"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
     const SUB_64: &str =
         r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
-    for (hive, key) in [
-        (HKEY_CURRENT_USER, SUB_32),
-        (HKEY_LOCAL_MACHINE, SUB_64),
-        (HKEY_LOCAL_MACHINE, SUB_32),
-    ] {
-        if let Some(ver) = reg_read_string(hive, key, "pv")
+    let mut probes = vec![(HKEY_CURRENT_USER, SUB_32, 0u32)];
+    if is_os_64bit() {
+        probes.push((HKEY_LOCAL_MACHINE, SUB_64, RRF_SUBKEY_WOW6464KEY));
+        probes.push((HKEY_LOCAL_MACHINE, SUB_32, RRF_SUBKEY_WOW6464KEY));
+        probes.push((HKEY_LOCAL_MACHINE, SUB_32, RRF_SUBKEY_WOW6432KEY));
+    } else {
+        probes.push((HKEY_LOCAL_MACHINE, SUB_32, 0));
+    }
+    for (hive, key, flags) in probes {
+        if let Some(ver) = reg_read_string(hive, key, "pv", flags)
             && ver != "0.0.0.0"
         {
             return true;

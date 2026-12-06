@@ -2711,7 +2711,12 @@
     sankeyTip.classList.add("hidden");
   });
 
+  let animRaf = null;
   function animLoop(now) {
+    if (document.hidden) {
+      animRaf = null;
+      return;
+    }
     const dt = Math.min(0.1, Math.max(0.001, (now - smooth.lastFrameMs) / 1000));
     smooth.lastFrameMs = now;
     drawAmbientParticles(dt, now);
@@ -2791,11 +2796,12 @@
       drawSpeedChart(now, dt);
       drawSankeyChart(now, dt);
     }
-    requestAnimationFrame(animLoop);
+    animRaf = requestAnimationFrame(animLoop);
   }
-  requestAnimationFrame(animLoop);
+  animRaf = requestAnimationFrame(animLoop);
 
   let inFlight = false;
+  let pollTimer = null;
   async function refreshState() {
     if (inFlight) return;
     inFlight = true;
@@ -2831,9 +2837,37 @@
     }
   }
 
-  async function pollLoop() {
-    await refreshState();
-    setTimeout(pollLoop, 120);
+  function nextPollDelayMs() {
+    if (document.hidden) return 1500;
+    const snap = state.snapshot;
+    if (snap && (
+      snap.total_download_bps > 0 ||
+      snap.total_upload_bps > 0 ||
+      snap.torrents.some((t) => t.status === "initializing" || t.status === "downloading")
+    )) {
+      return 150;
+    }
+    return 500;
   }
+
+  async function pollLoop() {
+    if (!document.hidden) {
+      await refreshState();
+    }
+    pollTimer = setTimeout(pollLoop, nextPollDelayMs());
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      smooth.lastFrameMs = performance.now();
+      if (!animRaf) animRaf = requestAnimationFrame(animLoop);
+      if (pollTimer) {
+        clearTimeout(pollTimer);
+        pollTimer = null;
+      }
+      pollLoop();
+    }
+  });
+
   pollLoop();
 })();

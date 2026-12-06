@@ -37,9 +37,12 @@ fn main() {
     init_logging();
 
     let cli_args: Vec<String> = std::env::args().skip(1).collect();
+    let workers = std::thread::available_parallelism()
+        .map(|n| n.get().clamp(2, 4))
+        .unwrap_or(2);
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()
-        .worker_threads(4)
+        .worker_threads(workers)
         .thread_name("aether-rt")
         .build()
     {

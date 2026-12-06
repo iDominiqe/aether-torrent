@@ -14,7 +14,7 @@ use tao::{
     platform::run_return::EventLoopExtRunReturn,
     window::{ResizeDirection, Window, WindowBuilder},
 };
-use wry::{DragDropEvent, WebView, WebViewBuilder};
+use wry::{DragDropEvent, WebContext, WebView, WebViewBuilder};
 
 use crate::{
     config::AppConfig,
@@ -68,15 +68,22 @@ pub fn run_gui(
     let main_window = WindowBuilder::new()
         .with_title("Aether")
         .with_inner_size(LogicalSize::new(1240.0, 780.0))
-        .with_min_inner_size(LogicalSize::new(940.0, 600.0))
+        .with_min_inner_size(LogicalSize::new(780.0, 520.0))
         .with_decorations(false)
         .with_transparent(true)
         .with_background_color(initial_bg)
         .with_window_icon(initial_icon)
         .build(&event_loop)?;
 
+    clamp_and_center_main_window(&main_window);
     suppress_native_caption_buttons(&main_window);
     apply_main_window_effects(&main_window, &initial_cfg);
+
+    let webview_data_dir = crate::config::webview_data_dir();
+    if let Some(dir) = webview_data_dir.as_deref() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let mut web_context = WebContext::new(webview_data_dir);
 
     let (w_init, h_init) = widget_logical_size(&initial_cfg.widget_style, false);
     let widget_builder = WindowBuilder::new()
@@ -106,7 +113,7 @@ pub fn run_gui(
 
     let url = format!("http://127.0.0.1:{port}/");
     let ipc_url = url.clone();
-    let main_webview = WebViewBuilder::new()
+    let main_webview = WebViewBuilder::new_with_web_context(&mut web_context)
         .with_transparent(true)
         .with_background_color((0, 0, 0, 0))
         .with_url(&url)
@@ -201,7 +208,7 @@ pub fn run_gui(
 
     let widget_ipc_proxy = proxy.clone();
     let widget_url = format!("http://127.0.0.1:{port}/widget");
-    let widget_webview = WebViewBuilder::new()
+    let widget_webview = WebViewBuilder::new_with_web_context(&mut web_context)
         .with_transparent(true)
         .with_background_color((0, 0, 0, 0))
         .with_url(&widget_url)
@@ -886,6 +893,44 @@ fn set_window_corner_preference(window: &Window, maximized: bool) {
     let _ = (window, maximized);
 }
 
+fn clamp_and_center_main_window(window: &Window) {
+    let Some(monitor) = window.current_monitor().or_else(|| window.primary_monitor()) else {
+        return;
+    };
+    let scale = monitor.scale_factor().max(1.0);
+    let m_logical = monitor.size().to_logical::<f64>(scale);
+    let target_w = (m_logical.width * 0.90).clamp(780.0, 1240.0);
+    let target_h = (m_logical.height * 0.88).clamp(520.0, 780.0);
+    if target_w < 1240.0 || target_h < 780.0 {
+        window.set_inner_size(LogicalSize::new(target_w, target_h));
+    }
+    let m_pos = monitor.position();
+    let m_size = monitor.size();
+    let w_size = window.outer_size();
+    let x = m_pos.x + (m_size.width as i32 - w_size.width as i32) / 2;
+    let y = m_pos.y + (m_size.height as i32 - w_size.height as i32) / 2;
+    window.set_outer_position(PhysicalPosition::new(x.max(0), y.max(0)));
+}
+
+#[cfg(target_os = "windows")]
+fn apply_glass_or_fallback(window: &Window, config: &AppConfig, is_dark: bool, transparent_widget: bool) {
+    if window_vibrancy::apply_mica(window, Some(is_dark)).is_ok() {
+        if let Some(hwnd) = win32_hwnd(window) {
+            const DWMWA_SYSTEMBACKDROP_TYPE: u32 = 38;
+            const DWMSBT_TRANSIENTWINDOW: i32 = 3;
+            set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_TRANSIENTWINDOW);
+        }
+        return;
+    }
+    let (r, g, b, _) = config.theme_solid_bg();
+    if window_vibrancy::apply_acrylic(window, Some((r, g, b, 224))).is_ok() {
+        return;
+    }
+    if !transparent_widget {
+        window.set_background_color(Some(config.theme_solid_bg()));
+    }
+}
+
 fn apply_main_window_effects(window: &Window, config: &AppConfig) {
     suppress_native_caption_buttons(window);
     window.set_background_color(Some(if config.glass_effect {
@@ -900,7 +945,6 @@ fn apply_main_window_effects(window: &Window, config: &AppConfig) {
         const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
         const DWMWA_SYSTEMBACKDROP_TYPE: u32 = 38;
         const DWMSBT_NONE: i32 = 1;
-        const DWMSBT_TRANSIENTWINDOW: i32 = 3;
 
         let is_dark = config.is_dark_theme();
         set_window_corner_preference(window, window.is_maximized());
@@ -932,15 +976,13 @@ fn apply_main_window_effects(window: &Window, config: &AppConfig) {
         }
 
         if config.glass_effect {
-            let _ = window_vibrancy::apply_mica(window, Some(is_dark));
-            if let Some(hwnd) = win32_hwnd(window) {
-                set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_TRANSIENTWINDOW);
-            }
+            apply_glass_or_fallback(window, config, is_dark, false);
         } else {
             if let Some(hwnd) = win32_hwnd(window) {
                 set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_NONE);
             }
             let _ = window_vibrancy::clear_mica(window);
+            let _ = window_vibrancy::clear_acrylic(window);
         }
     }
 }
@@ -958,7 +1000,6 @@ fn apply_widget_effects(widget_window: &Window, config: &AppConfig) {
         const DWMWCP_DONOTROUND: i32 = 1;
         const DWMWCP_ROUND: i32 = 2;
         const DWMSBT_NONE: i32 = 1;
-        const DWMSBT_TRANSIENTWINDOW: i32 = 3;
 
         let is_dark = config.is_dark_theme();
         set_dwm_attr(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, i32::from(is_dark));
@@ -979,14 +1020,15 @@ fn apply_widget_effects(widget_window: &Window, config: &AppConfig) {
             set_dwm_attr(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND);
             set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_NONE);
             let _ = window_vibrancy::clear_mica(widget_window);
+            let _ = window_vibrancy::clear_acrylic(widget_window);
         } else {
             set_dwm_attr(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND);
             if config.glass_effect {
-                let _ = window_vibrancy::apply_mica(widget_window, Some(is_dark));
-                set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_TRANSIENTWINDOW);
+                apply_glass_or_fallback(widget_window, config, is_dark, true);
             } else {
                 set_dwm_attr(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_NONE);
                 let _ = window_vibrancy::clear_mica(widget_window);
+                let _ = window_vibrancy::clear_acrylic(widget_window);
             }
         }
     }

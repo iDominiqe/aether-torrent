@@ -41,10 +41,12 @@ use windows_sys::Win32::{
         },
     },
 };
-use wry::WebViewBuilder;
+use wry::{WebContext, WebViewBuilder};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const FALLBACK_EXIT_CODE: i32 = 42;
+const RRF_SUBKEY_WOW6464KEY: u32 = 0x0001_0000;
+const RRF_SUBKEY_WOW6432KEY: u32 = 0x0002_0000;
 const UNINSTALL_KEY: &str =
     r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{8D6B9E17-4A2B-4E12-A9C4-281F0B5F7A10}_is1";
 
@@ -88,6 +90,7 @@ struct InstallRequest {
 struct SystemInfo {
     version: String,
     default_lang: String,
+    os_64bit: bool,
     arch: String,
     wv2_ok: bool,
     wv2_version: String,
@@ -164,7 +167,19 @@ fn detect_system_language() -> String {
     .to_string()
 }
 
-fn reg_read_string(hive: windows_sys::Win32::System::Registry::HKEY, subkey: &str, value: &str) -> Option<String> {
+fn is_os_64bit() -> bool {
+    cfg!(target_pointer_width = "64")
+        || std::env::var_os("PROCESSOR_ARCHITEW6432").is_some()
+        || std::env::var("PROCESSOR_ARCHITECTURE")
+            .is_ok_and(|a| a.eq_ignore_ascii_case("AMD64") || a.eq_ignore_ascii_case("ARM64"))
+}
+
+fn reg_read_string(
+    hive: windows_sys::Win32::System::Registry::HKEY,
+    subkey: &str,
+    value: &str,
+    extra_flags: u32,
+) -> Option<String> {
     let key_w = to_wide(subkey);
     let val_w = to_wide(value);
     let mut buf = vec![0u16; 2048];
@@ -175,7 +190,7 @@ fn reg_read_string(hive: windows_sys::Win32::System::Registry::HKEY, subkey: &st
             hive,
             key_w.as_ptr(),
             val_w.as_ptr(),
-            RRF_RT_REG_SZ,
+            RRF_RT_REG_SZ | extra_flags,
             std::ptr::null_mut(),
             buf.as_mut_ptr().cast(),
             &mut len,
@@ -189,7 +204,12 @@ fn reg_read_string(hive: windows_sys::Win32::System::Registry::HKEY, subkey: &st
     if s.is_empty() { None } else { Some(s) }
 }
 
-fn reg_read_dword(hive: windows_sys::Win32::System::Registry::HKEY, subkey: &str, value: &str) -> Option<u32> {
+fn reg_read_dword(
+    hive: windows_sys::Win32::System::Registry::HKEY,
+    subkey: &str,
+    value: &str,
+    extra_flags: u32,
+) -> Option<u32> {
     let key_w = to_wide(subkey);
     let val_w = to_wide(value);
     let mut out: u32 = 0;
@@ -200,7 +220,7 @@ fn reg_read_dword(hive: windows_sys::Win32::System::Registry::HKEY, subkey: &str
             hive,
             key_w.as_ptr(),
             val_w.as_ptr(),
-            RRF_RT_REG_DWORD,
+            RRF_RT_REG_DWORD | extra_flags,
             std::ptr::null_mut(),
             (&raw mut out).cast(),
             &mut len,
@@ -209,15 +229,19 @@ fn reg_read_dword(hive: windows_sys::Win32::System::Registry::HKEY, subkey: &str
     (status == 0).then_some(out)
 }
 
-fn detect_webview2() -> (bool, String) {
+fn detect_webview2(os_64bit: bool) -> (bool, String) {
     const SUB_32: &str = r"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
     const SUB_64: &str = r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
-    for (hive, key) in [
-        (HKEY_CURRENT_USER, SUB_32),
-        (HKEY_LOCAL_MACHINE, SUB_64),
-        (HKEY_LOCAL_MACHINE, SUB_32),
-    ] {
-        if let Some(ver) = reg_read_string(hive, key, "pv")
+    let mut probes = vec![(HKEY_CURRENT_USER, SUB_32, 0u32)];
+    if os_64bit {
+        probes.push((HKEY_LOCAL_MACHINE, SUB_64, RRF_SUBKEY_WOW6464KEY));
+        probes.push((HKEY_LOCAL_MACHINE, SUB_32, RRF_SUBKEY_WOW6464KEY));
+        probes.push((HKEY_LOCAL_MACHINE, SUB_32, RRF_SUBKEY_WOW6432KEY));
+    } else {
+        probes.push((HKEY_LOCAL_MACHINE, SUB_32, 0));
+    }
+    for (hive, key, flags) in probes {
+        if let Some(ver) = reg_read_string(hive, key, "pv", flags)
             && ver != "0.0.0.0"
         {
             return (true, ver);
@@ -226,32 +250,54 @@ fn detect_webview2() -> (bool, String) {
     (false, String::new())
 }
 
-fn detect_vc_redist() -> (bool, String) {
-    const VC_KEY: &str = r"SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64";
-    if reg_read_dword(HKEY_LOCAL_MACHINE, VC_KEY, "Installed") == Some(1) {
-        let ver = reg_read_string(HKEY_LOCAL_MACHINE, VC_KEY, "Version").unwrap_or_else(|| "14.x".into());
-        return (true, ver);
-    }
-    if let Some(root) = std::env::var_os("SystemRoot") {
-        let dll = PathBuf::from(root).join("System32").join("vcruntime140.dll");
-        if dll.exists() {
-            return (true, "14.x (x64)".into());
+fn detect_vc_redist(os_64bit: bool) -> (bool, String) {
+    if os_64bit {
+        const VC_X64_KEY: &str = r"SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64";
+        for flags in [RRF_SUBKEY_WOW6464KEY, RRF_SUBKEY_WOW6432KEY] {
+            if reg_read_dword(HKEY_LOCAL_MACHINE, VC_X64_KEY, "Installed", flags) == Some(1) {
+                let ver = reg_read_string(HKEY_LOCAL_MACHINE, VC_X64_KEY, "Version", flags)
+                    .unwrap_or_else(|| "14.x (x64)".into());
+                return (true, ver);
+            }
+        }
+        if let Some(root) = std::env::var_os("SystemRoot") {
+            let sysnative = PathBuf::from(&root).join("Sysnative").join("vcruntime140.dll");
+            let system32 = PathBuf::from(&root).join("System32").join("vcruntime140.dll");
+            if sysnative.exists() || (cfg!(target_pointer_width = "64") && system32.exists()) {
+                return (true, "14.x (x64)".into());
+            }
+        }
+    } else {
+        const VC_X86_KEY: &str = r"SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x86";
+        if reg_read_dword(HKEY_LOCAL_MACHINE, VC_X86_KEY, "Installed", 0) == Some(1) {
+            let ver = reg_read_string(HKEY_LOCAL_MACHINE, VC_X86_KEY, "Version", 0)
+                .unwrap_or_else(|| "14.x (x86)".into());
+            return (true, ver);
+        }
+        if let Some(root) = std::env::var_os("SystemRoot") {
+            let dll = PathBuf::from(root).join("System32").join("vcruntime140.dll");
+            if dll.exists() {
+                return (true, "14.x (x86)".into());
+            }
         }
     }
     (false, String::new())
 }
 
-fn detect_existing_install() -> (Option<String>, bool) {
-    if let Some(dir) = reg_read_string(HKEY_CURRENT_USER, UNINSTALL_KEY, "InstallLocation") {
+fn detect_existing_install(os_64bit: bool) -> (Option<String>, bool) {
+    if let Some(dir) = reg_read_string(HKEY_CURRENT_USER, UNINSTALL_KEY, "InstallLocation", 0) {
         return (Some(dir.trim_end_matches(['\\', '/']).to_string()), false);
     }
-    if let Some(dir) = reg_read_string(HKEY_LOCAL_MACHINE, UNINSTALL_KEY, "InstallLocation") {
+    let flags = if os_64bit { RRF_SUBKEY_WOW6464KEY } else { 0 };
+    if let Some(dir) = reg_read_string(HKEY_LOCAL_MACHINE, UNINSTALL_KEY, "InstallLocation", flags)
+        .or_else(|| reg_read_string(HKEY_LOCAL_MACHINE, UNINSTALL_KEY, "InstallLocation", 0))
+    {
         return (Some(dir.trim_end_matches(['\\', '/']).to_string()), true);
     }
     (None, false)
 }
 
-fn default_dirs() -> (String, String) {
+fn default_dirs(os_64bit: bool) -> (String, String) {
     let user_dir = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(r"C:\Users\Public"))
@@ -259,7 +305,12 @@ fn default_dirs() -> (String, String) {
         .join("Aether")
         .to_string_lossy()
         .to_string();
-    let machine_dir = std::env::var_os("ProgramFiles")
+    let machine_root = if os_64bit {
+        std::env::var_os("ProgramW6432").or_else(|| std::env::var_os("ProgramFiles"))
+    } else {
+        std::env::var_os("ProgramFiles")
+    };
+    let machine_dir = machine_root
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(r"C:\Program Files"))
         .join("Aether")
@@ -269,14 +320,20 @@ fn default_dirs() -> (String, String) {
 }
 
 fn collect_system_info(args: &CliArgs) -> SystemInfo {
-    let (wv2_ok, wv2_version) = detect_webview2();
-    let (vc_ok, vc_version) = detect_vc_redist();
-    let (user_dir, machine_dir) = default_dirs();
-    let (existing_dir, existing_all_users) = detect_existing_install();
+    let os_64bit = is_os_64bit();
+    let (wv2_ok, wv2_version) = detect_webview2(os_64bit);
+    let (vc_ok, vc_version) = detect_vc_redist(os_64bit);
+    let (user_dir, machine_dir) = default_dirs(os_64bit);
+    let (existing_dir, existing_all_users) = detect_existing_install(os_64bit);
     SystemInfo {
         version: args.version.clone(),
         default_lang: detect_system_language(),
-        arch: "Windows x64".into(),
+        os_64bit,
+        arch: if os_64bit {
+            "Windows x64".into()
+        } else {
+            "Windows x86".into()
+        },
         wv2_ok,
         wv2_version,
         vc_ok,
@@ -410,13 +467,27 @@ fn execute_install(payload: Option<PathBuf>, req: InstallRequest, proxy: EventLo
     let _ = std::fs::create_dir_all(&tmp_dir);
 
     if req.install_vc {
-        push_progress(&proxy, 12, "dl_vc", "Visual C++ 2015-2022 (x64)");
-        let vc_exe = tmp_dir.join("vc_redist.x64.exe");
-        if let Err(err) = download_with_curl("https://aka.ms/vs/17/release/vc_redist.x64.exe", &vc_exe) {
+        let os_64 = is_os_64bit();
+        let (vc_url, vc_file, vc_label) = if os_64 {
+            (
+                "https://aka.ms/vs/17/release/vc_redist.x64.exe",
+                "vc_redist.x64.exe",
+                "Visual C++ 2015-2022 (x64)",
+            )
+        } else {
+            (
+                "https://aka.ms/vs/17/release/vc_redist.x86.exe",
+                "vc_redist.x86.exe",
+                "Visual C++ 2015-2022 (x86)",
+            )
+        };
+        push_progress(&proxy, 12, "dl_vc", vc_label);
+        let vc_exe = tmp_dir.join(vc_file);
+        if let Err(err) = download_with_curl(vc_url, &vc_exe) {
             push_done(&proxy, false, String::new(), err);
             return;
         }
-        push_progress(&proxy, 26, "inst_vc", "Visual C++ 2015-2022 (x64)");
+        push_progress(&proxy, 26, "inst_vc", vc_label);
         let res = Command::new(&vc_exe)
             .args(["/install", "/passive", "/norestart"])
             .creation_flags(CREATE_NO_WINDOW)
@@ -634,8 +705,11 @@ fn apply_glass_chrome(window: &Window) {
                 cyBottomHeight: -1,
             };
             let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
-            let _ = window_vibrancy::apply_mica(window, Some(true));
-            let _ = DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, (&raw const backdrop).cast(), 4);
+            if window_vibrancy::apply_mica(window, Some(true)).is_ok() {
+                let _ = DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, (&raw const backdrop).cast(), 4);
+            } else if window_vibrancy::apply_acrylic(window, Some((10, 14, 28, 228))).is_err() {
+                window.set_background_color(Some((10, 14, 28, 255)));
+            }
         }
     }
 }
@@ -680,7 +754,11 @@ fn main() {
         version: args.version.clone(),
     };
 
-    let webview = match WebViewBuilder::new()
+    let wv2_data_dir = std::env::temp_dir().join("AetherSetupWebView2");
+    let _ = std::fs::create_dir_all(&wv2_data_dir);
+    let mut web_context = WebContext::new(Some(wv2_data_dir));
+
+    let webview = match WebViewBuilder::new_with_web_context(&mut web_context)
         .with_transparent(true)
         .with_background_color((0, 0, 0, 0))
         .with_html(include_str!("../ui/index.html"))

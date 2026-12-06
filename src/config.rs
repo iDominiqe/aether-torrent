@@ -221,6 +221,12 @@ pub fn update_cache_dir() -> Option<PathBuf> {
         .map(|dirs| dirs.cache_dir().join("updates"))
 }
 
+/// Resolves a writable per-user WebView2 data folder (avoids Program Files permission errors).
+pub fn webview_data_dir() -> Option<PathBuf> {
+    ProjectDirs::from("io", "aether", "AetherTorrent")
+        .map(|dirs| dirs.data_local_dir().join("webview2"))
+}
+
 /// Resolves the single-instance lock/port file path so `.torrent` / `magnet:` launches activate the running tray instance.
 pub fn instance_port_file() -> Option<PathBuf> {
     ProjectDirs::from("io", "aether", "AetherTorrent")

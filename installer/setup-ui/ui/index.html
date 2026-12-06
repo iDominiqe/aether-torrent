@@ -693,7 +693,7 @@
         </svg>
       </div>
       <span class="brand-name">Aether</span>
-      <span class="ver-pill" id="versionPill">v3.1.0</span>
+      <span class="ver-pill" id="versionPill">v3.2.0</span>
     </div>
 
     <div class="topbar-right">
@@ -742,7 +742,7 @@
     <main class="content">
       <!-- Step 0: Welcome -->
       <section class="page active" data-page="0">
-        <h1 id="welcomeTitle">Install Aether v3.1.0</h1>
+        <h1 id="welcomeTitle">Install Aether v3.2.0</h1>
         <p class="subtitle" data-i18n="welcome_sub">
           Cosmic glassmorphic BitTorrent client for Windows with Dynamic Island HUD, 20 themes, bandwidth analytics, and one-click updates.
         </p>
@@ -780,7 +780,7 @@
 
         <div class="status-strip">
           <div class="pill-status">
-            <span>Windows x64</span>
+            <span id="welcomeArchLabel">Windows x64</span>
             <span class="badge ok" data-i18n="ready_badge">Ready</span>
           </div>
           <div class="pill-status">
@@ -814,7 +814,7 @@
               <div class="check-title" data-i18n="arch_lbl">Target Architecture</div>
               <div class="check-sub" id="archDetail">Windows x64 (64-bit native binary)</div>
             </div>
-            <span class="badge ok">x64</span>
+            <span class="badge ok" id="archBadge">x64</span>
           </div>
 
           <div class="card">
@@ -966,7 +966,7 @@
       customize_btn: "Customize", install_now_btn: "Install Now",
       sys_title: "System Components",
       sys_sub: "Aether checks required Microsoft libraries so the app launches cleanly on every PC.",
-      arch_lbl: "Target Architecture", arch_val: "Windows x64 (64-bit native binary)",
+      arch_lbl: "Target Architecture", arch_val_64: "Windows x64 (64-bit native binary)", arch_val_32: "Windows x86 (32-bit native binary)",
       installed_ver: "Installed ({ver})", missing_desc: "Not detected — recommended for reliable launch",
       auto_install_wv2: "Download & install WebView2 Runtime automatically",
       auto_install_vc: "Download & install Visual C++ Redistributable automatically",
@@ -1006,7 +1006,7 @@
       customize_btn: "Настроить", install_now_btn: "Установить",
       sys_title: "Системные компоненты",
       sys_sub: "Aether проверяет системные библиотеки Microsoft, чтобы программа запускалась на любом ПК.",
-      arch_lbl: "Архитектура системы", arch_val: "Windows x64 (нативная 64-битная сборка)",
+      arch_lbl: "Архитектура системы", arch_val_64: "Windows x64 (нативная 64-битная сборка)", arch_val_32: "Windows x86 (нативная 32-битная сборка)",
       installed_ver: "Установлено ({ver})", missing_desc: "Не найдено — рекомендуется для надёжного запуска",
       auto_install_wv2: "Скачать и установить WebView2 Runtime автоматически",
       auto_install_vc: "Скачать и установить Visual C++ Redistributable автоматически",
@@ -1046,7 +1046,7 @@
       customize_btn: "Personnaliser", install_now_btn: "Installer",
       sys_title: "Composants système",
       sys_sub: "Aether vérifie les bibliothèques Microsoft requises pour un démarrage fiable.",
-      arch_lbl: "Architecture cible", arch_val: "Windows x64 (binaire natif 64 bits)",
+      arch_lbl: "Architecture cible", arch_val_64: "Windows x64 (binaire natif 64 bits)", arch_val_32: "Windows x86 (binaire natif 32 bits)",
       installed_ver: "Installé ({ver})", missing_desc: "Non détecté — recommandé pour un lancement fiable",
       auto_install_wv2: "Télécharger et installer WebView2 Runtime automatiquement",
       auto_install_vc: "Télécharger et installer Visual C++ Redistributable automatiquement",
@@ -1086,7 +1086,7 @@
       customize_btn: "Anpassen", install_now_btn: "Jetzt installieren",
       sys_title: "Systemkomponenten",
       sys_sub: "Aether prüft erforderliche Microsoft-Bibliotheken für einen sauberen Start.",
-      arch_lbl: "Zielarchitektur", arch_val: "Windows x64 (natives 64-Bit-Binary)",
+      arch_lbl: "Zielarchitektur", arch_val_64: "Windows x64 (natives 64-Bit-Binary)", arch_val_32: "Windows x86 (natives 32-Bit-Binary)",
       installed_ver: "Installiert ({ver})", missing_desc: "Nicht gefunden — für zuverlässigen Start empfohlen",
       auto_install_wv2: "WebView2 Runtime automatisch herunterladen & installieren",
       auto_install_vc: "Visual C++ Redistributable automatisch herunterladen & installieren",
@@ -1126,7 +1126,7 @@
       customize_btn: "Personalizar", install_now_btn: "Instalar ahora",
       sys_title: "Componentes del sistema",
       sys_sub: "Aether comprueba las bibliotecas de Microsoft necesarias para un inicio limpio.",
-      arch_lbl: "Arquitectura de destino", arch_val: "Windows x64 (binario nativo de 64 bits)",
+      arch_lbl: "Arquitectura de destino", arch_val_64: "Windows x64 (binario nativo de 64 bits)", arch_val_32: "Windows x86 (binario nativo de 32 bits)",
       installed_ver: "Instalado ({ver})", missing_desc: "No detectado — recomendado para iniciar sin errores",
       auto_install_wv2: "Descargar e instalar WebView2 Runtime automáticamente",
       auto_install_vc: "Descargar e instalar Visual C++ Redistributable automáticamente",
@@ -1166,7 +1166,7 @@
       customize_btn: "Налаштувати", install_now_btn: "Встановити",
       sys_title: "Системні компоненти",
       sys_sub: "Aether перевіряє бібліотеки Microsoft, щоб програма стабільно запускалася на будь-якому ПК.",
-      arch_lbl: "Архітектура системи", arch_val: "Windows x64 (нативна 64-бітна збірка)",
+      arch_lbl: "Архітектура системи", arch_val_64: "Windows x64 (нативна 64-бітна збірка)", arch_val_32: "Windows x86 (нативна 32-бітна збірка)",
       installed_ver: "Встановлено ({ver})", missing_desc: "Не знайдено — рекомендовано для надійного запуску",
       auto_install_wv2: "Завантажити та встановити WebView2 Runtime автоматично",
       auto_install_vc: "Завантажити та встановити Visual C++ Redistributable автоматично",
@@ -1201,7 +1201,8 @@
     allUsers: false,
     userDir: "",
     machineDir: "",
-    version: "3.1.0",
+    version: "3.2.0",
+    os64: true,
     exePath: "",
     sys: null,
   };
@@ -1224,12 +1225,16 @@
     });
     document.getElementById("welcomeTitle").textContent =
       tr("welcome_title").replace("{ver}", state.version);
-    document.getElementById("archDetail").textContent = tr("arch_val");
+    document.getElementById("archDetail").textContent = tr(state.os64 ? "arch_val_64" : "arch_val_32");
     if (state.sys) renderSysBadges(state.sys);
   }
 
   function renderSysBadges(sys) {
     state.sys = sys;
+    state.os64 = sys.os_64bit !== false;
+    document.getElementById("welcomeArchLabel").textContent = sys.arch || (state.os64 ? "Windows x64" : "Windows x86");
+    document.getElementById("archBadge").textContent = state.os64 ? "x64" : "x86";
+    document.getElementById("archDetail").textContent = tr(state.os64 ? "arch_val_64" : "arch_val_32");
     const setBadge = (el, ok) => {
       el.className = "badge " + (ok ? "ok" : "warn");
       el.textContent = ok ? tr("ok_badge") : tr("missing_badge");
@@ -1317,7 +1322,7 @@
   }
 
   window.__onSetupInit = (info) => {
-    state.version = info.version || "3.1.0";
+    state.version = info.version || "3.2.0";
     state.userDir = info.user_dir || "";
     state.machineDir = info.machine_dir || "";
     document.getElementById("versionPill").textContent = `v${state.version}`;

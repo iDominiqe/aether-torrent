@@ -202,10 +202,10 @@ async fn run_session_loop(
     info!("librqbit session initialized successfully");
     let mut telemetry = TelemetryState::new();
     let initial = build_snapshot(&session, &config, &geoip, &mut telemetry, false);
+    let mut is_active = snapshot_is_active(&initial);
     let _ = snapshot_tx.send(initial);
 
-    let mut ticker = tokio::time::interval(Duration::from_millis(100));
-    ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let mut next_tick = tokio::time::Instant::now() + telemetry_interval(is_active);
 
     loop {
         tokio::select! {
@@ -222,18 +222,43 @@ async fn run_session_loop(
                 if matches!(cmd, EngineCommand::ResetBandwidthStats) {
                     telemetry.bandwidth.reset();
                     let snap = build_snapshot(&session, &config, &geoip, &mut telemetry, false);
+                    is_active = snapshot_is_active(&snap);
                     let _ = snapshot_tx.send(snap);
+                    next_tick = tokio::time::Instant::now() + telemetry_interval(is_active);
                     continue;
                 }
                 handle_command(&session, cmd, &toasts).await;
                 let snap = build_snapshot(&session, &config, &geoip, &mut telemetry, false);
+                is_active = snapshot_is_active(&snap);
                 let _ = snapshot_tx.send(snap);
+                next_tick = tokio::time::Instant::now() + telemetry_interval(is_active);
             }
-            _ = ticker.tick() => {
+            _ = tokio::time::sleep_until(next_tick) => {
                 let snap = build_snapshot(&session, &config, &geoip, &mut telemetry, true);
+                is_active = snapshot_is_active(&snap);
                 let _ = snapshot_tx.send(snap);
+                next_tick = tokio::time::Instant::now() + telemetry_interval(is_active);
             }
         }
+    }
+}
+
+fn snapshot_is_active(snap: &EngineSnapshot) -> bool {
+    snap.total_download_bps > 0
+        || snap.total_upload_bps > 0
+        || snap.torrents.iter().any(|t| {
+            matches!(
+                t.status,
+                TorrentStatusKind::Downloading | TorrentStatusKind::Initializing
+            )
+        })
+}
+
+fn telemetry_interval(active: bool) -> Duration {
+    if active {
+        Duration::from_millis(200)
+    } else {
+        Duration::from_millis(1000)
     }
 }
 
@@ -801,13 +826,16 @@ fn build_snapshot(
         item.eta_label = format_eta(item.eta_seconds, item.status, item.finished);
 
         peers.sort_by(|a, b| {
-            b.download_speed_bps
-                .cmp(&a.download_speed_bps)
+            let a_total = a.download_speed_bps.saturating_add(a.upload_speed_bps);
+            let b_total = b.download_speed_bps.saturating_add(b.upload_speed_bps);
+            b_total
+                .cmp(&a_total)
                 .then_with(|| b.fetched_bytes.cmp(&a.fetched_bytes))
         });
 
         item.countries = aggregate_countries(&peers);
         all_peers.extend(peers.iter().cloned());
+        peers.truncate(100);
         item.peers = peers;
 
         let history = telemetry
@@ -861,11 +889,14 @@ fn build_snapshot(
     }
 
     all_peers.sort_by(|a, b| {
-        b.download_speed_bps
-            .cmp(&a.download_speed_bps)
+        let a_total = a.download_speed_bps.saturating_add(a.upload_speed_bps);
+        let b_total = b.download_speed_bps.saturating_add(b.upload_speed_bps);
+        b_total
+            .cmp(&a_total)
             .then_with(|| b.fetched_bytes.cmp(&a.fetched_bytes))
     });
     let all_countries = aggregate_countries(&all_peers);
+    all_peers.truncate(120);
     telemetry.bandwidth.record_delta(tick_down_delta, tick_up_delta);
     if now.duration_since(telemetry.last_bw_flush) >= Duration::from_secs(12) {
         telemetry.bandwidth.flush();
