@@ -7,11 +7,15 @@ mod engine;
 mod error;
 mod geoip;
 mod icon;
+mod iptv;
+mod media_engine;
 mod models;
 mod server;
 mod themes;
+mod torrserver;
 mod tray;
 mod updater;
+mod watch;
 mod window;
 
 use std::{
@@ -59,7 +63,16 @@ fn main() {
     }
 
     updater::cleanup_update_cache();
+    let _ = std::fs::remove_dir_all(config::stream_cache_dir());
     let config = AppConfig::load();
+    if config.watch_stream_mode == "torrserver" && torrserver::is_installed() {
+        let ts_url = config.torrserver_url.clone();
+        runtime.spawn(async move {
+            if !torrserver::check_echo(&ts_url).await {
+                let _ = torrserver::ensure_installed_and_started(8090).await;
+            }
+        });
+    }
     let config_arc = Arc::new(RwLock::new(config.clone()));
 
     let engine = EngineHandle::start(&runtime, config);
@@ -94,9 +107,12 @@ fn main() {
         }
     };
 
+    watch::cleanup_all_temp_streams(&engine);
+    torrserver::stop_managed();
     let stopped = runtime.block_on(async {
         tokio::time::timeout(Duration::from_secs(20), engine.shutdown()).await
     });
+    let _ = std::fs::remove_dir_all(config::stream_cache_dir());
     remove_instance_port();
     runtime.shutdown_timeout(Duration::from_secs(2));
     if let Some(installer) = installer {

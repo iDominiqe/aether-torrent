@@ -693,7 +693,7 @@
         </svg>
       </div>
       <span class="brand-name">Aether</span>
-      <span class="ver-pill" id="versionPill">v3.2.1</span>
+      <span class="ver-pill" id="versionPill">v3.3.0</span>
     </div>
 
     <div class="topbar-right">
@@ -742,7 +742,7 @@
     <main class="content">
       <!-- Step 0: Welcome -->
       <section class="page active" data-page="0">
-        <h1 id="welcomeTitle">Install Aether v3.2.1</h1>
+        <h1 id="welcomeTitle">Install Aether v3.3.0</h1>
         <p class="subtitle" data-i18n="welcome_sub">
           Cosmic glassmorphic BitTorrent client for Windows with 20 themes, live bandwidth analytics, Gaming Mode, and one-click updates.
         </p>
@@ -1207,7 +1207,7 @@
     allUsers: false,
     userDir: "",
     machineDir: "",
-    version: "3.2.1",
+    version: "3.3.0",
     os64: true,
     exePath: "",
     sys: null,
@@ -1328,7 +1328,7 @@
   }
 
   window.__onSetupInit = (info) => {
-    state.version = info.version || "3.2.1";
+    state.version = info.version || "3.3.0";
     state.userDir = info.user_dir || "";
     state.machineDir = info.machine_dir || "";
     document.getElementById("versionPill").textContent = `v${state.version}`;

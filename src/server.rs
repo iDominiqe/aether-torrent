@@ -61,6 +61,8 @@ pub fn start_server(
         .route("/styles.css", get(serve_css))
         .route("/themes.css", get(serve_themes_css))
         .route("/app.js", get(serve_js))
+        .route("/hls.min.js", get(serve_hls_js))
+        .route("/iptv.js", get(serve_iptv_js))
         .route("/themes.js", get(serve_themes_js))
         .route("/theme-art/{file}", get(serve_theme_art))
         .route("/api/state", get(get_state))
@@ -85,6 +87,39 @@ pub fn start_server(
         .route("/api/config", post(update_config))
         .route("/api/updates/check", get(check_updates))
         .route("/api/updates/install-status", get(update_install_status))
+        .route("/api/stream/{id}/{file_id}", get(crate::watch::stream_torrent_file))
+        .route("/api/stream/{id}/{file_id}/{_filename}", get(crate::watch::stream_torrent_file))
+        .route("/api/watch/search", get(crate::watch::watch_search))
+        .route("/api/watch/home", get(crate::watch::watch_home))
+        .route("/api/watch/meta", get(crate::watch::watch_meta))
+        .route("/api/watch/person", get(crate::watch::watch_person))
+        .route("/api/watch/discover", get(crate::watch::watch_discover))
+        .route("/api/watch/calendar", get(crate::watch::watch_calendar))
+        .route("/api/watch/profile/export", post(crate::watch::watch_profile_export))
+        .route("/api/watch/profile/import", post(crate::watch::watch_profile_import))
+        .route("/api/iptv/playlists", get(crate::iptv::iptv_playlists).post(crate::iptv::iptv_save_playlist))
+        .route("/api/iptv/playlists/delete", post(crate::iptv::iptv_delete_playlist))
+        .route("/api/iptv/pick-m3u", post(crate::iptv::iptv_pick_m3u))
+        .route("/api/iptv/channels", get(crate::iptv::iptv_channels))
+        .route("/api/iptv/epg/match", post(crate::iptv::iptv_epg_match))
+        .route("/api/iptv/proxy", get(crate::iptv::iptv_proxy))
+        .route("/api/iptv/live", get(crate::iptv::iptv_live))
+        .route("/api/watch/torrents", get(crate::watch::watch_torrents))
+        .route("/api/watch/balancers", get(crate::watch::watch_balancers))
+        .route("/api/watch/lampac-resolve", get(crate::watch::watch_lampac_resolve))
+        .route("/api/watch/subtitles", get(crate::watch::watch_subtitles))
+        .route("/api/watch/subtitle-vtt", get(crate::watch::watch_subtitle_vtt))
+        .route("/api/watch/stream-magnet", post(crate::watch::watch_stream_magnet))
+        .route("/api/watch/stream-cleanup", post(crate::watch::watch_stream_cleanup))
+        .route("/api/watch/torrserver/status", get(crate::watch::watch_torrserver_status))
+        .route("/api/watch/torrserver/start", post(crate::watch::watch_torrserver_start))
+        .route("/api/watch/torrserver/stop", post(crate::watch::watch_torrserver_stop))
+        .route("/api/watch/engine/status", get(crate::media_engine::watch_engine_status))
+        .route("/api/watch/engine/install", post(crate::media_engine::watch_engine_install))
+        .route("/api/watch/probe", get(crate::media_engine::watch_probe))
+        .route("/api/watch/transcode", get(crate::media_engine::watch_transcode))
+        .route("/api/watch/embedded-sub", get(crate::media_engine::watch_embedded_sub))
+        .route("/api/watch/play-external", post(crate::watch::watch_play_external))
         .with_state(state);
 
     runtime.spawn(async move {
@@ -111,6 +146,20 @@ async fn serve_js() -> impl IntoResponse {
     (
         [(header::CONTENT_TYPE, "application/javascript; charset=utf-8")],
         include_str!("../ui/app.js"),
+    )
+}
+
+async fn serve_hls_js() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "application/javascript; charset=utf-8")],
+        include_str!("../ui/hls.min.js"),
+    )
+}
+
+async fn serve_iptv_js() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "application/javascript; charset=utf-8")],
+        include_str!("../ui/iptv.js"),
     )
 }
 
@@ -575,6 +624,13 @@ struct ConfigPatchReq {
     max_peers_per_torrent: Option<usize>,
     listen_port: Option<Option<u16>>,
     confirm_delete: Option<bool>,
+    watch_stream_mode: Option<String>,
+    torrserver_url: Option<String>,
+    lampac_url: Option<String>,
+    jacred_url: Option<String>,
+    tmdb_api_key: Option<String>,
+    external_player: Option<String>,
+    watch_auto_cleanup_temp: Option<bool>,
 }
 
 #[derive(Serialize)]
@@ -686,6 +742,29 @@ async fn update_config(
         }
         if let Some(v) = patch.confirm_delete {
             guard.confirm_delete = v;
+        }
+        if let Some(v) = patch.watch_stream_mode
+            && matches!(v.as_str(), "builtin" | "torrserver")
+        {
+            guard.watch_stream_mode = v;
+        }
+        if let Some(v) = patch.torrserver_url {
+            guard.torrserver_url = v;
+        }
+        if let Some(v) = patch.lampac_url {
+            guard.lampac_url = v;
+        }
+        if let Some(v) = patch.jacred_url {
+            guard.jacred_url = v;
+        }
+        if let Some(v) = patch.tmdb_api_key {
+            guard.tmdb_api_key = v;
+        }
+        if let Some(v) = patch.external_player {
+            guard.external_player = v;
+        }
+        if let Some(v) = patch.watch_auto_cleanup_temp {
+            guard.watch_auto_cleanup_temp = v;
         }
         if let Err(err) = guard.save() {
             return (

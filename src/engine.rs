@@ -37,8 +37,11 @@ const DEFAULT_BOOTSTRAP_TRACKERS: [&str; 5] = [
     "https://tracker.tamersunion.org:443/announce",
 ];
 
+pub trait StreamReader: tokio::io::AsyncRead + tokio::io::AsyncSeek + Unpin + Send {}
+impl<T: tokio::io::AsyncRead + tokio::io::AsyncSeek + Unpin + Send> StreamReader for T {}
+pub type BoxedStreamReader = Box<dyn StreamReader>;
+
 /// Commands sent from the UI/HTTP server to the background BitTorrent session actor.
-#[derive(Debug)]
 pub enum EngineCommand {
     AddMagnetOrUrl {
         url: String,
@@ -67,6 +70,16 @@ pub enum EngineCommand {
     PauseAll,
     ResumeAll,
     ResetBandwidthStats,
+    OpenFileStream {
+        id: usize,
+        file_id: usize,
+        reply: tokio::sync::oneshot::Sender<Result<(BoxedStreamReader, u64, String), String>>,
+    },
+    AddMagnetForStream {
+        url: String,
+        output_folder: Option<PathBuf>,
+        reply: tokio::sync::oneshot::Sender<Result<(usize, bool), String>>,
+    },
     Shutdown,
 }
 
@@ -132,6 +145,48 @@ impl EngineHandle {
     pub async fn shutdown(&self) {
         let _ = self.cmd_tx.send(EngineCommand::Shutdown);
         self.cmd_tx.closed().await;
+    }
+
+    pub async fn open_file_stream(
+        &self,
+        id: usize,
+        file_id: usize,
+    ) -> Result<(BoxedStreamReader, u64, String), String> {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        if self
+            .cmd_tx
+            .send(EngineCommand::OpenFileStream {
+                id,
+                file_id,
+                reply: tx,
+            })
+            .is_err()
+        {
+            return Err("Движок торрентов остановлен".to_string());
+        }
+        rx.await
+            .map_err(|_| "Не удалось получить поток от движка".to_string())?
+    }
+
+    pub async fn add_magnet_for_stream(
+        &self,
+        url: String,
+        output_folder: Option<PathBuf>,
+    ) -> Result<(usize, bool), String> {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        if self
+            .cmd_tx
+            .send(EngineCommand::AddMagnetForStream {
+                url,
+                output_folder,
+                reply: tx,
+            })
+            .is_err()
+        {
+            return Err("Движок торрентов остановлен".to_string());
+        }
+        rx.await
+            .map_err(|_| "Не удалось добавить торрент для стриминга".to_string())?
     }
 }
 
@@ -476,6 +531,61 @@ async fn handle_command(
                 let _ = session.unpause(&h).await;
             }
             queue_toast(toasts, "Все загрузки возобновлены".to_string(), false);
+        }
+        EngineCommand::OpenFileStream { id, file_id, reply } => {
+            let Some(handle) = session.get(TorrentIdOrHash::Id(id)) else {
+                let _ = reply.send(Err("Торрент не найден в сессии".to_string()));
+                return;
+            };
+            if handle.is_paused() {
+                let _ = session.unpause(&handle).await;
+            }
+            let filename = handle
+                .metadata
+                .load_full()
+                .and_then(|meta| {
+                    meta.file_infos
+                        .get(file_id)
+                        .map(|f| f.relative_filename.to_string_lossy().into_owned())
+                })
+                .unwrap_or_else(|| format!("stream_{id}_{file_id}.mp4"));
+
+            let res = handle
+                .stream(file_id)
+                .await
+                .map(|s| {
+                    let len = s.len() as u64;
+                    let boxed: BoxedStreamReader = Box::new(s);
+                    (boxed, len, filename)
+                })
+                .map_err(|e| format!("{e:#}"));
+            let _ = reply.send(res);
+        }
+        EngineCommand::AddMagnetForStream {
+            url,
+            output_folder,
+            reply,
+        } => {
+            let opts = AddTorrentOptions {
+                paused: false,
+                overwrite: true,
+                output_folder: output_folder.map(|p| p.to_string_lossy().into_owned()),
+                ..Default::default()
+            };
+            let res = match session.add_torrent(AddTorrent::from_url(url), Some(opts)).await {
+                Ok(AddTorrentResponse::Added(id, _)) => Ok((id, false)),
+                Ok(AddTorrentResponse::AlreadyManaged(id, handle)) => {
+                    if handle.is_paused() {
+                        let _ = session.unpause(&handle).await;
+                    }
+                    Ok((id, true))
+                }
+                Ok(AddTorrentResponse::ListOnly(_)) => {
+                    Err("Торрент добавлен только в режиме списка".to_string())
+                }
+                Err(err) => Err(format!("{err:#}")),
+            };
+            let _ = reply.send(res);
         }
         EngineCommand::ResetBandwidthStats | EngineCommand::Shutdown => {}
     }

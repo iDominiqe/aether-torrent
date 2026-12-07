@@ -37,6 +37,13 @@ pub struct AppConfig {
     pub max_peers_per_torrent: usize,
     pub listen_port: Option<u16>,
     pub confirm_delete: bool,
+    pub watch_stream_mode: String,
+    pub torrserver_url: String,
+    pub lampac_url: String,
+    pub jacred_url: String,
+    pub tmdb_api_key: String,
+    pub external_player: String,
+    pub watch_auto_cleanup_temp: bool,
 }
 
 impl Default for AppConfig {
@@ -69,6 +76,13 @@ impl Default for AppConfig {
             max_peers_per_torrent: 128,
             listen_port: Some(4240),
             confirm_delete: true,
+            watch_stream_mode: "builtin".to_string(),
+            torrserver_url: "http://127.0.0.1:8090".to_string(),
+            lampac_url: String::new(),
+            jacred_url: "https://jr.maxvol.pro".to_string(),
+            tmdb_api_key: String::new(),
+            external_player: "auto".to_string(),
+            watch_auto_cleanup_temp: true,
         }
     }
 }
@@ -142,6 +156,9 @@ impl AppConfig {
                     cfg.dark_mode = cfg.is_dark_theme();
                     cfg.glass_opacity = cfg.glass_opacity.clamp(0.45, 0.98);
                     cfg.max_peers_per_torrent = cfg.max_peers_per_torrent.clamp(16, 512);
+                    if cfg.jacred_url.trim().is_empty() || cfg.jacred_url.contains("jacred.xyz") {
+                        cfg.jacred_url = "https://jr.maxvol.pro".to_string();
+                    }
                     cfg
                 }
                 Err(err) => {
@@ -221,6 +238,34 @@ pub fn webview_data_dir() -> Option<PathBuf> {
 pub fn instance_port_file() -> Option<PathBuf> {
     ProjectDirs::from("io", "aether", "AetherTorrent")
         .map(|dirs| dirs.data_local_dir().join("instance.port"))
+}
+
+/// Resolves the directory used for the managed RAM-only TorrServer sidecar.
+pub fn torrserver_dir() -> PathBuf {
+    ProjectDirs::from("io", "aether", "AetherTorrent")
+        .map(|dirs| dirs.data_local_dir().join("torrserver"))
+        .unwrap_or_else(|| PathBuf::from("aether-torrserver"))
+}
+
+/// Resolves the temporary cache directory for auto-cleaned `librqbit` streams.
+pub fn stream_cache_dir() -> PathBuf {
+    ProjectDirs::from("io", "aether", "AetherTorrent")
+        .map(|dirs| dirs.data_local_dir().join("stream_cache"))
+        .unwrap_or_else(|| PathBuf::from("aether-stream-cache"))
+}
+
+/// Resolves the directory used for the built-in FFmpeg/FFprobe media engine.
+pub fn ffmpeg_dir() -> PathBuf {
+    ProjectDirs::from("io", "aether", "AetherTorrent")
+        .map(|dirs| dirs.data_local_dir().join("ffmpeg"))
+        .unwrap_or_else(|| PathBuf::from("aether-ffmpeg"))
+}
+
+/// Resolves the directory used for saved IPTV playlists and EPG data.
+pub fn iptv_dir() -> PathBuf {
+    ProjectDirs::from("io", "aether", "AetherTorrent")
+        .map(|dirs| dirs.data_local_dir().join("iptv"))
+        .unwrap_or_else(|| PathBuf::from("aether-iptv"))
 }
 
 fn config_file_path() -> Option<PathBuf> {

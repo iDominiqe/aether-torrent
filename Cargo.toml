@@ -1,6 +1,6 @@
 [package]
 name = "aether-torrent"
-version = "3.2.1"
+version = "3.3.0"
 edition = "2024"
 authors = ["iDominiqe"]
 license = "MIT"
@@ -11,8 +11,10 @@ librqbit = { version = "9.1.0", default-features = false, features = ["default-t
 tao = "0.38"
 wry = "0.58"
 axum = "0.8"
-tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "net", "io-util"] }
-reqwest = { version = "0.13", default-features = false, features = ["default-tls", "json"] }
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "net", "io-util", "process"] }
+tokio-util = { version = "0.7", features = ["io"] }
+reqwest = { version = "0.13", default-features = false, features = ["default-tls", "json", "stream"] }
+flate2 = "1"
 url = "2"
 rfd = "0.18"
 arboard = "3.7"
